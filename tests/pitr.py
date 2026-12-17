@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 from time import monotonic, sleep
 
+from backup_encryption import encrypted_copy
 from wal_transfer import ROOT, WAL_NAME, digest, owned_root
 
 
@@ -186,65 +187,77 @@ def check_pitr(sql, env, temporary, pg_bin):
         if monotonic() > deadline:
             raise AssertionError("Restore-point WAL was not archived within the synthetic budget")
         sleep(0.05)
-    recovered = recovery_copy(base, root)
-    assert hashlib.sha256((base / "backup_manifest").read_bytes()).hexdigest() == witness
-    with socket.create_server(("127.0.0.1", 0)) as probe:
-        port = probe.getsockname()[1]
-    assert str(port) != env["PGPORT"]
-    target_env = {**env, "PGPORT": str(port)}
+    decoded, encryption = encrypted_copy(root)
+    subprocess.run([tools["pg_verifybackup"], "--exit-on-error", "--quiet", str(decoded / "base")],
+                   env=env, check=True, capture_output=True, timeout=30)
+    assert digest(decoded / "base/backup_manifest") == witness
+    with tempfile.TemporaryDirectory(prefix="migration-pitr-encrypted-", dir=ROOT / "artifacts") as directory:
+        recovery_root = Path(directory)
+        shutil.copytree(decoded / "base", recovery_root / "data")
+        prepare_pitr(recovery_root, recovery_root / "data", pg_bin)
+        for name in ("archive", "wal-digests"):
+            shutil.copytree(decoded / name, recovery_root / name, dirs_exist_ok=True)
+        recovered = recovery_copy(decoded / "base", recovery_root)
+        assert hashlib.sha256((base / "backup_manifest").read_bytes()).hexdigest() == witness
+        with socket.create_server(("127.0.0.1", 0)) as probe:
+            port = probe.getsockname()[1]
+        assert str(port) != env["PGPORT"]
+        target_env = {**env, "PGPORT": str(port)}
 
-    def target(source, state=None):
-        result = subprocess.run([tools["psql"], "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"],
-                                input=source, env=target_env, text=True, capture_output=True, timeout=10)
-        if state:
-            assert result.returncode != 0 and state + ":" in result.stderr, result.stderr
-        elif result.returncode:
-            raise AssertionError("Recovered fixture SQL failed: " + result.stderr)
-        return result.stdout.strip()
+        def target(source, state=None):
+            result = subprocess.run([tools["psql"], "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"],
+                                    input=source, env=target_env, text=True, capture_output=True, timeout=10)
+            if state:
+                assert result.returncode != 0 and state + ":" in result.stderr, result.stderr
+            elif result.returncode:
+                raise AssertionError("Recovered fixture SQL failed: " + result.stderr)
+            return result.stdout.strip()
 
-    started = False
-    start = monotonic()
-    try:
-        subprocess.run([tools["pg_ctl"], "-D", str(recovered), "-l", str(root / "recovery.log"),
-                        "-o", f"-h 127.0.0.1 -p {port} -c timezone=UTC -c log_timezone=UTC", "-t", "30", "-w", "start"],
-                       env=env, check=True, stdout=subprocess.DEVNULL, timeout=40)
-        started = True
-        assert Path(target("SHOW data_directory;")).resolve() == recovered
-        assert target("SELECT system_identifier FROM pg_control_system();") == env["LMPS_TEST_CLUSTER_ID"]
-        deadline = monotonic() + 30
-        while target("SELECT pg_get_wal_replay_pause_state();") != "paused":
-            if monotonic() > deadline:
-                raise AssertionError("Recovery did not pause at the named restore point")
-            sleep(0.05)
-        elapsed = monotonic() - start
-        assert target("SELECT pg_is_in_recovery();") == "t"
-        assert target("SHOW archive_mode;") == "off"
-        assert target("SHOW primary_conninfo;") == ""
-        assert target("SHOW listen_addresses;") == "127.0.0.1"
-        assert target("SHOW recovery_target_name;") == "SIM-PITR-CHECKPOINT"
-        assert target(f"SELECT pg_last_wal_replay_lsn()>='{restore_lsn}'::pg_lsn "
-                      f"AND pg_last_wal_replay_lsn()<'{after_lsn}'::pg_lsn;") == "t"
-        assert target(snapshots) == before
-        assert target("SELECT count(*) FROM sandbox.mock_requests;") == "2"
-        assert target("SELECT count(*) FROM sandbox.mock_requests WHERE request_id='SIM-PITR-LATE';") == "0"
-        assert sql("SELECT count(*) FROM sandbox.mock_requests;") == "3"
-        assert target("SELECT state FROM sandbox.mock_requests WHERE request_id='SIM-PITR-UNKNOWN';") == "UNKNOWN"
-        target("INSERT INTO sandbox.replay_decisions VALUES('SIM-DENIED','SIM-DENIED',now(),1,0,'ALLOW');", "25006")
-        assert target("SET ROLE lmps_sandbox_member_a; SELECT count(*) FROM sandbox.member_a_decisions;") == "1"
-        target("SET ROLE lmps_sandbox_member_a; SELECT payload FROM sandbox.mock_requests;", "42501")
-        receipts = [path.name.removesuffix(".sha256") for path in (root / "restored-wal").glob("*.sha256")]
-        assert point_wal in receipts, "Recovery did not use archived restore-point WAL"
-        report = {"mode": "SYNTHETIC", "restore_point": "SIM-PITR-CHECKPOINT", "restore_lsn": restore_lsn,
-                  "base_manifest_sha256": witness, "archived_wal_used": sorted(receipts),
-                  "recovered_requests": 2, "recovered_events": 3, "recovered_outbox": 3,
-                  "post_point_request_absent": True, "in_recovery": True, "replay_paused": True,
-                  "write_denied": True, "tampered_backup_denied": True, "recovery_seconds": elapsed,
-                  "encryption_tested": False, "ha_fencing_tested": False}
-    finally:
-        if started or (recovered / "postmaster.pid").exists():
-            owned_root(root)
-            subprocess.run([tools["pg_ctl"], "-D", str(recovered), "-m", "immediate", "-w", "stop"],
-                           env=env, check=True, stdout=subprocess.DEVNULL, timeout=30)
+        started = False
+        start = monotonic()
+        try:
+            subprocess.run([tools["pg_ctl"], "-D", str(recovered), "-l", str(recovery_root / "recovery.log"),
+                            "-o", f"-h 127.0.0.1 -p {port} -c timezone=UTC -c log_timezone=UTC", "-t", "30", "-w", "start"],
+                           env=env, check=True, stdout=subprocess.DEVNULL, timeout=40)
+            started = True
+            assert Path(target("SHOW data_directory;")).resolve() == recovered
+            assert target("SELECT system_identifier FROM pg_control_system();") == env["LMPS_TEST_CLUSTER_ID"]
+            deadline = monotonic() + 30
+            while target("SELECT pg_get_wal_replay_pause_state();") != "paused":
+                if monotonic() > deadline:
+                    raise AssertionError("Recovery did not pause at the named restore point")
+                sleep(0.05)
+            elapsed = monotonic() - start
+            assert target("SELECT pg_is_in_recovery();") == "t"
+            assert target("SHOW archive_mode;") == "off"
+            assert target("SHOW primary_conninfo;") == ""
+            assert target("SHOW listen_addresses;") == "127.0.0.1"
+            assert target("SHOW recovery_target_name;") == "SIM-PITR-CHECKPOINT"
+            assert target(f"SELECT pg_last_wal_replay_lsn()>='{restore_lsn}'::pg_lsn "
+                          f"AND pg_last_wal_replay_lsn()<'{after_lsn}'::pg_lsn;") == "t"
+            assert target(snapshots) == before
+            assert target("SELECT count(*) FROM sandbox.mock_requests;") == "2"
+            assert target("SELECT count(*) FROM sandbox.mock_requests WHERE request_id='SIM-PITR-LATE';") == "0"
+            assert sql("SELECT count(*) FROM sandbox.mock_requests;") == "3"
+            assert target("SELECT state FROM sandbox.mock_requests WHERE request_id='SIM-PITR-UNKNOWN';") == "UNKNOWN"
+            target("INSERT INTO sandbox.replay_decisions VALUES('SIM-DENIED','SIM-DENIED',now(),1,0,'ALLOW');", "25006")
+            assert target("SET ROLE lmps_sandbox_member_a; SELECT count(*) FROM sandbox.member_a_decisions;") == "1"
+            target("SET ROLE lmps_sandbox_member_a; SELECT payload FROM sandbox.mock_requests;", "42501")
+            receipts = [path.name.removesuffix(".sha256") for path in (recovery_root / "restored-wal").glob("*.sha256")]
+            assert point_wal in receipts, "Recovery did not use archived restore-point WAL"
+            report = {"mode": "SYNTHETIC", "restore_point": "SIM-PITR-CHECKPOINT", "restore_lsn": restore_lsn,
+                      "base_manifest_sha256": witness, "archived_wal_used": sorted(receipts),
+                      "recovered_requests": 2, "recovered_events": 3, "recovered_outbox": 3,
+                      "post_point_request_absent": True, "in_recovery": True, "replay_paused": True,
+                      "write_denied": True, "tampered_backup_denied": True, "recovery_seconds": elapsed,
+                      "encryption_tested": True, "encrypted_backup": encryption, "ha_fencing_tested": False}
+        finally:
+            if started or (recovered / "postmaster.pid").exists():
+                owned_root(recovery_root)
+                subprocess.run([tools["pg_ctl"], "-D", str(recovered), "-m", "immediate", "-w", "stop"],
+                               env=env, check=True, stdout=subprocess.DEVNULL, timeout=30)
+    assert not recovery_root.exists(), "Owned decrypted recovery root was not removed"
+    encryption["decrypted_recovery_root_removed"] = True
     original_archive = {path.name: digest(path) for path in (root / "archive").iterdir()}
     source_snapshot = sql(snapshots)
     failures = [check_recovery_failure(base, root, point_wal, env, pg_bin, tools, fault)
@@ -256,6 +269,6 @@ def check_pitr(sql, env, temporary, pg_bin):
     assert sql(snapshots) == source_snapshot
     report.update({"native_failure_drills": failures, "source_and_base_unchanged": True})
     (ROOT / "artifacts/pitr-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print("Physical/WAL PITR passed: verified base/tamper rejection, named-point archive replay, "
+    print("Encrypted physical/WAL PITR passed: authenticated bundle/key separation, base/tamper rejection, named-point archive replay, "
           "2 requests/3 events/outbox retained, UNKNOWN/audit retained, late request absent, paused read-only target; "
           "missing/corrupt required WAL failed before target without promotion; owned failure copies removed")
