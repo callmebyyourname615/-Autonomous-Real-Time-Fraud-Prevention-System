@@ -96,11 +96,12 @@ def main():
     command = parser.parse_args().command
     build()
     if command == "test":
-        unformatted = run("gofmt", "-l", "apps", "packages", "tools", "internal", capture_output=True, text=True).stdout
+        unformatted = run("gofmt", "-l", "apps", "packages", "tools", "internal", "tests", capture_output=True, text=True).stdout
         if unformatted.strip():
             raise RuntimeError("Run gofmt on:\n" + unformatted)
         run("go", "test", "./...")
         run("go", "vet", "./...")
+        run("node", "--test", "tests/cases.cjs")
         run(sys.executable, "-m", "unittest", "discover", "-s", "apps/fraud-ai")
         run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py")
         run(sys.executable, "tests/smoke.py")

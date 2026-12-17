@@ -18,10 +18,12 @@ import (
 	"lmps-secure/packages/contracts"
 	"lmps-secure/packages/detection"
 	"math/big"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -257,13 +259,49 @@ func (s Store) Outcome(ctx context.Context, id, state, source string) (resultErr
 }
 
 type MockHandler struct {
-	store    Store
-	keys     map[string]*rsa.PublicKey
-	profiles map[string]int64
-	signer   crypto.Signer
-	coreURL  string
-	client   *http.Client
-	now      func() time.Time
+	store      Store
+	keys       map[string]*rsa.PublicKey
+	profiles   map[string]int64
+	signer     crypto.Signer
+	coreURL    string
+	client     *http.Client
+	now        func() time.Time
+	admission  chan struct{}
+	circuit    coreCircuit
+	circuitNow func() time.Time
+	dispatchMu sync.RWMutex
+	paused     map[string]bool
+}
+
+const mockBodyTimeout = 2 * time.Second // Synthetic budget; actual member stage budgets remain pending.
+
+// SetMockDispatchPaused is a test-process control, never an HTTP or production control API.
+// shortcut: pauses reset per handler restart; fleet control awaits signed operator policy.
+func (h *MockHandler) SetMockDispatchPaused(member string, paused bool) error {
+	if !syntheticID.MatchString(member) || h.keys[member] == nil {
+		return errors.New("registered synthetic member required")
+	}
+	h.dispatchMu.Lock()
+	defer h.dispatchMu.Unlock()
+	if paused {
+		if h.paused == nil {
+			h.paused = make(map[string]bool)
+		}
+		h.paused[member] = true
+	} else {
+		delete(h.paused, member)
+	}
+	return nil
+}
+
+func (h *MockHandler) claim(ctx context.Context, id, member string) (bool, error) {
+	h.dispatchMu.RLock()
+	defer h.dispatchMu.RUnlock()
+	if h.paused[member] {
+		return false, nil
+	}
+	// Pause acknowledgement excludes new claim attempts; previously claimed requests still drain.
+	return h.store.Claim(ctx, id)
 }
 
 // NewMockHandler accepts only a pinned TLS core on loopback. The main gateway never calls it.
@@ -334,13 +372,32 @@ func NewMockHandler(store Store, keys map[string]*rsa.PublicKey, profiles map[st
 		copy.Timeout = 2 * time.Second
 	}
 	return &MockHandler{store: store, keys: memberKeys, profiles: baselines, signer: signer,
-		coreURL: strings.TrimRight(coreURL, "/"), client: &copy, now: time.Now}, nil
+		coreURL: strings.TrimRight(coreURL, "/"), client: &copy, now: time.Now,
+		admission: make(chan struct{}, mockAdmissionLimit), circuitNow: time.Now}, nil
 }
 
 func (h *MockHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Trace-ID", rand.Text())
 	if r.Method != "POST" || r.URL.Path != "/sandbox/transfers" {
 		http.NotFound(w, r)
+		return
+	}
+	admissionStart := time.Now()
+	controller := http.NewResponseController(w)
+	if err := controller.SetReadDeadline(time.Now().Add(mockBodyTimeout)); err != nil {
+		http.Error(w, "Mock request deadline unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	admission := h.admission
+	select {
+	case admission <- struct{}{}:
+		defer func() { <-admission }()
+		h.store.observe("admission", time.Since(admissionStart), false)
+	default:
+		// Expire unread input so HTTP/1 cleanup cannot turn rejection into a body wait.
+		_ = controller.SetReadDeadline(time.Now())
+		h.store.observe("admission", time.Since(admissionStart), true)
+		http.Error(w, "Synthetic handler busy", http.StatusServiceUnavailable)
 		return
 	}
 	authStart, authenticated := time.Now(), false
@@ -351,7 +408,20 @@ func (h *MockHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}()
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 8192))
 	if err != nil {
-		http.Error(w, "Invalid synthetic request size", 413)
+		var oversized *http.MaxBytesError
+		var timeout net.Error
+		switch {
+		case errors.As(err, &oversized):
+			http.Error(w, "Invalid synthetic request size", http.StatusRequestEntityTooLarge)
+		case errors.As(err, &timeout) && timeout.Timeout():
+			http.Error(w, "Synthetic request body timed out", http.StatusRequestTimeout)
+		default:
+			http.Error(w, "Invalid synthetic request body", http.StatusBadRequest)
+		}
+		return
+	}
+	if err := controller.SetReadDeadline(time.Time{}); err != nil {
+		http.Error(w, "Mock request deadline unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	p, err := decodePayment(body)
@@ -391,42 +461,51 @@ func (h *MockHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if record.State == "READY" {
-		claimed, err := h.store.Claim(ctx, record.RequestID)
-		if err != nil {
-			http.Error(w, "Mock dispatch unavailable", 503)
-			return
-		}
-		if claimed {
-			dispatchStart := time.Now()
-			request, err := http.NewRequestWithContext(ctx, "POST", h.coreURL+"/transfer", bytes.NewReader(record.Payload))
+		circuitStart := time.Now()
+		permit, allowed := h.circuit.allow(h.circuitNow())
+		h.store.observe("core_circuit", time.Since(circuitStart), !allowed)
+		if allowed {
+			defer h.circuit.cancel(permit)
+			claimed, err := h.claim(ctx, record.RequestID, p.Member)
 			if err != nil {
-				h.store.observe("dispatch", time.Since(dispatchStart), true)
 				http.Error(w, "Mock dispatch unavailable", 503)
 				return
 			}
-			request.Header.Set("Content-Type", "application/json")
-			request.Header.Set("X-SIM-Signature", base64.StdEncoding.EncodeToString(record.Signature))
-			state := "UNKNOWN"
-			response, err := h.client.Do(request)
-			if err == nil {
-				data, readErr := io.ReadAll(io.LimitReader(response.Body, 4097))
-				response.Body.Close()
-				var result struct {
-					Status string `json:"status"`
+			if claimed {
+				dispatchStart := time.Now()
+				request, err := http.NewRequestWithContext(ctx, "POST", h.coreURL+"/transfer", bytes.NewReader(record.Payload))
+				if err != nil {
+					h.store.observe("dispatch", time.Since(dispatchStart), true)
+					http.Error(w, "Mock dispatch unavailable", 503)
+					return
 				}
-				if readErr == nil && len(data) <= 4096 && response.StatusCode == 200 && json.Unmarshal(data, &result) == nil &&
-					(result.Status == "SUCCESS" || result.Status == "FAILED") {
-					state = result.Status
+				request.Header.Set("Content-Type", "application/json")
+				request.Header.Set("X-SIM-Signature", base64.StdEncoding.EncodeToString(record.Signature))
+				state := "UNKNOWN"
+				response, err := h.client.Do(request)
+				if err == nil {
+					data, readErr := io.ReadAll(io.LimitReader(response.Body, 4097))
+					response.Body.Close()
+					var result struct {
+						Status string `json:"status"`
+					}
+					if readErr == nil && len(data) <= 4096 && response.StatusCode == 200 && json.Unmarshal(data, &result) == nil &&
+						(result.Status == "SUCCESS" || result.Status == "FAILED") {
+						state = result.Status
+					}
 				}
-			}
-			h.store.observe("dispatch", time.Since(dispatchStart), state == "UNKNOWN")
-			// Persist uncertainty even if the member disconnected or its deadline expired.
-			outcomeCtx, finish := context.WithTimeout(context.Background(), 2*time.Second)
-			err = h.store.Outcome(outcomeCtx, record.RequestID, state, "SIM-CORE")
-			finish()
-			if err != nil {
-				http.Error(w, "Mock outcome requires reconciliation", 503)
-				return
+				h.store.observe("dispatch", time.Since(dispatchStart), state == "UNKNOWN")
+				if ctx.Err() == nil {
+					h.circuit.finish(permit, h.circuitNow(), state == "UNKNOWN")
+				}
+				// Persist uncertainty even if the member disconnected or its deadline expired.
+				outcomeCtx, finish := context.WithTimeout(context.Background(), 2*time.Second)
+				err = h.store.Outcome(outcomeCtx, record.RequestID, state, "SIM-CORE")
+				finish()
+				if err != nil {
+					http.Error(w, "Mock outcome requires reconciliation", 503)
+					return
+				}
 			}
 		}
 		record, err = h.store.Get(ctx, record.RequestID)

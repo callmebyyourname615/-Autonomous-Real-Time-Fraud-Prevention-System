@@ -24,7 +24,7 @@ npm ci
 python scripts/dev.py test
 ```
 
-The test command builds deterministic replay artifacts, gateway/worker binaries with trimmed paths and CGO disabled, and the backend API only. It runs formatting checks, Go tests/vet, Python tests, release-signature/SBOM/rollback checks, plaintext and mTLS HTTP smoke tests and the plan checker. Smoke tests verify gateway unavailability, rejected payment routes and all 74 synthetic replay decisions: 61 ALLOW, 10 MONITOR, 3 BLOCK. Test processes exit afterward. Runtime/build failures produce a nonzero exit status.
+The test command builds deterministic replay artifacts, gateway/worker binaries with trimmed paths and CGO disabled, and the backend API only. It runs formatting checks, Go tests/vet, the [synthetic case domain tests](cases.md), Python tests, release-signature/SBOM/rollback checks, plaintext and mTLS HTTP smoke tests and the plan checker. Smoke tests verify gateway unavailability, rejected payment routes and all 74 synthetic replay decisions: 61 ALLOW, 10 MONITOR, 3 BLOCK. Test processes exit afterward. Runtime/build failures produce a nonzero exit status.
 
 `python scripts/dev.py run` builds and starts the two loopback services. Ctrl+C stops them. Ports 13000 and 18080 must be free. Runtime installers are outside the repository; generated artifacts, binaries and dependencies remain ignored by Git.
 
@@ -53,7 +53,7 @@ npm audit --audit-level=high
 python tests/migrations.py --pg-bin /path/to/postgresql/bin --race
 ```
 
-Put the installed Go tools on PATH. Gitleaks 8.30.1 checks a synthetic detection canary, current source and full Git history. The source snapshot respects ignored credentials/artifacts. Govulncheck uses the selected Go toolchain's executable, including when an older Go launcher performs automatic toolchain selection. The migration command creates, authenticates to, stops and removes only its own temporary cluster; it does not accept an existing database URL. A C compiler is needed for `--race`.
+Put the installed Go tools on PATH. Gitleaks 8.30.1 checks a synthetic detection canary, current source and full Git history. The source snapshot respects ignored credentials/artifacts. A fully redacted working-tree diagnostic report is retained at ignored `artifacts/gitleaks-working-tree.json`; investigate failures without printing detected values. Govulncheck uses the selected Go toolchain's executable, including when an older Go launcher performs automatic toolchain selection. The migration command creates, authenticates to, stops and removes only its own temporary cluster; it does not accept an existing database URL. A C compiler is needed for `--race`.
 
 On this workstation PostgreSQL 18.7 and LLVM-MinGW are installed under `%LOCALAPPDATA%\LMPS-Secure\tools`. For the migration race tests, prepend `llvm-mingw-20261215-ucrt-x86_64\bin` to PATH, set `CGO_ENABLED=1` and `CC=clang`, and use `postgresql-18.7\pgsql\bin` as `--pg-bin`. Local checks used Python 3.11.4; the pinned hosted Python 3.11.18 job is not yet executed. See [verification evidence](verification-2026-12-17.md).
 
@@ -73,3 +73,5 @@ No P02 subphase is complete until its acceptance criteria and reviewer evidence 
 ## P03 synthetic schema work
 
 The [schema ERD and dictionary](database-schema.md) describe the six implemented sandbox tables, ownership, permissions, migration order and production gaps. P03.01.1–3 remain open pending the real P01 identity/currency/tokenization contract and full migration/acceptance requirements. Use the existing disposable-cluster harness to verify the prototype; never point these fixture migrations at a shared or production database.
+
+The native harness runs nine fresh-cluster scenarios in sequence: clean install, populated upgrade, actual child-process recovery, partition evaluation, query measurement, logical restore, [bounded mock admission/core-circuit recovery](failure-handling.md), [durable synthetic case storage](case-storage.md) and [physical/WAL named-point recovery](pitr-drill.md). PostgreSQL bin must include `pg_dump` and `pg_restore` for restore, plus `pg_basebackup`, `pg_verifybackup` and `pg_waldump` for PITR. The cases scenario also needs the pinned Node version and installed npm dependencies; it builds the API and compares the existing TypeScript case domain against SQL behavior. Query, restore and PITR reports are retained under ignored `artifacts/`; temporary clusters, dumps and archives are removed. SQL/planner/native-backup/restart assertions do not become Go race tests merely because `--race` is selected.

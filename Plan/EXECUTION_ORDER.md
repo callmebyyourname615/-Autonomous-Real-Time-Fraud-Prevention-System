@@ -1,0 +1,26 @@
+# Recommended execution order
+
+This is a development queue, not release approval. Use Ponytail before implementation, work one task at a time, verify each result and update both Plan copies. The owner retains apps/fraud-web/ and all UI work. Use synthetic data and disposable loopback environments. Keep live routing/enforcement disabled.
+
+| Phase | Recommended work and current limit |
+|---|---|
+| P00 - Scope and authority | Named representatives, reviewers, member data permission and launch/stop authority remain pending. Keep approval tasks open. |
+| P01 - LMPS integration | Continue signed mocks and protocol preparation; real member schemas, routing/signing and reconciliation require Switch/member agreement. |
+| P02 - Security foundations | Preserve tested local builds/identity controls; hosted CI, managed secrets/keys, real environment provisioning and acceptance remain open. |
+| P03 - Database integrity/recovery | Continue isolated durability, query and recovery experiments; actual identity/schema, encryption/PITR/HA and recovery acceptance remain pending. |
+| P04 - History and labels | Continue synthetic intake/version/correction tests; real imports require approved sources, access and verified outcomes. |
+| P05 - Features and rules | Continue exact/reproducible fixture checks; actual profile/token/Redis contracts and approved policy remain pending. |
+| P06 - Models | Continue synthetic evaluation preparation; real training, thresholds and independent validation require approved data/labels. |
+| P07 - Gateway | Preserve mock admission, circuit, idempotency, UNKNOWN and pause safeguards; actual routing/enforcement remains disabled. |
+| P08 - Case/audit backend | Signed history exports and case recovery have local engineering evidence. Real operator SSO/API/delegation, evidence policy, WORM/retention and Operations acceptance remain pending. Frontend is owned separately. |
+| P09 - Readiness | Prepare release-bound evidence/gap reports and independent test fixtures. Actual UAT, performance targets, signed review and GO remain pending. |
+| P10 - Pilot/rollout | Do not activate routes or enforcement without signed P09 GO and its approved scope/window. |
+| P11 - Operational handover | Prepare technical references as implementation develops; actual receiving-team drills/closure follow P10 acceptance. |
+
+## Current independent queue
+
+1. P08.01.3: signed synthetic case-history export/verification - engineering fixture verified; actual audit acceptance open.
+2. P03.04.1: case_lab logical backup/restore - engineering fixture verified, including effective permissions, restored identity/grants, signed witness and post-backup loss boundary; no encryption/PITR/HA claim.
+3. P09.05.1: synthetic exact-release/Plan evidence-gap reporter implemented and unit verified; consolidated backend/nine-native/security checks passed; a real built-artifact report against the authoritative Plan verified NO_GO with 141 open tasks and all twelve UAT tests unverified. It cannot grant GO or activate enforcement.
+
+P03.04.1 local physical/WAL named-point recovery and native missing/corrupt required-WAL failure drills are now verified in isolation. Next independent candidate: a synthetic encrypted-backup round-trip with separately held test keys and tamper/wrong-key/missing-key denial, reusing existing supported cryptographic tools after inspecting the repository. Managed encryption/custody/HA and production recovery acceptance remain pending. All twelve phases remain open. See [HANDOFF](HANDOFF.md) for exact resume steps, passed/failed checks and blockers. Do not mark a phase complete from this execution queue.

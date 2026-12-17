@@ -212,3 +212,44 @@ class SyntheticOutcomeIntake:
         return {"mode": self.mode, "schema_version": "synthetic-member-outcomes-v1",
                 "cutoff": as_of.isoformat(), "rows": sorted(rows, key=lambda row: row["request_id"]),
                 "reported_case_groups": len(cases), "unresolved_conflicts": len(conflicts)}
+
+    def quality_report(self, as_of):
+        dataset = self.dataset(as_of)
+        cutoff = as_of.astimezone(timezone.utc)
+        accepted = {row["request_id"]: row for row in dataset["rows"]}
+        buckets = {}
+        all_cases = set()
+        registered = confirmed = type_conflicts = 0
+        for transaction in self.transactions.values():
+            if transaction.txn_at > cutoff:
+                continue
+            registered += 1
+            row = accepted.get(transaction.request_id)
+            label, fraud_type, reports = "UNKNOWN", None, []
+            if row is not None:
+                confirmed += 1
+                label = row["label"]
+                reports = [self.reports[(item["issuer"], item["report_id"], item["revision"])]
+                           for item in row["provenance"]]
+                if label == "FRAUD":
+                    types = {report.fraud_type for report in reports}
+                    fraud_type = next(iter(types)) if len(types) == 1 else "TYPE_CONFLICT"
+                    type_conflicts += len(types) > 1
+            month = transaction.txn_at.astimezone(timezone.utc).strftime("%Y-%m")
+            key = transaction.member, month, label, fraud_type
+            bucket = buckets.setdefault(key, {"transactions": 0, "cases": set()})
+            bucket["transactions"] += 1
+            cases = {(report.issuer, report.case_ref) for report in reports}
+            bucket["cases"].update(cases)
+            all_cases.update(cases)
+        rows = [{"member": member, "transaction_month_utc": month, "label": label, "fraud_type": kind,
+                 "transactions": bucket["transactions"], "reported_case_groups": len(bucket["cases"])}
+                for (member, month, label, kind), bucket in sorted(
+                    buckets.items(), key=lambda item: (*item[0][:3], item[0][3] or ""))]
+        return {"mode": self.mode, "schema_version": "synthetic-outcome-quality-v1", "cutoff": dataset["cutoff"],
+                "registered_fixture_transactions": registered, "confirmed_label_transactions": confirmed,
+                "unlabeled_transactions": registered - confirmed, "unresolved_conflicts": dataset["unresolved_conflicts"],
+                "unresolved_type_conflicts": type_conflicts, "reported_case_groups": len(all_cases),
+                "independent_cases": None, "network_independence": "NOT_ASSESSED",
+                "coverage_basis": "Fixture registry with transaction occurrence at or before cutoff; ingestion observation times are not modeled.",
+                "rows": rows}

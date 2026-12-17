@@ -28,6 +28,8 @@ def main():
     names = subprocess.check_output(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=ROOT,
     ).decode("utf-8").split("\0")
+    report = ROOT / "artifacts" / "gitleaks-working-tree.json"
+    report.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="lmps-secret-scan-") as directory:
         for name in filter(None, names):
             source = ROOT / name
@@ -39,7 +41,8 @@ def main():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         subprocess.run(
-            ["gitleaks", "dir", directory, "--redact=100", "--no-banner"],
+            ["gitleaks", "dir", directory, "--redact=100", "--no-banner",
+             "--report-format=json", "--report-path", str(report)],
             cwd=ROOT, check=True,
         )
     subprocess.run(["gitleaks", "git", "--redact=100", "--no-banner"], cwd=ROOT, check=True)

@@ -2,9 +2,20 @@ package sandbox
 
 import (
 	"encoding/json"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
+
+func TestMockHandlerFailsClosedWithoutReadDeadlineSupport(t *testing.T) {
+	handler := &MockHandler{store: NewStore(nil)}
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest("POST", "/sandbox/transfers", strings.NewReader("{}")))
+	if response.Code != 503 {
+		t.Fatal("unsupported body deadlines did not fail closed before database access")
+	}
+}
 
 func TestStrictPaymentFieldsClockAndFingerprint(t *testing.T) {
 	now := time.Date(2026, 12, 17, 23, 59, 30, 0, time.FixedZone("ICT", 7*3600))

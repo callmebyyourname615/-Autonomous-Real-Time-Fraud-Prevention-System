@@ -3,18 +3,21 @@
 package sandbox
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -41,15 +44,14 @@ func (s *testSigner) Sign(random io.Reader, digest []byte, opts crypto.SignerOpt
 	return s.key.Sign(random, digest, opts)
 }
 
-func TestMockPaymentIntegrity(t *testing.T) {
+func isolatedTestPool(t *testing.T, ctx context.Context) *pgxpool.Pool {
+	t.Helper()
 	dsn := os.Getenv("LMPS_TEST_DATABASE_URL")
 	endpoint, err := url.Parse(dsn)
 	if err != nil || os.Getenv("LMPS_ISOLATED_TESTS") != "1" || endpoint.Hostname() != "127.0.0.1" ||
 		endpoint.User.Username() != "lmps_test" || endpoint.Path != "/postgres" || os.Getenv("LMPS_TEST_CLUSTER_ID") == "" {
 		t.Fatal("Run through tests/migrations.py; an existing database is not accepted")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
 	config, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		t.Fatal("invalid isolated test configuration")
@@ -59,11 +61,18 @@ func TestMockPaymentIntegrity(t *testing.T) {
 	if err != nil {
 		t.Fatal("cannot open isolated test cluster")
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 	var cluster string
 	if err := pool.QueryRow(ctx, `SELECT system_identifier::text FROM pg_control_system()`).Scan(&cluster); err != nil || cluster != os.Getenv("LMPS_TEST_CLUSTER_ID") {
 		t.Fatal("refusing to use a different PostgreSQL cluster")
 	}
+	return pool
+}
+
+func TestMockPaymentIntegrity(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	pool := isolatedTestPool(t, ctx)
 	writerPool := testRolePool(t, ctx, pool, "lmps_sandbox_writer")
 	store := NewStore(writerPool)
 	bankA, err := rsa.GenerateKey(rand.Reader, 2048)
@@ -180,6 +189,40 @@ func TestMockPaymentIntegrity(t *testing.T) {
 		err = json.Unmarshal(data, &result)
 		return result, response.StatusCode, err
 	}
+	t.Run("slow and oversized bodies never update authenticated activity", func(t *testing.T) {
+		endpoint, err := url.Parse(servers[0].URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		config := servers[0].Client().Transport.(*http.Transport).TLSClientConfig.Clone()
+		connection, err := tls.DialWithDialer(&net.Dialer{Timeout: time.Second}, "tcp", endpoint.Host, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer connection.Close()
+		if err := connection.SetDeadline(time.Now().Add(mockBodyTimeout + 3*time.Second)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(connection, "POST /sandbox/transfers HTTP/1.1\r\nHost: localhost\r\nContent-Length: 100\r\n\r\n{"); err != nil {
+			t.Fatal(err)
+		}
+		response, err := http.ReadResponse(bufio.NewReader(connection), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != 408 {
+			t.Fatal("slow body was not rejected by the handler deadline")
+		}
+		if _, status, err := post(0, bytes.Repeat([]byte{'X'}, 8193), nil); err != nil || status != 413 {
+			t.Fatal("oversized body was not rejected")
+		}
+		var activity int
+		if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM sandbox.mock_requests)+
+			(SELECT count(*) FROM sandbox.mock_events)+(SELECT count(*) FROM sandbox.mock_outbox)`).Scan(&activity); err != nil || activity != 0 || count.Load() != 0 {
+			t.Fatal("invalid body created authenticated activity or reached the core")
+		}
+	})
 	// Each intent belongs to a member and service; references may repeat elsewhere.
 	payment := Payment{Member: "SIM-BANK-A", Service: "SIM-TRANSFER", IdempotencyKey: "SIM-0001",
 		Reference: "SIM-0001", Sender: "SIM-ALLOW", Receiver: "SIM-RECIPIENT", Amount: 100, Currency: "LAK", RequestedAt: nearMidnight}

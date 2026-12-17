@@ -1,5 +1,7 @@
 """Test migrations in a fresh disposable PostgreSQL cluster, never an existing DB."""
 import argparse
+import hashlib
+import json
 import os
 import secrets
 import shutil
@@ -9,10 +11,19 @@ import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
+from case_storage import check_cases
+from partitions import check_partitions
+from pitr import check_pitr, prepare_pitr
+from query_plans import check_query_plans
+from restore import check_restore
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check_migrations(pg_bin, race=False):
+def check_migrations(pg_bin, race=False, scenario="clean"):
+    if scenario not in ("clean", "upgrade", "process", "partitions", "queries", "restore", "failures", "cases", "pitr"):
+        raise ValueError("Unknown isolated database scenario")
+    print("Database scenario:", scenario, flush=True)
     suffix = ".exe" if os.name == "nt" else ""
     tools = {name: str(pg_bin / (name + suffix))
              for name in ("initdb", "pg_ctl", "psql")}
@@ -34,6 +45,8 @@ def check_migrations(pg_bin, race=False):
         subprocess.run([tools["initdb"], "-D", str(data), "-U", "lmps_test",
                         "--auth=scram-sha-256", f"--pwfile={password_file}",
                         "--encoding=UTF8", "--no-locale"], check=True, stdout=subprocess.DEVNULL)
+        if scenario == "pitr":
+            prepare_pitr(temporary, data, pg_bin)
         with socket.create_server(("127.0.0.1", 0)) as probe:
             port = probe.getsockname()[1]
         env["PGPORT"] = str(port)
@@ -44,9 +57,10 @@ def check_migrations(pg_bin, race=False):
                            check=True, stdout=subprocess.DEVNULL)
             started = True
 
-            def sql(source, fail=False):
-                result = subprocess.run([tools["psql"], "-X", "-v", "ON_ERROR_STOP=1", "-At"],
-                                        input=source, text=True, capture_output=True, env=env)
+            def sql(source, fail=False, database=None):
+                result = subprocess.run([tools["psql"], "-X", "-q", "-v", "ON_ERROR_STOP=1", "-At"],
+                                        input=source, text=True, capture_output=True,
+                                        env=env if database is None else {**env, "PGDATABASE": database})
                 if (result.returncode != 0) != fail:
                     raise AssertionError("Unexpected migration SQL result: " + result.stderr)
                 return result.stdout.strip()
@@ -57,8 +71,53 @@ def check_migrations(pg_bin, race=False):
             migrations = sorted((ROOT / "database/migrations").glob("*.sql"))
             if not migrations:
                 raise RuntimeError("No migrations found")
+            env.update(LMPS_ISOLATED_TESTS="1", LMPS_TEST_CLUSTER_ID=sql("SELECT system_identifier FROM pg_control_system();"),
+                       LMPS_TEST_DATABASE_URL=f"postgresql://lmps_test:{quote(password, safe='')}@127.0.0.1:{port}/postgres?sslmode=disable")
+            if scenario == "upgrade":
+                check_upgrade(sql, env, temporary, migrations, race)
+                return
             for migration in migrations:
                 sql(migration.read_text(encoding="utf-8"))
+            if scenario == "partitions":
+                check_partitions(sql)
+                return
+            if scenario == "queries":
+                check_query_plans(sql)
+                return
+            if scenario == "restore":
+                check_restore(sql, env, temporary, pg_bin)
+                return
+            if scenario == "pitr":
+                check_pitr(sql, env, temporary, pg_bin)
+                return
+            if scenario == "cases":
+                def restart():
+                    nonlocal started
+                    subprocess.run([tools["pg_ctl"], "-D", str(data), "-m", "fast", "-w", "stop"],
+                                   check=True, stdout=subprocess.DEVNULL)
+                    started = False
+                    subprocess.run([tools["pg_ctl"], "-D", str(data), "-l", str(temporary / "server.log"),
+                                    "-o", f"-h 127.0.0.1 -p {port} -c timezone=UTC -c log_timezone=UTC", "-w", "start"],
+                                   check=True, stdout=subprocess.DEVNULL)
+                    started = True
+                    assert sql("SELECT system_identifier FROM pg_control_system();") == env["LMPS_TEST_CLUSTER_ID"]
+
+                check_cases(sql, env, tools["psql"], restart, temporary, pg_bin)
+                return
+            if scenario == "failures":
+                command = ["go", "test", "-tags=integration", "-count=1", "-v", "-run", "^TestMockFailureHandling$"]
+                if race:
+                    command.append("-race")
+                subprocess.run([*command, "./packages/sandbox"], cwd=ROOT,
+                               env={**env, "LMPS_FAILURE_FIXTURE": "1"}, check=True)
+                return
+            if scenario == "process":
+                command = ["go", "test", "-tags=integration", "-count=1", "-v", "-run", "^TestProcessCrashRecovery$"]
+                if race:
+                    command.append("-race")
+                subprocess.run([*command, "./packages/sandbox"], cwd=ROOT,
+                               env={**env, "LMPS_PROCESS_FIXTURE": "1"}, check=True)
+                return
             insert = "INSERT INTO sandbox.replay_decisions VALUES "
             sql(insert + "('SIM-BATCH', 'SIM-1', now(), 10, 80, 'BLOCK');")
             for values in (
@@ -75,8 +134,6 @@ def check_migrations(pg_bin, race=False):
             assert sql("SELECT to_regclass('sandbox.failed_upgrade') IS NULL;") == "t"
             assert sql("SELECT count(*) FROM sandbox.replay_decisions;") == "1"
             print("Fresh install, duplicate/invalid constraints and failed-upgrade rollback passed")
-            env.update(LMPS_ISOLATED_TESTS="1", LMPS_TEST_CLUSTER_ID=sql("SELECT system_identifier FROM pg_control_system();"),
-                       LMPS_TEST_DATABASE_URL=f"postgresql://lmps_test:{quote(password, safe='')}@127.0.0.1:{port}/postgres?sslmode=disable")
             command = ["go", "test", "-tags=integration", "-count=1", "-v"]
             if race:
                 command.append("-race")
@@ -87,6 +144,84 @@ def check_migrations(pg_bin, race=False):
                                check=True, stdout=subprocess.DEVNULL)
 
 
+def check_upgrade(sql, env, temporary, migrations, race):
+    if [path.name for path in migrations] != ["001_shadow.sql", "002_mock_requests.sql",
+                                               "003_mock_outbox.sql", "004_mock_access.sql"]:
+        raise AssertionError("Review the compatibility sequence when adding a migration")
+    binary = temporary / ("schema002.exe" if os.name == "nt" else "schema002")
+    subprocess.run(["go", "build", "-trimpath", "-o", str(binary), "./tests/fixtures/schema002"],
+                   cwd=ROOT, env={**env, "CGO_ENABLED": "0"}, check=True)
+    digest = hashlib.sha256(binary.read_bytes()).hexdigest()
+
+    def legacy(mode, expected):
+        assert hashlib.sha256(binary.read_bytes()).hexdigest() == digest
+        result = subprocess.run([str(binary), mode], cwd=ROOT, env=env,
+                                check=True, text=True, capture_output=True, timeout=30)
+        assert json.loads(result.stdout) == {"requests": expected}
+
+    def snapshot(full=False):
+        outbox = "to_jsonb(o)" if full else "jsonb_build_object('event_id',o.event_id,'published_at',o.published_at,'attempts',o.attempts)"
+        return sql("SELECT jsonb_build_object('requests',"
+                   "(SELECT jsonb_agg(to_jsonb(r) ORDER BY request_id) FROM sandbox.mock_requests r),"
+                   "'events',(SELECT jsonb_agg(to_jsonb(e) ORDER BY event_id) FROM sandbox.mock_events e),"
+                   f"'outbox',(SELECT jsonb_agg({outbox} ORDER BY event_id) FROM sandbox.mock_outbox o));")
+
+    for migration in migrations[:2]:
+        sql(migration.read_text(encoding="utf-8"))
+    legacy("seed", 2)
+    original = snapshot()
+    for migration in migrations[2:]:
+        source = migration.read_text(encoding="utf-8")
+        if source.count("COMMIT;") != 1:
+            raise AssertionError("Expected one explicit migration transaction")
+        sql(source.replace("COMMIT;", "SELECT 1/0; COMMIT;"), fail=True)
+        assert snapshot() == original
+        if migration.name.startswith("003"):
+            assert sql("SELECT to_regclass('sandbox.mock_notifications') IS NULL;") == "t"
+            assert sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='sandbox' "
+                       "AND table_name='mock_outbox' AND column_name='lease_owner';") == "0"
+        else:
+            assert sql("SELECT count(*) FROM pg_roles WHERE rolname LIKE 'lmps_sandbox_%';") == "0"
+        sql(source)
+        assert snapshot() == original
+    assert sql("SELECT count(*) FROM sandbox.mock_outbox WHERE next_attempt_at IS NOT NULL "
+               "AND lease_owner IS NULL AND lease_expires_at IS NULL AND attempts=0;") == "2"
+    legacy("seed", 2)
+    assert snapshot() == original
+    legacy("append", 3)
+    command = ["go", "test", "-tags=integration", "-count=1", "-v", "-run", "^TestSchemaUpgradeCompatibility$"]
+    if race:
+        command.append("-race")
+    subprocess.run([*command, "./packages/sandbox"], cwd=ROOT,
+                   env={**env, "LMPS_UPGRADE_FIXTURE": "1"}, check=True)
+    newer = snapshot(full=True)
+    legacy("read", 4)
+    legacy("seed", 4)
+    legacy("append", 4)
+    assert snapshot(full=True) == newer
+    for invalid in (
+        "UPDATE sandbox.mock_requests SET state='READY' WHERE action='BLOCK'",
+        "UPDATE sandbox.mock_requests SET fingerprint='invalid'",
+        "UPDATE sandbox.mock_requests SET currency='USD'",
+        "UPDATE sandbox.mock_requests SET payload=''::bytea",
+        "UPDATE sandbox.mock_requests SET signature='short'::bytea",
+        "UPDATE sandbox.mock_outbox SET attempts=-1",
+        "UPDATE sandbox.mock_outbox SET lease_owner='SIM-UNPAIRED'",
+        "INSERT INTO sandbox.mock_events VALUES('SIM-MISSING','SIM-NO-REQUEST','OUTCOME','UNKNOWN',now())",
+        "INSERT INTO sandbox.mock_notifications(consumer,event_id) VALUES('SIM-OPS','SIM-NO-EVENT')",
+        "INSERT INTO sandbox.mock_requests SELECT request_id||'-DUP',member,service,idempotency_key,"
+        "fingerprint,sender,currency,observed_at,payload,signature,action,state,decision FROM sandbox.mock_requests LIMIT 1",
+    ):
+        sql("BEGIN; " + invalid + "; ROLLBACK;", fail=True)
+        assert snapshot(full=True) == newer
+    assert sql("SELECT count(*) FROM sandbox.mock_requests;") == "4"
+    assert sql("SELECT count(*) FROM sandbox.mock_events;") == "4"
+    assert sql("SELECT count(*) FROM sandbox.mock_outbox;") == "4"
+    print("Schema-002 compiled fixture SHA-256:", digest)
+    print("Populated upgrades, injected migration failures, current-store compatibility, "
+          "unchanged-binary rollback and ten invalid-data constraints passed (4 decisions/events/outbox rows retained)")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     default = shutil.which("initdb")
@@ -95,4 +230,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.pg_bin is None:
         parser.error("Pass --pg-bin pointing to PostgreSQL's bin directory")
-    check_migrations(args.pg_bin.resolve(), args.race)
+    for scenario in ("clean", "upgrade", "process", "partitions", "queries", "restore", "failures", "cases", "pitr"):
+        check_migrations(args.pg_bin.resolve(), args.race, scenario)

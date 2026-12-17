@@ -12,7 +12,15 @@ The import key is reporting member + report ID + revision. Identical re-delivery
 
 Conflicting same-revision content is quarantined and excluded from training truth. Opposite outcomes from different reporters are also excluded. A later withdrawal does not silently clear a conflict; an actual reviewer workflow is still required. Reports sharing a case link are counted as reported case groups, which do not establish statistical independence.
 
-Run the ten intake scenario tests plus the baseline test:
+`quality_report(as_of)` reuses the same cutoff-aware consensus and returns aggregate counts by originating member, UTC transaction month, label and reported fraud type. LEGITIMATE and unlabeled rows have no fraud type. A confirmed FRAUD label with type UNKNOWN remains distinct from an UNKNOWN label. Disagreeing reported types are counted once under TYPE_CONFLICT; opposing outcome labels remain unresolved/unlabeled.
+
+Reported case groups are deduplicated across the full report by reporting issuer and case reference. A case spanning months may appear in multiple cohort counts, so those counts must not be summed as independent cases. The report sets `independent_cases` to null and network independence to NOT_ASSESSED. It emits no request/report/case IDs or raw CSV. Aggregate member codes remain synthetic fixture identifiers, not a real-data anonymization guarantee.
+
+Coverage means the supplied fixture registry with transaction occurrence at or before cutoff. The registry has no ingestion-observation timestamp, so this is not proof of actual source completeness or historical knowledge of every transaction. Quarantined rows do not become labels; quarantine-history totals are not presented as cutoff-aware because that fixture history does not retain receipt timestamps.
+
+The [dataset-bundle utility](datasets.md) binds confirmed cutoff snapshots, aggregate coverage, mapping version, expiry and synthetic test uses with hashes. It provides no live publication or model approval.
+
+Run fifteen intake/quality scenarios, five dataset-bundle scenarios, five chronological-split scenarios and the baseline test (26 AI tests total):
 
 ```sh
 python -m unittest discover -s apps/fraud-ai -v

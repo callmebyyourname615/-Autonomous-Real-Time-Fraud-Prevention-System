@@ -39,6 +39,8 @@ Initial edition, 17 December 2026 · [Executive overview](index.html) · [Latest
 
 ## Reference documents
 
+- [Recommended execution order](EXECUTION_ORDER.md) lists all phases, current eligible tasks and approval limits.
+
 - [BASELINE](BASELINE.md) covers JAR and SQL observations, limitations and technical references.
 - [MEMBER_DATA](MEMBER_DATA.md) contains the data request, sample file and outcome handling procedures.
 - [DATA_MODEL](DATA_MODEL.md) describes architecture, data, keys, states and scaling.

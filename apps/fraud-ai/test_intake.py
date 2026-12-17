@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 import unittest
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -127,3 +128,75 @@ class OutcomeIntakeTest(unittest.TestCase):
             self.intake.ingest(bad, "TEST_A", {"TEST_A"}, self.received)
         self.assertEqual(self.intake.reports, {})
         self.assertEqual(self.intake.dataset(self.received)["rows"], [])
+
+    def test_quality_cohorts_count_cases_once_without_future_registry_rows(self):
+        august = datetime(2026, 8, 1, tzinfo=timezone.utc)
+        transactions = [self.transaction,
+                        Transaction("SIM-REQ-2", "TEST_A", "TRANSFER", "SIM-AUG", august, Decimal("50"), "LAK"),
+                        Transaction("SIM-REQ-3", "TEST_B", "TRANSFER", "SIM-UNKNOWN", self.txn_at, Decimal("10"), "LAK"),
+                        Transaction("SIM-FUTURE", "TEST_A", "TRANSFER", "SIM-FUTURE", august + timedelta(days=90), Decimal("10"), "LAK")]
+        intake = SyntheticOutcomeIntake(transactions)
+        self.ingest(self.row(), intake=intake)
+        self.ingest(self.row(report_id="DEMO-AUG", reference="SIM-AUG", txn_at=august.isoformat(), amount="50",
+                             reported_at=august.isoformat(), confirmed_at=august.isoformat()),
+                    intake=intake, received=august + timedelta(days=1))
+        report = intake.quality_report(august + timedelta(days=1))
+        self.assertEqual(report["registered_fixture_transactions"], 3)
+        self.assertEqual(report["confirmed_label_transactions"], 2)
+        self.assertEqual(report["unlabeled_transactions"], 1)
+        self.assertEqual(report["reported_case_groups"], 1)
+        self.assertEqual(sum(row["transactions"] for row in report["rows"]), 3)
+        self.assertEqual({row["transaction_month_utc"] for row in report["rows"]}, {"2026-07", "2026-08"})
+        self.assertEqual(sum(row["reported_case_groups"] for row in report["rows"]), 2)
+        self.assertIsNone(report["independent_cases"])
+        self.assertEqual(report["network_independence"], "NOT_ASSESSED")
+        self.assertNotIn("SIM-FUTURE", json.dumps(report))
+
+    def test_quality_revisions_and_withdrawals_keep_point_in_time_unknown_separate(self):
+        self.ingest(self.row())
+        later = self.received + timedelta(days=1)
+        self.ingest(self.row(revision="2", label="LEGITIMATE", correction_reason="Synthetic review correction"), received=later)
+        withdrawn = later + timedelta(days=1)
+        self.ingest(self.row(revision="3", label="UNKNOWN", confirmed_at="", correction_reason="Withdrawn"), received=withdrawn)
+        self.assertEqual(self.intake.quality_report(self.received)["rows"][0]["label"], "FRAUD")
+        legitimate = self.intake.quality_report(later)["rows"][0]
+        self.assertEqual(legitimate["label"], "LEGITIMATE")
+        self.assertIsNone(legitimate["fraud_type"])
+        unknown = self.intake.quality_report(withdrawn)
+        self.assertEqual(unknown["rows"][0]["label"], "UNKNOWN")
+        self.assertEqual(unknown["confirmed_label_transactions"], 0)
+        self.assertEqual(unknown["reported_case_groups"], 0)
+        with self.assertRaises(ValueError):
+            self.intake.quality_report(withdrawn.replace(tzinfo=None))
+
+    def test_quality_conflicts_are_unlabeled_and_future_reports_do_not_change_old_counts(self):
+        self.ingest(self.row())
+        earlier = self.intake.quality_report(self.received)
+        later = self.received + timedelta(days=1)
+        self.ingest(self.row(report_id="DEMO-OTHER", label="LEGITIMATE"), issuer="TEST_B", received=later)
+        self.assertEqual(self.intake.quality_report(self.received), earlier)
+        report = self.intake.quality_report(later)
+        self.assertEqual(report["unresolved_conflicts"], 1)
+        self.assertEqual(report["confirmed_label_transactions"], 0)
+        self.assertEqual(report["rows"][0]["label"], "UNKNOWN")
+
+    def test_quality_type_disagreement_does_not_double_count_or_expose_identifiers(self):
+        self.ingest(self.row(case_ref="PRIVATE-CASE-A"))
+        imported = self.ingest(self.row(report_id="SIM-PRIVATE-REPORT-B", case_ref="PRIVATE-CASE-B", fraud_type="OTHER"), issuer="TEST_B")
+        self.assertEqual(imported["matched"], 1)
+        report = self.intake.quality_report(self.received)
+        self.assertEqual(report["confirmed_label_transactions"], 1)
+        self.assertEqual(report["unresolved_conflicts"], 0)
+        self.assertEqual(report["unresolved_type_conflicts"], 1)
+        self.assertEqual(report["rows"][0]["fraud_type"], "TYPE_CONFLICT")
+        self.assertEqual(report["rows"][0]["transactions"], 1)
+        for private in ("SIM-REQ-1", "PRIVATE-CASE-A", "SIM-PRIVATE-REPORT-B", "PRIVATE-CASE-B"):
+            self.assertNotIn(private, json.dumps(report))
+
+    def test_quality_unknown_fraud_category_does_not_become_an_unknown_label(self):
+        self.ingest(self.row(fraud_type="UNKNOWN"))
+        report = self.intake.quality_report(self.received)
+        self.assertEqual(report["confirmed_label_transactions"], 1)
+        self.assertEqual(report["unlabeled_transactions"], 0)
+        self.assertEqual(report["rows"][0]["label"], "FRAUD")
+        self.assertEqual(report["rows"][0]["fraud_type"], "UNKNOWN")
