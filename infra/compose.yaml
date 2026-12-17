@@ -1,7 +1,9 @@
 name: lmps-secure-sandbox
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:18.7-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
+    networks: [sandbox]
     environment:
       POSTGRES_DB: fraud_sandbox
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local sandbox password}
@@ -16,7 +18,8 @@ services:
       timeout: 3s
       retries: 10
   redis:
-    image: redis:8-alpine
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    networks: [sandbox]
     ports:
       - "127.0.0.1:16379:6379"
     healthcheck:
@@ -26,3 +29,6 @@ services:
       retries: 10
 volumes:
   pgdata:
+networks:
+  sandbox:
+    internal: true
