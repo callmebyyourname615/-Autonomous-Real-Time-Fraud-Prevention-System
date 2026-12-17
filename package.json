@@ -1,0 +1,15 @@
+{
+  "name": "lmps-secure",
+  "private": true,
+  "workspaces": [
+    "apps/fraud-api",
+    "apps/fraud-web"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "start": "node apps/fraud-api/dist/main.js"
+  }
+}

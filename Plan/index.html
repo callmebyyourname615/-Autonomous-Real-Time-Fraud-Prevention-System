@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LMPS Secure | Project scope</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#162d37;font:16px/1.5 system-ui,sans-serif}main{max-width:1060px;margin:auto;background:white;padding:clamp(20px,5vw,65px)}header,footer{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap}header{font-size:.9em;border-bottom:1px solid #ccd6d7;padding-bottom:18px}strong,a{color:#006653}h1{font-size:clamp(27px,4vw,43px);line-height:1.3;margin:28px 0 12px}h2{font-size:20px;margin:18px 0 6px}p,ul{margin:5px 0}blockquote{margin:18px 0;background:#eff7f4;padding:14px 20px;border-left:4px solid #006653}section{display:grid;grid-template-columns:1fr 1fr;gap:24px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid #dae3e4}footer{margin-top:24px;padding-top:16px;border-top:1px solid #ccd6d7}small{border-radius:30px;background:#e5f4ef;padding:3px 14px}@media(max-width:640px){section{display:block}table{font-size:14px}}@media print{main{padding:0}body{font-size:9pt}}
+</style>
+</head>
+<body><main><header><strong>LMPS SECURE / 01</strong><span>17 December 2026 · Proposed owner — Product Owner</span><small>Initial scope draft</small></header>
+<h1>Stop high-risk payments before they reach LMPSCore</h1>
+<p>Assess behavior and cross-bank relationships on approved routes. Return a decision to the member bank immediately. Staff can review the reasons afterward and report verified outcomes for model improvement. Start with transaction history from 2022 onward and request bank confirmations in the first phase.</p>
+<blockquote>“I want real-time blocking. If we wait for a person to check, it might be too late.” — Project owner, translated from Thai</blockquote>
+<section><div><h2>First release</h2>Assess POST /transfer before forwarding. Prevent duplicate dispatch, explain decisions and reconcile outcomes with members.</div><div><h2>Outside scope</h2>Permanent account freezes, JAR modifications, confirming fraud from scores alone and automatic promotion of new models.</div></section>
+<h2>User needs</h2>
+<ul><li>Members can retry after a timeout and retrieve the original result without duplicate payment.</li><li>Analysts can search by member and reference, inspect decision-time evidence and record their findings.</li><li>On-call staff can contain incidents and roll back without losing in-flight requests.</li></ul>
+<h2>Proposed test targets</h2>
+<table><thead><tr><th>Measure</th><th>Target</th><th>Evidence</th></tr></thead><tbody><tr><td>Integrity</td><td>No blocked payment forwarded or duplicate payment made</td><td>Reconciliation on both sides</td></tr><tr><td>Added latency</td><td>p95 &lt; 15 ms and p99 &lt; 25 ms</td><td>Load test including persistence</td></tr><tr><td>Model quality</td><td>Stay within approved false block limits</td><td>Shadow results and verified outcomes</td></tr></tbody></table>
+<section><div><h2>Delivery sequence</h2>P00–03 Contracts and foundations<br>P04–06 Data and models<br>P07–09 Gateway and acceptance<br>P10–11 Staged rollout and handover</div><div><h2>Open decisions</h2>Member Liaison — Verified outcomes and mule accounts<br>Switch — Routing and signing authority<br>Risk — False block limits<br>SRE — Peak load and recovery plan</div></section>
+<footer><a href="README.md">Master plan and checklist</a><a href="HANDOFF.md">Session handoff log</a><a href="ACCEPTANCE.md">Release criteria</a></footer>
+</main></body></html>
