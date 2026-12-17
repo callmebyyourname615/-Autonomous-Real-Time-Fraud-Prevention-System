@@ -15,7 +15,7 @@ P03.04.1 now exercises recovery from an encrypted synthetic physical backup and 
 
 ## Verification and reproduction
 
-Five real-crypto/filesystem tests cover fresh nonces, exact binary round-trip, header/nonce/tag/payload changes, truncation/appended bytes, wrong/missing/invalid-length keys, input limits/types, symlinks, invalid modes, destination preservation, staging-name collision preservation, witness mismatch and unsafe extraction. Symlink tests explicitly skip where the platform denies fixture symlink creation; they passed here.
+Seven real-crypto/filesystem tests cover fresh nonces, exact binary round-trip, header/nonce/tag/payload changes, truncation/appended bytes, wrong/missing/invalid-length keys, input limits/types, symlinks, invalid modes, destination preservation, staging-name collisions, witness mismatch, unsafe extraction and interrupted publication. Symlink tests explicitly skip where the platform denies fixture symlink creation; they passed here.
 
 ```sh
 python -m unittest discover -s tests -p test_backup_encryption.py -v
@@ -25,6 +25,16 @@ python tests/migrations.py --pg-bin /path/to/postgresql/bin --race
 Use the pinned Node version on PATH for both commands, including the standalone PITR scenario. The normal `scripts/dev.py test` command automatically discovers the new Python tests; no extra test runner was added. The full native harness still has nine scenarios. Go race checks apply to Go scenarios, not AES, filesystem or SQL assertions.
 
 The ignored `artifacts/pitr-report.json` records encryption algorithm/tag size, retained digests, key separation/removal, three rejected decryption cases, authenticated plaintext publication and decrypted recovery-root cleanup alongside the existing PITR results. No secret key is retained in the report.
+
+## Interrupted publication drills
+
+Two tests preload fault shims into newly spawned Node children; the helper itself has no fault flags or extra production paths. Twelve cases cover encryption and decryption, failures during a real seven-byte staging write, file synchronization and publication, with both absent and already valid destinations. Checkpoint receipts prove that the intended operation ran. Handled errors return the fixed refusal, remove their own staging, preserve existing destination bytes and leave the key/source/original ciphertext unchanged. Retry after a failed new publication succeeds and its contents verify.
+
+Six additional cases actually terminate the owned child using its Popen handle: after a partial write, after file synchronization before publication, and after the hard link before staging cleanup, in both directions. Tests wait for a bounded checkpoint and reap only that child, including on assertion failure. Before publication, the final destination is absent; truncated ciphertext cannot decrypt and partial plaintext fails its retained witness before extraction can create a restore directory. Complete synchronized staging is still unpublished and is not automatically selected as a backup.
+
+After publication, a killed process can leave a complete valid destination despite a nonzero exit status. The test verifies the encrypted output by decryption, or the decrypted output by exact bytes, preserves it on a repeated write, and confirms that removing the owned staging hard link leaves the destination intact. Abrupt termination does not execute the child's finally block, so the parent validates the orphan's directory/symlink state before unlinking only that staging file. After pre-publication cleanup, a fresh attempt succeeds. No recovery process is started for a rejected partial file.
+
+These tests exercise process loss and injected I/O exceptions on a running host. They do not demonstrate power-loss durability, directory-entry persistence after host failure, disk-full behavior of the target infrastructure or a general orphan-recovery service. Abrupt decryption can leave authenticated working plaintext in protected staging until owned cleanup; file removal is not secure erasure. No blanket staging scan/deletion or automatic promotion was added.
 
 ## Remaining gates
 
