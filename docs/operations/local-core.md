@@ -1,6 +1,6 @@
 # Owned local core operation
 
-CR14 is under verification; consult the current Plan handoff for passed traces and unresolved failures. These commands operate synthetic loopback services only. They do not authorize real data, target environments, deployment, enforcement or recovery promotion.
+CR14 synthetic engineering verification is complete; see the [retained evidence](../evidence/core-cr12-14-2026-12-18.md) and current Plan handoff for exact scope and remaining production gates. These commands operate synthetic loopback services only. They do not authorize real data, target environments, deployment, enforcement or recovery promotion.
 
 `scripts/core_ops.py` reuses the existing Go core, Nest case backend, SQL domains, outcome/catalog CLIs, migration checksum preflight, signed release implementation and authenticated encryption helper. It never adopts or migrates an existing cluster. An operator root must be a new `artifacts/core-*` directory without symlink/junction ancestors. Later operations validate its saved system identifier and PostgreSQL data directory. An operating-system file lock prevents overlapping managed operations and releases automatically when the process exits. A running cluster is refused rather than stopped or reused.
 

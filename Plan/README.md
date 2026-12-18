@@ -41,7 +41,7 @@ Start with the Current CR12–CR16 execution section at the top of [HANDOFF.md](
 
 ## Core implementation sequence
 
-The owner-directed [20-step core roadmap](CORE_ROADMAP.md) tracks runnable engineering increments separately from the phase acceptance checklist. CR01–CR11 are locally verified and have undergone the [cross-phase implementation review](../docs/evidence/core-review-2026-12-18.md). CR12 durable verified outcomes and CR13 frozen datasets are locally verified; the next implementation task is CR14 (P02.03/P03.04 runnable core release). These checks do not close production prerequisites.
+The owner-directed [20-step core roadmap](CORE_ROADMAP.md) tracks runnable engineering increments separately from the phase acceptance checklist. CR01–CR11 are locally verified and have undergone the [cross-phase implementation review](../docs/evidence/core-review-2026-12-18.md). CR12 durable outcomes, CR13 frozen datasets and CR14 complete local core operation are verified. CR15 (approved member/environment contract) and CR16 (authorized historical data) remain blocked; read the current handoff before resuming. These checks do not close production prerequisites.
 
 ## Reference documents
 
