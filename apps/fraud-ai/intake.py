@@ -21,7 +21,10 @@ def timestamp(value):
     result = datetime.fromisoformat(value)
     if "T" not in value or result.tzinfo is None or result.utcoffset() is None:
         raise ValueError("Timestamp needs ISO 8601 time and offset")
-    return result.astimezone(timezone.utc)
+    try:
+        return result.astimezone(timezone.utc)
+    except OverflowError as error:
+        raise ValueError("Timestamp is outside the supported UTC range") from error
 
 
 def amount(value):

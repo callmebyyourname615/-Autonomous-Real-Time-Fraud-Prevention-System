@@ -74,6 +74,27 @@ def recheck(connection, identity):
         raise OutcomeError("OUTCOME_IDENTITY_CHANGED")
 
 
+def capture(connection, cutoff):
+    if not isinstance(cutoff, datetime) or cutoff.tzinfo is None:
+        raise OutcomeError("INVALID_OUTCOME_CUTOFF")
+    connection.execute("SELECT outcome_store.barrier()")
+    # One statement gives a consistent MVCC snapshot while auth is checked again before release.
+    snapshot = connection.execute("""SELECT clock_timestamp() AS captured_at,
+      (SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]') FROM
+        (SELECT * FROM outcome_store.transactions WHERE txn_at<=%s AND decision_at<=%s ORDER BY request_id LIMIT %s) t) AS transactions,
+      (SELECT coalesce(jsonb_agg(to_jsonb(r)),'[]') FROM
+        (SELECT * FROM outcome_store.reports WHERE known_at<=%s ORDER BY issuer,report_id,revision LIMIT %s) r) AS reports,
+      (SELECT coalesce(jsonb_agg(to_jsonb(c)),'[]') FROM
+        (SELECT * FROM outcome_store.conflicts WHERE known_at<=%s ORDER BY issuer,source_checksum,request_id LIMIT %s) c) AS conflicts""",
+                                  (cutoff, cutoff, SNAPSHOT_LIMIT + 1, cutoff, SNAPSHOT_LIMIT + 1,
+                                   cutoff, SNAPSHOT_LIMIT + 1)).fetchone()
+    if cutoff > snapshot["captured_at"]:
+        raise OutcomeError("FUTURE_OUTCOME_CUTOFF")
+    if any(len(snapshot[key]) > SNAPSHOT_LIMIT for key in ("transactions", "reports", "conflicts")):
+        raise OutcomeError("OUTCOME_SNAPSHOT_LIMIT")
+    return model(snapshot["transactions"], snapshot["reports"], snapshot["conflicts"]), snapshot
+
+
 class OutcomeStore:
     def __init__(self, database_url):
         self.database_url = database_url
@@ -141,27 +162,11 @@ class OutcomeStore:
                 "received_at": source["known_at"].isoformat(), **source["counts"]}
 
     def snapshot(self, cutoff):
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None:
-            raise OutcomeError("INVALID_OUTCOME_CUTOFF")
         with connect(self.database_url) as connection:
             identity = actor(connection, "READER")
-            connection.execute("SELECT outcome_store.barrier()")
-            # One statement gives a consistent MVCC snapshot while auth is checked again before release.
-            snapshot = connection.execute("""SELECT clock_timestamp() AS captured_at,
-              (SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]') FROM
-                (SELECT * FROM outcome_store.transactions WHERE txn_at<=%s AND decision_at<=%s ORDER BY request_id LIMIT %s) t) AS transactions,
-              (SELECT coalesce(jsonb_agg(to_jsonb(r)),'[]') FROM
-                (SELECT * FROM outcome_store.reports WHERE known_at<=%s ORDER BY issuer,report_id,revision LIMIT %s) r) AS reports,
-              (SELECT coalesce(jsonb_agg(to_jsonb(c)),'[]') FROM
-                (SELECT * FROM outcome_store.conflicts WHERE known_at<=%s ORDER BY issuer,source_checksum,request_id LIMIT %s) c) AS conflicts""",
-                                          (cutoff, cutoff, SNAPSHOT_LIMIT + 1, cutoff, SNAPSHOT_LIMIT + 1,
-                                           cutoff, SNAPSHOT_LIMIT + 1)).fetchone()
-            if cutoff > snapshot["captured_at"]:
-                raise OutcomeError("FUTURE_OUTCOME_CUTOFF")
-            if any(len(snapshot[key]) > SNAPSHOT_LIMIT for key in ("transactions", "reports", "conflicts")):
-                raise OutcomeError("OUTCOME_SNAPSHOT_LIMIT")
+            intake, snapshot = capture(connection, cutoff)
             recheck(connection, identity)
-        return model(snapshot["transactions"], snapshot["reports"], snapshot["conflicts"]), snapshot
+        return intake, snapshot
 
 
 def main():
