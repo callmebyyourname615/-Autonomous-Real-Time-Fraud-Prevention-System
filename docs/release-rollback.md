@@ -34,6 +34,19 @@ An abruptly terminated child cannot run its cleanup block. The parent reads its 
 
 Run `python scripts/dev.py test` with the pinned runtimes and installed locked dependencies. This discovers the release tests, builds the backend independently of the frontend and runs replay/strict mTLS smoke. The separate native PostgreSQL `upgrade` and `process` scenarios retain their existing compiled old-schema compatibility and process-loss/new-data checks; see [database upgrades](database-upgrades.md) and [process recovery](process-recovery.md). They are complementary database fixtures, not evidence that this pointer deploys a service.
 
+## Verified checkpoint, 18 December 2026
+
+Source `b3f5708aa654be7d3279aea5044cc10943c0c044` includes implementation commit `df14d06` and the process-loss extension. Its exact [run 50215012925](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/actions/runs/50215012925) completed SUCCESS at 03:13:20 UTC.
+
+| Hosted evidence | Verified scope |
+|---|---|
+| [Windows job 154868517213](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/actions/runs/50215012925/job/154868517213) | Backend build/Go checks, six Node tests, 26 AI tests, 37 auxiliary tests, replay/strict mTLS and security/advisory checks passed. One POSIX-only unit skipped; Linux-only race/native steps were not executed. |
+| [Ubuntu job 154868517558](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/actions/runs/50215012925/job/154868517558) | The same applicable checks, all 37 auxiliary tests, Go race and all nine native PostgreSQL scenarios passed. |
+
+Both logs confirm six owned pointer-child kills, exact-digest retries and preservation of newer UNKNOWN data. Local full backend checks passed before the process-loss extension, followed by all 11 focused release tests and the final 37-test auxiliary run (one POSIX-only Windows skip). Ruff, npm audit, secret-scanner canary/source/history and Go advisory checks passed. The initial regression reproduced missing retained-witness support and the former shared staging file remaining after replacement failure; no permission relaxation, skipped failing check or retry workaround was added.
+
+The previously retained clean bundle described in [release evidence](releases.md) still verifies with both its original `549bc9e` source pin and manifest digest. It remains an artifact of that original source; it is not relabeled as this helper/test update. Pointer switches occur only inside disposable tests, which restore the prior pointer. Actual service/configuration deployment remains unperformed. A documentation-only checkpoint records these results; its delivery SHA and hosted result are reported in chat without recursively changing the evidence.
+
 ## Acceptance limits
 
 The commands assume a trusted local filesystem and serial operator use. Artifacts must be reverified against the retained digest by any future consumer; a pointer does not make its target immutable. Concurrent publishers use atomic replacement with the last successful writer winning; no fleet coordination or compare-and-swap approval workflow is provided. File fsync, caught I/O errors and owned process terminations do not establish host/power-loss durability, directory persistence or immutable storage custody.
