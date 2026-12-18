@@ -30,21 +30,25 @@ def check_tools():
     run("go", "version")
 
 
-def build():
+def build(output_root=ROOT):
     check_tools()
-    (ROOT / "artifacts").mkdir(exist_ok=True)
-    GATEWAY.parent.mkdir(exist_ok=True)
+    (output_root / "artifacts").mkdir(parents=True, exist_ok=True)
+    gateway = output_root / GATEWAY.relative_to(ROOT)
+    gateway.parent.mkdir(parents=True, exist_ok=True)
     replay = run(sys.executable, "apps/fraud-ai/baseline.py", stdout=subprocess.PIPE).stdout
     features = run("go", "run", "./apps/fraud-worker", input=replay, stdout=subprocess.PIPE).stdout
     for name, data in (("replay", replay), ("features", features)):
-        path = ROOT / "artifacts" / f"{name}.tmp"
+        path = output_root / "artifacts" / f"{name}.tmp"
         path.write_bytes(data)
         path.replace(path.with_suffix(".json"))
     build_env = {**os.environ, "CGO_ENABLED": "0"}
-    run("go", "build", "-trimpath", "-o", str(GATEWAY), "./apps/fraud-gateway", env=build_env)
-    worker = GATEWAY.with_name("worker.exe" if os.name == "nt" else "worker")
+    run("go", "build", "-trimpath", "-o", str(gateway), "./apps/fraud-gateway", env=build_env)
+    worker = gateway.with_name("worker.exe" if os.name == "nt" else "worker")
     run("go", "build", "-trimpath", "-o", str(worker), "./apps/fraud-worker", env=build_env)
-    run("npm.cmd" if os.name == "nt" else "npm", "run", "build:core")
+    command = ["npm.cmd" if os.name == "nt" else "npm", "run", "build", "--workspace", "@lmps/fraud-api"]
+    if output_root != ROOT:
+        command.extend(["--", "--outDir", str(output_root / "apps/fraud-api/dist")])
+    run(*command)
 
 
 def stop(process):
