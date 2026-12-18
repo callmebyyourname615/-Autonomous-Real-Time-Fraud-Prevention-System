@@ -69,7 +69,7 @@ func TestLongReplayCompactsExpiredWindows(t *testing.T) {
 }
 
 func TestEveryAttemptWindowHasExactCutoffAndExpiry(t *testing.T) {
-	for index, width := range attemptWindows {
+	for index, width := range []time.Duration{time.Minute, 5 * time.Minute, 10 * time.Minute, time.Hour, 24 * time.Hour} {
 		t.Run(width.String(), func(t *testing.T) {
 			start := time.Unix(1, 0)
 			a := contracts.Transfer{Reference: "SIM-A1", Sender: "SIM-A", Receiver: "SIM-R", Amount: 1, Time: start}

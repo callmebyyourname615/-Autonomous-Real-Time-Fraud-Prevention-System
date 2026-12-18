@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     for command in ("gitleaks", "govulncheck"):
         if not shutil.which(command):
-            raise RuntimeError(f"Missing {command}; see docs/development.md")
+            raise RuntimeError(f"Missing {command}; see docs/development/guide.md")
     version = subprocess.check_output(["gitleaks", "version"], text=True).strip()
     if version != "8.30.1":
         raise RuntimeError("Use Gitleaks 8.30.1")

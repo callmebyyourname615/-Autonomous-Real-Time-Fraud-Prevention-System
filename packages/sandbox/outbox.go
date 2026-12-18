@@ -4,17 +4,61 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// RunOutbox shares pipeline metrics but authenticates publishing and receipts separately.
+// Each pass is bounded; cancellation leaves unfinished claims for lease recovery.
+func (s Store) RunOutbox(ctx context.Context, publisherPool, sinkPool *pgxpool.Pool, deliver func(context.Context, Notice) error) {
+	publisher, sink := s, Store{Pool: sinkPool}
+	publisher.Pool = publisherPool
+	ticker := time.NewTicker(250 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			for i := 0; i < 32 && ctx.Err() == nil; i++ {
+				attempt, cancel := context.WithTimeout(ctx, 2*time.Second)
+				result, err := publisher.PublishOne(attempt, func(delivery context.Context, notice Notice) error {
+					if err := sink.ReceiveNotice(delivery, "SIM-CORE-NOTICES", notice); err != nil {
+						return err
+					}
+					if deliver != nil {
+						return deliver(delivery, notice)
+					}
+					return nil
+				})
+				cancel()
+				if err != nil {
+					if ctx.Err() == nil {
+						slog.Warn("synthetic_outbox_unavailable")
+					}
+					break
+				}
+				if result.EventID == "" {
+					break
+				}
+			}
+		}
+	}
+}
 
 // Notice has no payment payload, signature, account or dispatch capability.
 type Notice struct {
-	EventID   string
-	RequestID string
-	Kind      string
-	State     string
+	EventID     string    `json:"eventId"`
+	RequestID   string    `json:"requestId"`
+	Member      string    `json:"member"`
+	Kind        string    `json:"kind"`
+	State       string    `json:"state"`
+	Action      string    `json:"action"`
+	WouldAction string    `json:"wouldAction"`
+	KnownAt     time.Time `json:"knownAt"`
 }
 
 type Delivery struct {
@@ -36,12 +80,14 @@ func (s Store) claimNotice(ctx context.Context) (claim, bool, error) {
 	}
 	defer rollback(tx)
 	var candidate claim
-	err = tx.QueryRow(ctx, `SELECT e.event_id,e.request_id,e.kind,e.state,o.attempts
+	err = tx.QueryRow(ctx, `SELECT e.event_id,e.request_id,e.kind,e.state,o.attempts,c.member,c.action,c.would_action,e.known_at
 		FROM sandbox.mock_outbox o JOIN sandbox.mock_events e USING(event_id)
+        JOIN sandbox.case_notice_context c USING(event_id)
 		WHERE o.published_at IS NULL AND o.quarantined_at IS NULL AND o.next_attempt_at<=clock_timestamp()
 		AND (o.lease_expires_at IS NULL OR o.lease_expires_at<=clock_timestamp())
 		ORDER BY e.known_at,e.event_id FOR UPDATE OF o SKIP LOCKED LIMIT 1`).Scan(
-		&candidate.EventID, &candidate.RequestID, &candidate.Kind, &candidate.State, &candidate.attempts)
+		&candidate.EventID, &candidate.RequestID, &candidate.Kind, &candidate.State, &candidate.attempts,
+		&candidate.Member, &candidate.Action, &candidate.WouldAction, &candidate.KnownAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return claim{}, false, nil
 	}

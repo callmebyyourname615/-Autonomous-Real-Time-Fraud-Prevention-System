@@ -1,0 +1,11 @@
+{
+  "version": "SIM-POLICY-V1",
+  "rulesVersion": "synthetic-points-v1",
+  "featureVersion": "synthetic-velocity-v1",
+  "modelVersion": "synthetic-median-v1",
+  "issuedAt": "2026-12-18T00:00:00Z",
+  "expiresAt": "2026-12-19T00:00:00Z",
+  "members": {
+    "SIM-BANK-A": { "service": "SIM-TRANSFER", "mode": "SHADOW" }
+  }
+}

@@ -50,4 +50,4 @@ jobs:
       - run: python scripts/security.py
       - name: Disposable PostgreSQL migration checks
         if: runner.os == 'Linux'
-        run: python tests/migrations.py --pg-bin "$(pg_config --bindir)" --race
+        run: python -m tests.integration.migrations --pg-bin "$(pg_config --bindir)" --race

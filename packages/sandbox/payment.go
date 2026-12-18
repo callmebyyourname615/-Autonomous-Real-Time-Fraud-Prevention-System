@@ -1,5 +1,5 @@
 // Package sandbox proves payment integrity against local test cores only.
-// No deployed application registers this prototype handler.
+// The gateway registers this handler only in explicit synthetic core mode.
 package sandbox
 
 import (
@@ -9,7 +9,6 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
-	"crypto/tls"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -20,10 +19,10 @@ import (
 	"math/big"
 	"net"
 	"net/http"
-	"net/url"
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -93,18 +92,32 @@ func (p Payment) fingerprint() string {
 	return hex.EncodeToString(digest[:])
 }
 
+type DecisionEvidence struct {
+	Amount          int64                      `json:"amountLak"`
+	Median          int64                      `json:"medianLak"`
+	Signals         *contracts.VelocitySignals `json:"signals"`
+	AmountPoints    int                        `json:"amountPoints"`
+	FrequencyPoints int                        `json:"frequencyPoints"`
+	Reasons         []string                   `json:"reasons"`
+	PolicyDigest    string                     `json:"policySha256,omitempty"`
+	PolicyExpiresAt time.Time                  `json:"policyExpiresAt,omitempty"`
+}
+
 type Result struct {
-	RequestID            string    `json:"requestId"`
-	Mode                 string    `json:"mode"`
-	Action               string    `json:"action"`
-	State                string    `json:"state"`
-	Score                int       `json:"score"`
-	Attempts             int       `json:"attempts5m"`
-	PolicyVersion        string    `json:"policyVersion"`
-	ModelVersion         string    `json:"modelVersion"`
-	FeatureVersion       string    `json:"featureVersion"`
-	DecidedAt            time.Time `json:"decidedAt"`
-	DecisionBusinessDate string    `json:"decisionBusinessDate,omitempty"`
+	PolicyMode           string            `json:"policyMode,omitempty"`
+	WouldAction          string            `json:"wouldAction,omitempty"`
+	Evidence             *DecisionEvidence `json:"evidence,omitempty"`
+	RequestID            string            `json:"requestId"`
+	Mode                 string            `json:"mode"`
+	Action               string            `json:"action"`
+	State                string            `json:"state"`
+	Score                int               `json:"score"`
+	Attempts             int               `json:"attempts5m"`
+	PolicyVersion        string            `json:"policyVersion"`
+	ModelVersion         string            `json:"modelVersion"`
+	FeatureVersion       string            `json:"featureVersion"`
+	DecidedAt            time.Time         `json:"decidedAt"`
+	DecisionBusinessDate string            `json:"decisionBusinessDate,omitempty"`
 }
 
 type Record struct {
@@ -116,6 +129,7 @@ type Record struct {
 
 type Store struct {
 	Pool    *pgxpool.Pool
+	Policy  *Policy
 	metrics *stageMetrics
 }
 
@@ -158,7 +172,7 @@ func rollback(tx pgx.Tx) {
 func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, median int64) (record Record, resultErr error) {
 	start := time.Now()
 	defer func() { s.observe("decision_transaction", time.Since(start), resultErr != nil) }()
-	if median <= 0 || p.Amount <= 0 {
+	if p.Amount <= 0 {
 		return Record{}, errors.New("invalid synthetic scoring input")
 	}
 	tx, err := s.Pool.Begin(ctx)
@@ -189,21 +203,44 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 		return Record{}, err
 	}
 	now = now.UTC()
-	var attempts int
-	// The account lock orders already-committed attempts even at the same clock tick.
-	if err := tx.QueryRow(ctx, `SELECT count(*)+1 FROM sandbox.mock_requests WHERE member=$1 AND sender=$2 AND currency=$3 AND observed_at >= $4 AND observed_at <= $5`,
-		p.Member, p.Sender, p.Currency, now.Add(-5*time.Minute), now).Scan(&attempts); err != nil {
+	mode, err := s.Policy.scope(p.Member, p.Service, now)
+	if err != nil {
 		return Record{}, err
 	}
-	decision := detection.Assess(contracts.Observation{Transfer: contracts.Transfer{Amount: p.Amount}, Median: median, Attempts: attempts})
+	if median <= 0 {
+		return Record{}, errors.New("synthetic profile unavailable")
+	}
+	signals, attempts, err := runtimeFeatures(ctx, tx, p, now)
+	if err != nil {
+		return Record{}, err
+	}
+	decision := detection.Decision{}
+	reasons := []string{"SIM-ENGINE-OFF"}
+	wouldAction := ""
+	if mode != "OFF" {
+		decision = detection.Assess(contracts.Observation{Transfer: contracts.Transfer{Amount: p.Amount}, Median: median, Attempts: attempts})
+		wouldAction = decision.Action
+		reasons = []string{"SIM-AMOUNT-RATIO", "SIM-ATTEMPT-FREQUENCY"}
+	}
+	action := "ALLOW"
+	if mode == "ENFORCE" {
+		action = decision.Action
+	}
 	state := "READY"
-	if decision.Action == "BLOCK" {
+	if action == "BLOCK" {
 		state = "BLOCKED"
 	}
-	result := Result{RequestID: "SIM-" + rand.Text(), Mode: "SYNTHETIC", Action: decision.Action,
-		State: state, Score: decision.Score, Attempts: attempts, PolicyVersion: "synthetic-points-v1",
-		ModelVersion: "synthetic-median-v1", FeatureVersion: "synthetic-5m-v1", DecidedAt: now,
-		DecisionBusinessDate: businessDate(now)}
+	evidence := &DecisionEvidence{Amount: p.Amount, Median: median, Signals: signals, AmountPoints: decision.AmountPoints,
+		FrequencyPoints: decision.FrequencyPoints, Reasons: reasons}
+	version := "synthetic-points-v1"
+	if s.Policy != nil {
+		version = s.Policy.Version
+		evidence.PolicyDigest, evidence.PolicyExpiresAt = s.Policy.Digest, s.Policy.ExpiresAt
+	}
+	result := Result{RequestID: "SIM-" + rand.Text(), Mode: "SYNTHETIC", Action: action, State: state,
+		Score: decision.Score, Attempts: attempts, PolicyVersion: version, ModelVersion: "synthetic-median-v1",
+		FeatureVersion: "synthetic-velocity-v1", DecidedAt: now, DecisionBusinessDate: businessDate(now),
+		PolicyMode: mode, WouldAction: wouldAction, Evidence: evidence}
 	data, err := json.Marshal(result)
 	if err != nil {
 		return Record{}, err
@@ -220,14 +257,33 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 	return Record{Result: result, Fingerprint: p.fingerprint(), Payload: body, Signature: signature}, tx.Commit(ctx)
 }
 
-func (s Store) Claim(ctx context.Context, id string) (bool, error) {
+func (s Store) Claim(ctx context.Context, id string) (claimed bool, resultErr error) {
 	start := time.Now()
-	result, err := s.Pool.Exec(ctx, `UPDATE sandbox.mock_requests SET state='SENDING' WHERE request_id=$1 AND state='READY'`, id)
-	s.observe("dispatch_claim", time.Since(start), err != nil)
-	return result.RowsAffected() == 1, err
+	defer func() { s.observe("dispatch_claim", time.Since(start), resultErr != nil) }()
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer rollback(tx)
+	var retained string
+	err = tx.QueryRow(ctx, `SELECT request_id FROM sandbox.mock_requests WHERE request_id=$1 FOR UPDATE`, id).Scan(&retained)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	// Check expiry after locking; a blocked claimant cannot retain an expired permit.
+	result, err := tx.Exec(ctx, `UPDATE sandbox.mock_requests SET state='SENDING' WHERE request_id=$1 AND state='READY'
+		AND (decision->'evidence'->>'policySha256' IS NULL OR
+		(decision->'evidence'->>'policyExpiresAt')::timestamptz>clock_timestamp())`, id)
+	if err != nil {
+		return false, err
+	}
+	return result.RowsAffected() == 1, tx.Commit(ctx)
 }
 
-// Outcome is called only by the mock connector/reconciliation test, never by a public API.
+// Outcome records connector results. Signed reconciliation uses the same transition in its evidence transaction.
 func (s Store) Outcome(ctx context.Context, id, state, source string) (resultErr error) {
 	start := time.Now()
 	defer func() { s.observe("outcome_persistence", time.Since(start), resultErr != nil) }()
@@ -239,6 +295,13 @@ func (s Store) Outcome(ctx context.Context, id, state, source string) (resultErr
 		return err
 	}
 	defer rollback(tx)
+	if err := applyOutcome(ctx, tx, id, state, source); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func applyOutcome(ctx context.Context, tx pgx.Tx, id, state, source string) error {
 	var previous string
 	if err := tx.QueryRow(ctx, `SELECT state FROM sandbox.mock_requests WHERE request_id=$1 FOR UPDATE`, id).Scan(&previous); err != nil {
 		return err
@@ -255,10 +318,11 @@ func (s Store) Outcome(ctx context.Context, id, state, source string) (resultErr
 	if _, err := tx.Exec(ctx, `UPDATE sandbox.mock_requests SET state=$2 WHERE request_id=$1`, id, state); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+	return nil
 }
 
 type MockHandler struct {
+	draining   atomic.Bool
 	store      Store
 	keys       map[string]*rsa.PublicKey
 	profiles   map[string]int64
@@ -304,14 +368,9 @@ func (h *MockHandler) claim(ctx context.Context, id, member string) (bool, error
 	return h.store.Claim(ctx, id)
 }
 
-// NewMockHandler accepts only a pinned TLS core on loopback. The main gateway never calls it.
+// NewMockHandler accepts only a pinned TLS core on loopback.
 func NewMockHandler(store Store, keys map[string]*rsa.PublicKey, profiles map[string]int64,
 	signer crypto.Signer, coreURL, corePin string, client *http.Client) (*MockHandler, error) {
-	endpoint, err := url.Parse(coreURL)
-	if err != nil || endpoint.Scheme != "https" || endpoint.Hostname() != "127.0.0.1" || endpoint.Port() == "" ||
-		(endpoint.Path != "" && endpoint.Path != "/") || endpoint.RawQuery != "" || endpoint.Fragment != "" || endpoint.User != nil {
-		return nil, errors.New("mock core must be an HTTPS loopback test server")
-	}
 	if client == nil || signer == nil {
 		return nil, errors.New("mock signing and TLS client are required")
 	}
@@ -319,18 +378,15 @@ func NewMockHandler(store Store, keys map[string]*rsa.PublicKey, profiles map[st
 		return nil, errors.New("isolated mock database is required")
 	}
 	if store.metrics == nil {
-		store = NewStore(store.Pool)
-	}
-	validKey := func(key *rsa.PublicKey) bool {
-		return key != nil && key.N != nil && key.N.BitLen() >= 2048 && key.N.BitLen() <= 8192 && key.E >= 3 && key.E%2 == 1
+		store.metrics = NewStore(store.Pool).metrics
 	}
 	responseKey, ok := signer.Public().(*rsa.PublicKey)
-	if !ok || !validKey(responseKey) {
+	if !ok || !validRSAKey(responseKey) {
 		return nil, errors.New("mock response signer requires an RSA key of at least 2048 bits")
 	}
 	memberKeys := make(map[string]*rsa.PublicKey, len(keys))
 	for member, key := range keys {
-		if !syntheticID.MatchString(member) || !validKey(key) {
+		if !syntheticID.MatchString(member) || !validRSAKey(key) {
 			return nil, errors.New("invalid synthetic member verification key")
 		}
 		memberKeys[member] = &rsa.PublicKey{N: new(big.Int).Set(key.N), E: key.E}
@@ -342,37 +398,12 @@ func NewMockHandler(store Store, keys map[string]*rsa.PublicKey, profiles map[st
 		}
 		baselines[sender] = median
 	}
-	transport, ok := client.Transport.(*http.Transport)
-	if !ok || transport.TLSClientConfig == nil || transport.TLSClientConfig.InsecureSkipVerify || len(corePin) != 64 {
-		return nil, errors.New("mock core requires verified, pinned TLS")
-	}
-	transport = transport.Clone()
-	transport.TLSClientConfig = transport.TLSClientConfig.Clone()
-	transport.TLSClientConfig.MinVersion = tls.VersionTLS13
-	verify := transport.TLSClientConfig.VerifyConnection
-	transport.TLSClientConfig.VerifyConnection = func(state tls.ConnectionState) error {
-		if len(state.PeerCertificates) == 0 || len(state.VerifiedChains) == 0 {
-			return errors.New("mock core has no verified TLS identity")
-		}
-		if verify != nil {
-			if err := verify(state); err != nil {
-				return err
-			}
-		}
-		digest := sha256.Sum256(state.PeerCertificates[0].Raw)
-		if hex.EncodeToString(digest[:]) != corePin {
-			return errors.New("mock core identity mismatch")
-		}
-		return nil
-	}
-	copy := *client
-	copy.Transport = transport
-	copy.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	if copy.Timeout == 0 {
-		copy.Timeout = 2 * time.Second
+	pinned, err := pinnedLoopbackClient(coreURL, corePin, client)
+	if err != nil {
+		return nil, err
 	}
 	return &MockHandler{store: store, keys: memberKeys, profiles: baselines, signer: signer,
-		coreURL: strings.TrimRight(coreURL, "/"), client: &copy, now: time.Now,
+		coreURL: strings.TrimRight(coreURL, "/"), client: pinned, now: time.Now,
 		admission: make(chan struct{}, mockAdmissionLimit), circuitNow: time.Now}, nil
 }
 
@@ -380,6 +411,10 @@ func (h *MockHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Trace-ID", rand.Text())
 	if r.Method != "POST" || r.URL.Path != "/sandbox/transfers" {
 		http.NotFound(w, r)
+		return
+	}
+	if h.draining.Load() {
+		http.Error(w, "Synthetic core draining", 503)
 		return
 	}
 	admissionStart := time.Now()
@@ -445,10 +480,6 @@ func (h *MockHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	authenticated = true
 	h.store.observe("authentication", time.Since(authStart), false)
 	median := h.profiles[p.Sender]
-	if median <= 0 {
-		http.Error(w, "Synthetic profile unavailable", 503)
-		return
-	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 	record, err := h.store.Decide(ctx, p, body, signature, median)
@@ -460,7 +491,7 @@ func (h *MockHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Mock decision unavailable", 503)
 		return
 	}
-	if record.State == "READY" {
+	if record.State == "READY" && (record.Evidence == nil || record.Evidence.PolicyExpiresAt.IsZero() || h.now().Before(record.Evidence.PolicyExpiresAt)) {
 		circuitStart := time.Now()
 		permit, allowed := h.circuit.allow(h.circuitNow())
 		h.store.observe("core_circuit", time.Since(circuitStart), !allowed)
@@ -514,23 +545,9 @@ func (h *MockHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	data, err := json.Marshal(record.Result)
-	if err != nil {
-		http.Error(w, "Mock response unavailable", 503)
-		return
-	}
-	digest = sha256.Sum256(data)
-	signStart := time.Now()
-	responseSignature, err := h.signer.Sign(rand.Reader, digest[:], &rsa.PSSOptions{SaltLength: rsa.PSSSaltLengthEqualsHash, Hash: crypto.SHA256})
-	h.store.observe("response_signing", time.Since(signStart), err != nil)
-	if err != nil {
-		http.Error(w, "Mock signer unavailable", 503)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("X-SIM-Signature", base64.StdEncoding.EncodeToString(responseSignature))
+	status := http.StatusOK
 	if record.State == "UNKNOWN" || record.State == "SENDING" || record.State == "READY" {
-		w.WriteHeader(http.StatusAccepted)
+		status = http.StatusAccepted
 	}
-	_, _ = w.Write(data)
+	h.writeSigned(w, record.Result, status)
 }

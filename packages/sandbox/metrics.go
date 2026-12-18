@@ -57,7 +57,7 @@ func (s Store) observe(stage string, duration time.Duration, failed bool) {
 	}
 }
 
-// WriteMetrics exports the isolated mock pipeline only; the live gateway is not connected to this store.
+// WriteMetrics exports synthetic pipeline samples and durable queue/UNKNOWN gauges.
 func (s Store) WriteMetrics(ctx context.Context, w io.Writer) error {
 	if s.Pool == nil || s.metrics == nil {
 		return errors.New("mock metrics store is not configured")

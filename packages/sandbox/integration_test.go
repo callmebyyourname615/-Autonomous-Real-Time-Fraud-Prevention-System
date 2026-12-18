@@ -50,7 +50,7 @@ func isolatedTestPool(t *testing.T, ctx context.Context) *pgxpool.Pool {
 	endpoint, err := url.Parse(dsn)
 	if err != nil || os.Getenv("LMPS_ISOLATED_TESTS") != "1" || endpoint.Hostname() != "127.0.0.1" ||
 		endpoint.User.Username() != "lmps_test" || endpoint.Path != "/postgres" || os.Getenv("LMPS_TEST_CLUSTER_ID") == "" {
-		t.Fatal("Run through tests/migrations.py; an existing database is not accepted")
+		t.Fatal("Run through tests/integration/migrations.py; an existing database is not accepted")
 	}
 	config, err := pgxpool.ParseConfig(dsn)
 	if err != nil {

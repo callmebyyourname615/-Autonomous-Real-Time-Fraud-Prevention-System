@@ -1,6 +1,7 @@
 # Project instructions
 
 - Use the `ponytail` skill before every implementation change, as requested by the project owner. Read its `SKILL.md` from the active skill catalog, `$CODEX_HOME/skills/ponytail`, or `~/.codex/skills/ponytail`. Apply it to implementation, fixes and reviews. If it is missing, locate or install it before implementation.
+- Implement runnable core/backend behavior first, as the owner's latest priority. Do not add or expand automated tests, test fixtures, test suites or standalone test infrastructure unless the owner explicitly requests that work. Verify core changes using existing checks and focused direct runtime traces, and record actual results in Plan. Preserve validation, error handling, security, data integrity and uncertain-payment safeguards. This core-first instruction supersedes older requests to develop new tests; it does not mark unimplemented or unverified behavior complete.
 - Read `Plan/README.md` and `Plan/HANDOFF.md` before resuming a phase. Record verification and the next task in the handoff. Keep documentation in English.
 - Keep local work synthetic and bound to loopback. Real payment integration, real data access and release activation require the approvals specified in the plan.
 - The project owner owns `apps/fraud-web/`. Do not implement, modify, redesign or refactor it, and do not create another frontend. Develop and test the core independently of the UI. Preserve existing API contracts and document authentication, examples and errors.

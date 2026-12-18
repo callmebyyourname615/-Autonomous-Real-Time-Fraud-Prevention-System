@@ -6,6 +6,8 @@ Initial edition, 17 December 2026 · [Executive overview](index.html) · [Latest
 
 ## Start every session here
 
+Changing Codex profile: start with the [profile handoff](HANDOFF.md#codex-profile-change-handoff), which records the current implementation, tools, evidence, uncommitted files and exact next task. It supersedes older next-task entries in the historical session log.
+
 1. Read the latest entry and blockers in [HANDOFF.md](HANDOFF.md), then check the phase list below. For the first session, start with [P00.01.1](P00.md) to appoint owners and prepare data requests.
 2. Run `python3 progress.py` from this directory for a read-only summary of the Markdown checklists. Without Python, read the unchecked items directly.
 3. Check the phase prerequisites and select the next eligible task. Keep existing IDs in commits, tickets and test reports. Assign new IDs to added work without renumbering delivered items.
@@ -36,6 +38,10 @@ Initial edition, 17 December 2026 · [Executive overview](index.html) · [Latest
 | P04–P06 | Use approved history for replay, profiles, graph analysis and anomaly detection while awaiting bank outcomes. Leave supervised P06 tasks open if labels are insufficient. |
 | P07–P09 | Build the gateway, dashboard and mock tests before the real model is ready. Run only authorized shadow tests. Simulations cannot authorize enforcement. |
 | P10–P11 | Start with a limited cohort after P00–P09 and signed GO. Review actual outcomes before expansion. Close when the receiving team can operate the service. |
+
+## Core implementation sequence
+
+The owner-directed [20-step core roadmap](CORE_ROADMAP.md) tracks runnable engineering increments separately from the phase acceptance checklist. CR01–CR11 are locally verified and have undergone the [cross-phase implementation review](../docs/evidence/core-review-2026-12-18.md). The next implementation task is CR12 (P04.03/P08.04 durable verified outcomes). These checks do not close production prerequisites.
 
 ## Reference documents
 

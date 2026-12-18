@@ -1,0 +1,11 @@
+{
+  "mode": "SYNTHETIC",
+  "psql": "/path/to/postgresql/bin/psql",
+  "certificate": "gateway.crt",
+  "privateKey": "gateway.key",
+  "actors": {
+    "SIM-ANALYST-A": { "publicKey": "analyst.pub", "databaseEnv": "LMPS_CASE_ANALYST_A_DATABASE_URL" },
+    "SIM-SUPERVISOR-A": { "publicKey": "supervisor.pub", "databaseEnv": "LMPS_CASE_SUPERVISOR_A_DATABASE_URL" },
+    "SIM-AUDITOR-A": { "publicKey": "auditor.pub", "databaseEnv": "LMPS_CASE_AUDITOR_A_DATABASE_URL" }
+  }
+}

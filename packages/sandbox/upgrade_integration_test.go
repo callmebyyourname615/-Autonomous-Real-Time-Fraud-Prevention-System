@@ -7,13 +7,14 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 )
 
 func TestSchemaUpgradeCompatibility(t *testing.T) {
 	if os.Getenv("LMPS_UPGRADE_FIXTURE") != "1" {
-		t.Skip("run through the populated-upgrade scenario in tests/migrations.py")
+		t.Skip("run through the populated-upgrade scenario in tests/integration/migrations.py")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -34,7 +35,7 @@ func TestSchemaUpgradeCompatibility(t *testing.T) {
 			t.Fatal(err)
 		}
 		retry, err := store.Decide(ctx, p, fresh, original.Signature, 100)
-		if err != nil || retry.Result != original.Result || retry.Fingerprint != original.Fingerprint ||
+		if err != nil || !reflect.DeepEqual(retry.Result, original.Result) || retry.Fingerprint != original.Fingerprint ||
 			!bytes.Equal(retry.Payload, original.Payload) || !bytes.Equal(retry.Signature, original.Signature) {
 			t.Fatalf("current store changed a legacy decision or its original bytes: %v", err)
 		}
@@ -52,7 +53,7 @@ func TestSchemaUpgradeCompatibility(t *testing.T) {
 		t.Fatalf("current writer failed after the populated upgrade: %v", err)
 	}
 	retry, err := store.Decide(ctx, p, body, current.Signature, 100)
-	if err != nil || retry.Result != current.Result {
+	if err != nil || !reflect.DeepEqual(retry.Result, current.Result) {
 		t.Fatal("new decision was not retry stable")
 	}
 	for _, table := range []string{"mock_requests", "mock_events", "mock_outbox"} {

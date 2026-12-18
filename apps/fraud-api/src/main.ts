@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { CasesController, configureCases } from "./case-runtime";
 import {
   Controller,
   Get,
@@ -99,17 +100,38 @@ class ReplayController {
   }
 }
 
-@Module({ controllers: [ReplayController] })
+@Module({ controllers: [ReplayController, CasesController] })
 class AppModule {}
 
 async function start() {
   if (process.env.LMPS_ENV && !["local", "ci"].includes(process.env.LMPS_ENV)) {
     throw new Error("Only local and CI synthetic environments are supported");
   }
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const cases = process.env.LMPS_CASE_CONFIG ? configureCases(process.env.LMPS_CASE_CONFIG) : undefined;
+  if (cases) await cases.initialize();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule,
+    { rawBody: true, ...(cases ? { httpsOptions: cases.tls } : {}) });
+  if (cases) {
+    app.useBodyParser("json", { limit: "8kb" });
+    const server = app.getHttpServer();
+    let closing = false;
+    const shutdown = async () => {
+      if (closing) return;
+      closing = true;
+      cases.drain();
+      const timeout = setTimeout(() => server.closeAllConnections(), 6000);
+      timeout.unref();
+      await app.close();
+      await cases.close();
+      clearTimeout(timeout);
+      process.exit(0);
+    };
+    process.once("SIGTERM", () => { void shutdown(); });
+    process.once("SIGINT", () => { void shutdown(); });
+  }
   app.useStaticAssets(resolve(__dirname, "../../fraud-web/dist"));
   await app.listen(13000, "127.0.0.1");
-  console.log("LMPS Secure at http://127.0.0.1:13000");
+  console.log(`LMPS Secure at ${cases ? "https" : "http"}://127.0.0.1:13000`);
 }
 
 void start();

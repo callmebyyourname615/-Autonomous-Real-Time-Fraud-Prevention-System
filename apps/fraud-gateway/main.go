@@ -3,6 +3,7 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"lmps-secure/packages/access"
 	"lmps-secure/packages/contracts"
 	"lmps-secure/packages/detection"
@@ -59,6 +60,14 @@ func main() {
 	})))
 	if environment := os.Getenv("LMPS_ENV"); environment != "" && environment != "local" && environment != "ci" {
 		log.Fatal("Only local and CI synthetic environments are supported")
+	}
+	coreConfig := flag.String("core-config", "", "run the synthetic payment core using this configuration")
+	flag.Parse()
+	if *coreConfig != "" {
+		if err := serveCore(*coreConfig); err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 	data, err := os.ReadFile("artifacts/features.json")
 	if err != nil {

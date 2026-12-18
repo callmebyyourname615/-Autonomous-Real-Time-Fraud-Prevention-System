@@ -32,7 +32,7 @@ import (
 
 func TestMockFailureHandling(t *testing.T) {
 	if os.Getenv("LMPS_FAILURE_FIXTURE") != "1" {
-		t.Skip("run through the failures scenario in tests/migrations.py")
+		t.Skip("run through the failures scenario in tests/integration/migrations.py")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()

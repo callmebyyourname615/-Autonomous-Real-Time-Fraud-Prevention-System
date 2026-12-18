@@ -1,0 +1,26 @@
+{
+  "mode": "SYNTHETIC",
+  "certificate": "gateway.crt",
+  "privateKey": "gateway.key",
+  "responseKey": "response.key",
+  "members": {
+    "SIM-BANK-A": "member.pub"
+  },
+  "profiles": {
+    "SIM-ALLOW": 100,
+    "SIM-BUSY": 10
+  },
+  "coreURL": "https://127.0.0.1:18443",
+  "coreCertificate": "core.crt",
+  "reconcilers": {
+    "SIM-RECONCILER": {
+      "publicKey": "reconciler.pub",
+      "members": [
+        "SIM-BANK-A"
+      ]
+    }
+  },
+  "operators": {
+    "SIM-OPERATOR": "operator.pub"
+  }
+}

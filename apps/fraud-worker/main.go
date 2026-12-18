@@ -7,11 +7,11 @@ import (
 	"io"
 	"log"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
 	"lmps-secure/packages/contracts"
+	velocity "lmps-secure/packages/features"
 )
 
 type batch struct {
@@ -19,55 +19,9 @@ type batch struct {
 	Transfers []contracts.Transfer `json:"transfers"`
 }
 
-type accountWindow struct {
-	entries    []contracts.Transfer
-	heads      [5]int
-	recipients map[string]int
-	total      int64
-}
-
-var attemptWindows = [...]time.Duration{time.Minute, 5 * time.Minute, 10 * time.Minute, time.Hour, 24 * time.Hour}
-
-func (w *accountWindow) add(t contracts.Transfer) (*contracts.VelocitySignals, int, error) {
-	previousFive := w.heads[1]
-	for i, width := range attemptWindows {
-		cutoff := t.Time.Add(-width)
-		for w.heads[i] < len(w.entries) && w.entries[w.heads[i]].Time.Before(cutoff) {
-			w.heads[i]++
-		}
-	}
-	for i := previousFive; i < w.heads[1]; i++ {
-		expired := w.entries[i]
-		w.total -= expired.Amount
-		w.recipients[expired.Receiver]--
-		if w.recipients[expired.Receiver] == 0 {
-			delete(w.recipients, expired.Receiver)
-		}
-	}
-	const maxAmount = int64(1<<63 - 1)
-	if w.total > maxAmount-t.Amount {
-		return nil, 0, errors.New("synthetic attempted-value window overflow")
-	}
-	w.entries = append(w.entries, t)
-	w.total += t.Amount
-	w.recipients[t.Receiver]++
-	count := len(w.entries) - w.heads[1]
-	signals := &contracts.VelocitySignals{Version: "synthetic-velocity-v1", Attempts1m: len(w.entries) - w.heads[0],
-		Attempts10m: len(w.entries) - w.heads[2], Attempts1h: len(w.entries) - w.heads[3], Attempts24h: len(w.entries) - w.heads[4],
-		DistinctRecipients5m: len(w.recipients), AttemptAmount5m: strconv.FormatInt(w.total, 10)}
-	oldest := w.heads[4]
-	if oldest >= 1024 && oldest*2 >= len(w.entries) {
-		w.entries = append([]contracts.Transfer(nil), w.entries[oldest:]...)
-		for i := range w.heads {
-			w.heads[i] -= oldest
-		}
-	}
-	return signals, count, nil
-}
-
 func features(b batch) ([]contracts.Observation, error) {
 	seen := map[string]contracts.Transfer{}
-	windows := map[string]*accountWindow{}
+	windows := map[string]*velocity.Window{}
 	var last time.Time
 	var result []contracts.Observation
 	for _, t := range b.Transfers {
@@ -87,10 +41,10 @@ func features(b batch) ([]contracts.Observation, error) {
 		last = t.Time
 		window := windows[t.Sender]
 		if window == nil {
-			window = &accountWindow{recipients: map[string]int{}}
+			window = &velocity.Window{}
 			windows[t.Sender] = window
 		}
-		signals, count, err := window.add(t)
+		signals, count, err := window.Add(t)
 		if err != nil {
 			return nil, err
 		}

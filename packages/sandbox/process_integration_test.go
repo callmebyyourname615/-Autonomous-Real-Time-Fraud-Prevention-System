@@ -98,7 +98,7 @@ func waitCrashSQL(t *testing.T, ctx context.Context, admin *pgxpool.Pool, query,
 
 func TestProcessCrashRecovery(t *testing.T) {
 	if os.Getenv("LMPS_PROCESS_FIXTURE") != "1" {
-		t.Skip("run through the process-recovery scenario in tests/migrations.py")
+		t.Skip("run through the process-recovery scenario in tests/integration/migrations.py")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
