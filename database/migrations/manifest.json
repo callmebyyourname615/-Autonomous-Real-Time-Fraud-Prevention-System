@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "migrations": [
+    {"file": "001_shadow.sql", "sha256": "90fe3ae6952ecc908a8d6b1b5839ead1b67d082cd46324fa8a225f1bf2d7354c"},
+    {"file": "002_mock_requests.sql", "sha256": "e294381893274396c2fe5595fbe241d695acad9158cbb9a573ccee594d3fc419"},
+    {"file": "003_mock_outbox.sql", "sha256": "26777f92c8534d4f2d612d44c1eb9944dece34472d515989fea62abfcc03baa7"},
+    {"file": "004_mock_access.sql", "sha256": "bb8114af55b930a31e75085e3be2ad1090a8beb2d4ef1de0b466a74dfa1281b3"}
+  ]
+}

@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from case_storage import check_cases
+from migration_manifest import verified_sources
 from partitions import check_partitions
 from pitr import check_pitr, prepare_pitr, startup_log
 from query_plans import check_query_plans
@@ -23,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def check_migrations(pg_bin, race=False, scenario="clean"):
     if scenario not in ("clean", "upgrade", "process", "partitions", "queries", "restore", "failures", "cases", "pitr"):
         raise ValueError("Unknown isolated database scenario")
+    migrations = verified_sources(ROOT / "database/migrations")
     print("Database scenario:", scenario, flush=True)
     suffix = ".exe" if os.name == "nt" else ""
     tools = {name: str(pg_bin / (name + suffix))
@@ -76,16 +78,13 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
             assert sql("SHOW timezone;") == "UTC"
             assert sql("SHOW log_timezone;") == "UTC"
             assert sql("SHOW unix_socket_directories;") == ""
-            migrations = sorted((ROOT / "database/migrations").glob("*.sql"))
-            if not migrations:
-                raise RuntimeError("No migrations found")
             env.update(LMPS_ISOLATED_TESTS="1", LMPS_TEST_CLUSTER_ID=sql("SELECT system_identifier FROM pg_control_system();"),
                        LMPS_TEST_DATABASE_URL=f"postgresql://lmps_test:{quote(password, safe='')}@127.0.0.1:{port}/postgres?sslmode=disable")
             if scenario == "upgrade":
                 check_upgrade(sql, env, temporary, migrations, race)
                 return
-            for migration in migrations:
-                sql(migration.read_text(encoding="utf-8"))
+            for source in migrations.values():
+                sql(source)
             if scenario == "partitions":
                 check_partitions(sql)
                 return
@@ -154,8 +153,7 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
 
 
 def check_upgrade(sql, env, temporary, migrations, race):
-    if [path.name for path in migrations] != ["001_shadow.sql", "002_mock_requests.sql",
-                                               "003_mock_outbox.sql", "004_mock_access.sql"]:
+    if list(migrations) != ["001_shadow.sql", "002_mock_requests.sql", "003_mock_outbox.sql", "004_mock_access.sql"]:
         raise AssertionError("Review the compatibility sequence when adding a migration")
     binary = temporary / ("schema002.exe" if os.name == "nt" else "schema002")
     subprocess.run(["go", "build", "-trimpath", "-o", str(binary), "./tests/fixtures/schema002"],
@@ -175,17 +173,16 @@ def check_upgrade(sql, env, temporary, migrations, race):
                    "'events',(SELECT jsonb_agg(to_jsonb(e) ORDER BY event_id) FROM sandbox.mock_events e),"
                    f"'outbox',(SELECT jsonb_agg({outbox} ORDER BY event_id) FROM sandbox.mock_outbox o));")
 
-    for migration in migrations[:2]:
-        sql(migration.read_text(encoding="utf-8"))
+    for source in list(migrations.values())[:2]:
+        sql(source)
     legacy("seed", 2)
     original = snapshot()
-    for migration in migrations[2:]:
-        source = migration.read_text(encoding="utf-8")
+    for name, source in list(migrations.items())[2:]:
         if source.count("COMMIT;") != 1:
             raise AssertionError("Expected one explicit migration transaction")
         sql(source.replace("COMMIT;", "SELECT 1/0; COMMIT;"), fail=True)
         assert snapshot() == original
-        if migration.name.startswith("003"):
+        if name.startswith("003"):
             assert sql("SELECT to_regclass('sandbox.mock_notifications') IS NULL;") == "t"
             assert sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='sandbox' "
                        "AND table_name='mock_outbox' AND column_name='lease_owner';") == "0"
