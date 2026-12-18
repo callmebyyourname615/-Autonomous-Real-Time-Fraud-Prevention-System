@@ -232,6 +232,7 @@ def check_pitr(sql, env, temporary, pg_bin):
             assert target("SHOW archive_mode;") == "off"
             assert target("SHOW primary_conninfo;") == ""
             assert target("SHOW listen_addresses;") == "127.0.0.1"
+            assert target("SHOW unix_socket_directories;") == ""
             assert target("SHOW recovery_target_name;") == "SIM-PITR-CHECKPOINT"
             assert target(f"SELECT pg_last_wal_replay_lsn()>='{restore_lsn}'::pg_lsn "
                           f"AND pg_last_wal_replay_lsn()<'{after_lsn}'::pg_lsn;") == "t"

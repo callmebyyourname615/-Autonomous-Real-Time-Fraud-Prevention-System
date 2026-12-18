@@ -41,6 +41,10 @@ func Create(directory string) error {
 	if err != nil {
 		return err
 	}
+	ca, err = x509.ParseCertificate(caDER)
+	if err != nil {
+		return err
+	}
 	if err := os.WriteFile(filepath.Join(directory, "ca.crt"), pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}), 0600); err != nil {
 		return err
 	}

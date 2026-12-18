@@ -45,6 +45,9 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
         subprocess.run([tools["initdb"], "-D", str(data), "-U", "lmps_test",
                         "--auth=scram-sha-256", f"--pwfile={password_file}",
                         "--encoding=UTF8", "--no-locale"], check=True, stdout=subprocess.DEVNULL)
+        # Vendor builds may default to a system socket directory unavailable to this user.
+        with (data / "postgresql.auto.conf").open("a", encoding="utf-8") as output:
+            output.write("\nunix_socket_directories=''\n")
         if scenario == "pitr":
             prepare_pitr(temporary, data, pg_bin)
         with socket.create_server(("127.0.0.1", 0)) as probe:
@@ -52,9 +55,17 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
         env["PGPORT"] = str(port)
         started = False
         try:
-            subprocess.run([tools["pg_ctl"], "-D", str(data), "-l", str(temporary / "server.log"),
-                            "-o", f"-h 127.0.0.1 -p {port} -c timezone=UTC -c log_timezone=UTC", "-w", "start"],
-                           check=True, stdout=subprocess.DEVNULL)
+            try:
+                subprocess.run([tools["pg_ctl"], "-D", str(data), "-l", str(temporary / "server.log"),
+                                "-o", f"-h 127.0.0.1 -p {port} -c timezone=UTC -c log_timezone=UTC", "-w", "start"],
+                               check=True, stdout=subprocess.DEVNULL)
+            except subprocess.CalledProcessError:
+                log = temporary / "server.log"
+                if log.is_file():
+                    with log.open("rb") as incoming:
+                        incoming.seek(max(0, log.stat().st_size - 8192))
+                        print("Owned PostgreSQL startup log:\n" + incoming.read(8192).decode("utf-8", errors="replace"), flush=True)
+                raise
             started = True
 
             def sql(source, fail=False, database=None):
@@ -68,6 +79,7 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
             print("Migration test:", sql("SELECT version();"))
             assert sql("SHOW timezone;") == "UTC"
             assert sql("SHOW log_timezone;") == "UTC"
+            assert sql("SHOW unix_socket_directories;") == ""
             migrations = sorted((ROOT / "database/migrations").glob("*.sql"))
             if not migrations:
                 raise RuntimeError("No migrations found")
@@ -101,6 +113,7 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
                                    check=True, stdout=subprocess.DEVNULL)
                     started = True
                     assert sql("SELECT system_identifier FROM pg_control_system();") == env["LMPS_TEST_CLUSTER_ID"]
+                    assert sql("SHOW unix_socket_directories;") == ""
 
                 check_cases(sql, env, tools["psql"], restart, temporary, pg_bin)
                 return
