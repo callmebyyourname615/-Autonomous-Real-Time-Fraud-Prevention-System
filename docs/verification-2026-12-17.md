@@ -1,5 +1,7 @@
 # Local verification — 17 December 2026
 
+Historical local checkpoint: current Python/runtime and hosted CI results are recorded in [hosted CI verification](hosted-ci.md). Statements below describe the earlier local evidence and its limits; the later pin is Python 3.14.11.
+
 Scope: synthetic backend only. The prior verified backend delivery was pushed as 258a57f38e6c5141f0b4793948dbc6f2ab376789. The encrypted-bundle extension was pushed as 6e01984. This follow-up verifies interrupted encrypted-file publication without changing the helper or application; delivery results are reported in the session response. No approved production release is asserted. Frontend files remain unchanged. All named acceptance reviewers and launch/stop authorities remain pending.
 
 ## Runtime and test evidence

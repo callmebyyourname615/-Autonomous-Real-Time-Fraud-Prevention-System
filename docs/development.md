@@ -57,14 +57,14 @@ Put the installed Go tools on PATH. Gitleaks 8.30.1 checks a synthetic detection
 
 On this workstation PostgreSQL 18.7 and LLVM-MinGW are installed under `%LOCALAPPDATA%\LMPS-Secure\tools`. For the migration race tests, prepend `llvm-mingw-20261215-ucrt-x86_64\bin` to PATH, set `CGO_ENABLED=1` and `CC=clang`, and use `postgresql-18.7\pgsql\bin` as `--pg-bin`. Current compatibility checks use the pinned Python 3.14.11 runtime under python-3.14.11; earlier checks used Python 3.11.4. The previous Python 3.11.18 pin was unavailable on hosted Windows. See [hosted CI evidence](hosted-ci.md) and [earlier local verification](verification-2026-12-17.md).
 
-Local checks do not demonstrate a successful GitHub Actions run. The workflow must pass after it is pushed. Repository permissions, required reviewers and branch protection still need a repository administrator.
+Local checks alone do not demonstrate hosted success. Actual run 50204100698 passed Ubuntu and Windows for source 150cccc; see [exact job results and platform scope](hosted-ci.md). Repository permissions, required reviewers and branch protection still need a repository administrator.
 
 ## Open P02 requirements
 
 - P02.01.1: name reviewers and configure repository permissions and branch protection.
 - P02.01.3: provision separate CI/UAT/shadow/production identities and enforce network egress isolation. Loopback listeners alone are not an egress firewall.
 - P02.02: approve the drafted threat register, actual environment identities, DB/tenant roles, managed secrets and renewal/alert ownership. Service mTLS, denial, rotation, expiry and per-request revocation have local test evidence. [Synthetic database roles](database-access.md) also have independent-login writer/publisher/sink tests, member-filtered readers, safe projections and privilege/escalation denial tests; actual provisioning and acceptance stay open.
-- P02.03.1: engineering checks are implemented and passed locally; the first inspected hosted run exposed runtime/bootstrap failures; corrections and exact run/job results are tracked in [hosted CI evidence](hosted-ci.md). Protected-branch/reviewer acceptance remains pending.
+- P02.03.1: engineering checks are implemented and passed locally; hosted Ubuntu/Windows run 50204100698 passed after the documented runtime/bootstrap/fixture corrections; see [hosted CI evidence](hosted-ci.md). Protected-branch/reviewer acceptance remains pending.
 - P02.03.2–3: signed manifests/SBOM/binding checks and local rollback tooling exist. Actual deployment integration, managed signing, approved artifact promotion and UAT rollback remain open.
 - P02.04: HTTP and mock-core stage histograms/errors, queue gauges, readiness and private logs have local evidence. UTC configuration, Asia/Vientiane mock decision dates and deterministic clock-jump tests are described in [time handling](time.md). Actual operational export wiring, trace-to-database review, environment NTP/offset monitoring and approved clock-skew limits remain open.
 
