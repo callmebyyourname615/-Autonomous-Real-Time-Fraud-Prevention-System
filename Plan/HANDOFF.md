@@ -83,6 +83,8 @@ Append a new row at the end for every session.
 
 | 2026-12-18 | IN_PROGRESS | P02.03.2 synthetic artifact evidence verified | Exact source 549bc9e9acf7276bb3bee1b0463a9134218963d9 passed run 50210234917: Windows 154852648820 and Ubuntu 154852649164 SUCCESS; Linux race/nine native scenarios also passed. A subsequent clean Windows rebuild/signature verification produced 12 signed artifacts, manifest SHA-256 79428153256a2599858e806d57406a942bbb79aa156d3a2909390144dbee8d9f, both binary revisions exact and modified=false. docs/releases.md retains all digests. | P02.03.3 independent synthetic rollback preparation; real UAT/managed signing and model/deployment acceptance remain blocked | Backend; no pointer activation, frontend, live route or enforcement change |
 
+| 2026-12-18 | IN_PROGRESS | P02.03.3 exact-manifest synthetic rollback and publication safety | Added optional retained SHA-256 binding to verify/activate, stable-manifest inspection, private staged writes, flush/fsync and atomic pointer replacement. Tests reproduce former missing witness support and shared-stage leftovers; full local backend/36 auxiliary tests, strict smoke, Ruff and advisory/secret scans pass. Retained 549bc9e clean bundle verifies with its original witness. | Finish unrelated-stage preservation check, then add owned process-loss checkpoints before final hosted verification | Backend; real UAT/contracts/managed identities and named receiving/deploy/approve/stop authority remain BLOCKED; follow-up 2026-12-18; no production/frontend change |
+
 Use PLANNED / IN_PROGRESS / BLOCKED / REOPENED / DONE / CLOSED. Record the commit or release, passed and failed checks, changes, receiving owner and deadlines. Use separate rows for concurrent phases.
 
 ## Completion evidence

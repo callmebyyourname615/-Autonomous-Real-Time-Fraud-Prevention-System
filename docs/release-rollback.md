@@ -1,0 +1,37 @@
+# Synthetic exact-bundle rollback rehearsal - P02.03.3
+
+The release helper selects a signed bundle through an ignored simulation pointer. The gateway, worker and API do not read that pointer. P02.03.3 engineering preparation adds exact manifest pinning and failure-safe pointer publication; actual UAT promotion, service/configuration deployment and receiving-team acceptance remain pending.
+
+## Exact target and verification
+
+Retain each candidate's manifest SHA-256 independently of its directory, with an external trusted public key. Supply `--expected-manifest-sha256` for verification and any synthetic pointer switch. A source commit can have multiple signed bundles with different configuration files, packaging metadata or build outputs, so source pinning alone is insufficient. The optional `--expected-commit` additionally requires a schema-2 clean build from that exact source. Historical schema-1 bundles support digest pinning but cannot satisfy the clean-source requirement.
+
+```sh
+python scripts/release.py verify --bundle artifacts/releases/candidate-a --key artifacts/release-test.pub --expected-commit VERIFIED_COMMIT_SHA --expected-manifest-sha256 RETAINED_MANIFEST_SHA256
+# Optional isolated simulation only; running applications do not consume this pointer.
+python scripts/release.py activate --bundle artifacts/releases/candidate-a --key artifacts/release-test.pub --expected-commit VERIFIED_COMMIT_SHA --expected-manifest-sha256 RETAINED_MANIFEST_SHA256
+```
+
+The manifest digest must be exactly 64 lowercase hexadecimal characters. A wrong or malformed digest, signature failure, unsupported binding, artifact change or manifest change during inspection fails before pointer publication. The pointer's `manifest_sha256` is the value actually verified. Callers that omit the new argument retain their previous signature/artifact checks; use the retained digest whenever selecting an exact rollback target. Readiness reporting already requires an independently retained digest and remains NO_GO.
+
+## Rehearsal and faults
+
+`tests/test_release.py` generates separate disposable keys outside its bundles and uses the real Ed25519 signer/verifier. Its rollback rehearsal creates two signed fixture bundles with the same synthetic source label but different binary markers and JSON configuration files, both explicitly disabling enforcement. It selects A, selects B, adds a new synthetic request while retaining UNKNOWN, denies substituting A for B's retained digest without changing the pointer, then selects the exact A digest. The selected binary/configuration bytes match A and the newer data remains byte-for-byte unchanged. These are fixture markers, not two previously deployed service versions or an application configuration schema.
+
+Publication uses a newly allocated private temporary file in the pointer directory. It flushes and fsyncs the file before a same-directory atomic replacement. A failure closes and removes only that attempt's stage. It never opens or truncates the former shared `active-release.tmp` path.
+
+| Injected failure | Existing pointer | Initially absent pointer |
+|---|---|---|
+| Partial JSON write | Original bytes retained | Remains absent |
+| File fsync | Original bytes retained | Remains absent |
+| Atomic replace | Original bytes retained | Remains absent |
+
+All six cases assert owned-stage cleanup and preservation of unrelated staging files. Another test verifies a genuine signature, swaps the manifest before its contents are read and requires rejection; malformed retained digests are also denied. Existing tests continue to cover artifact tampering, model/feature/policy bindings, clean-source/SBOM provenance, embedded trust, traversal, stale JavaScript exclusion and historical rollback.
+
+Run `python scripts/dev.py test` with the pinned runtimes and installed locked dependencies. This discovers the release tests, builds the backend independently of the frontend and runs replay/strict mTLS smoke. The separate native PostgreSQL `upgrade` and `process` scenarios retain their existing compiled old-schema compatibility and process-loss/new-data checks; see [database upgrades](database-upgrades.md) and [process recovery](process-recovery.md). They are complementary database fixtures, not evidence that this pointer deploys a service.
+
+## Acceptance limits
+
+The commands assume a trusted local filesystem and serial operator use. Artifacts must be reverified against the retained digest by any future consumer; a pointer does not make its target immutable. Concurrent publishers use atomic replacement with the last successful writer winning; no fleet coordination or compare-and-swap approval workflow is provided. File fsync and process-level fault injection do not establish host/power-loss durability, directory persistence or immutable storage custody.
+
+No real promotion, service restart, configuration application, database downgrade or new payment route is implemented. Actual UAT environments, deployment/configuration contracts, managed signing, compatible previous released services, operator/deployer/approver identities and named launch/stop authority remain blocked pending owner assignments and accepted evidence. Keep P02.03.3 and phase acceptance open. Production routing and enforcement remain disabled; the frontend remains with the project owner.

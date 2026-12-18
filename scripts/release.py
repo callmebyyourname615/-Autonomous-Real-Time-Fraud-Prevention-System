@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,10 +127,16 @@ def create(bundle, key, expected_commit=None):
     signature("sign", bundle, key)
 
 
-def verify(bundle, public_key, expected_commit=None):
+def verify(bundle, public_key, expected_commit=None, expected_manifest_sha256=None):
     # The trusted key is supplied outside the bundle, never taken from its files.
     if public_key.resolve().is_relative_to(bundle.resolve()):
         raise RuntimeError("Trusted public key must be outside the release bundle")
+    manifest_sha256 = digest(bundle / "manifest.json")
+    if expected_manifest_sha256 is not None and (
+            not isinstance(expected_manifest_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", expected_manifest_sha256)
+            or manifest_sha256 != expected_manifest_sha256):
+        raise RuntimeError("Release manifest digest mismatch")
     signature("verify", bundle, public_key)
     manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
     if manifest.get("schema_version") not in (1, 2) or any(manifest.get(k) != v for k, v in VERSIONS.items()):
@@ -150,17 +157,29 @@ def verify(bundle, public_key, expected_commit=None):
         raise RuntimeError("Unexpected files in release bundle")
     if manifest["schema_version"] == 2:
         check_provenance(bundle, manifest)
+    if digest(bundle / "manifest.json") != manifest_sha256:
+        raise RuntimeError("Release manifest digest changed during verification")
     return manifest
 
 
-def activate(bundle, public_key, expected_commit=None):
-    verify(bundle, public_key, expected_commit)
+def activate(bundle, public_key, expected_commit=None, expected_manifest_sha256=None):
+    witness = expected_manifest_sha256 if expected_manifest_sha256 is not None else digest(bundle / "manifest.json")
+    verify(bundle, public_key, expected_commit, witness)
     # A simulation pointer cannot route requests or alter payment/database state.
     target = ROOT / "artifacts/active-release.json"
-    temporary = target.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"mode": "SYNTHETIC", "bundle": str(bundle),
-                                     "manifest_sha256": digest(bundle / "manifest.json")}) + "\n", encoding="utf-8")
-    temporary.replace(target)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent,
+                                         prefix=".active-release-", suffix=".tmp", delete=False) as output:
+            temporary = Path(output.name)
+            json.dump({"mode": "SYNTHETIC", "bundle": str(bundle), "manifest_sha256": witness}, output)
+            output.write("\n")
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
@@ -170,14 +189,17 @@ if __name__ == "__main__":
     parser.add_argument("--key", type=Path, required=True,
                         help="Private key for create; trusted public key for verify/activate")
     parser.add_argument("--expected-commit", help="Require a rebuilt release from this exact clean 40-character Git SHA")
+    parser.add_argument("--expected-manifest-sha256", help="Retained exact manifest digest for verify/activate")
     args = parser.parse_args()
+    if args.command == "create" and args.expected_manifest_sha256 is not None:
+        parser.error("--expected-manifest-sha256 applies only to verify/activate")
     bundle = args.bundle.resolve()
     if not bundle.is_relative_to(ROOT / "artifacts"):
         parser.error("Synthetic releases must be under the repository's ignored artifacts folder")
     if args.command == "create":
         create(bundle, args.key.resolve(), args.expected_commit)
     elif args.command == "verify":
-        verify(bundle, args.key.resolve(), args.expected_commit)
+        verify(bundle, args.key.resolve(), args.expected_commit, args.expected_manifest_sha256)
     else:
-        activate(bundle, args.key.resolve(), args.expected_commit)
+        activate(bundle, args.key.resolve(), args.expected_commit, args.expected_manifest_sha256)
     print(f"Synthetic release {args.command} passed")

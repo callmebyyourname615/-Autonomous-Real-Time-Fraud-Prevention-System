@@ -175,3 +175,99 @@ class ReleaseTest(unittest.TestCase):
                 release.create(bundle, self.key)
         self.assertFalse((bundle / "manifest.json").exists())
         self.assertFalse((bundle / "manifest.sig").exists())
+
+    def test_retained_manifest_pins_binary_and_config_rollback(self):
+        bundles = []
+        for name in ("config-a", "config-b"):
+            bundle = self.bundle(name, {"commit": "SIM-SAME-SOURCE"})
+            (bundle / "engine.bin").write_bytes(("synthetic binary " + name).encode())
+            (bundle / "synthetic-config.json").write_text(
+                json.dumps({"fixture": name, "enforcementEnabled": False}), encoding="utf-8")
+            self.resign(bundle, json.loads((bundle / "manifest.json").read_text()))
+            bundles.append((bundle, release.digest(bundle / "manifest.json")))
+        (first, first_digest), (second, second_digest) = bundles
+        data = self.root / "rollback-data.json"
+        data.write_text('{"requests":["SIM-BEFORE"],"state":"UNKNOWN"}', encoding="utf-8")
+        pointer = release.ROOT / "artifacts/active-release.json"
+        previous = pointer.read_bytes() if pointer.exists() else None
+        try:
+            for bundle, witness in bundles:
+                release.activate(bundle, self.public, expected_manifest_sha256=witness)
+            data.write_text('{"requests":["SIM-BEFORE","SIM-NEW"],"state":"UNKNOWN"}', encoding="utf-8")
+            new_data, before = data.read_bytes(), pointer.read_bytes()
+            # Both candidates have valid signatures and the same source label.
+            with self.assertRaisesRegex(RuntimeError, "manifest digest"):
+                release.activate(first, self.public, expected_manifest_sha256=second_digest)
+            self.assertEqual(pointer.read_bytes(), before)
+            release.activate(first, self.public, expected_manifest_sha256=first_digest)
+            selected = json.loads(pointer.read_text())
+            self.assertEqual(selected["manifest_sha256"], first_digest)
+            self.assertEqual(Path(selected["bundle"]), first)
+            self.assertEqual((first / "engine.bin").read_bytes(), b"synthetic binary config-a")
+            self.assertEqual(json.loads((first / "synthetic-config.json").read_text()),
+                             {"fixture": "config-a", "enforcementEnabled": False})
+            self.assertEqual(data.read_bytes(), new_data)
+        finally:
+            if previous is None:
+                pointer.unlink(missing_ok=True)
+            else:
+                pointer.write_bytes(previous)
+
+    def test_pointer_publication_faults_preserve_destination_and_owned_cleanup(self):
+        bundle = self.bundle("publication-fault")
+        pointer = release.ROOT / "artifacts/active-release.json"
+        previous = pointer.read_bytes() if pointer.exists() else None
+        shared = pointer.with_suffix(".tmp")
+        shared_before = shared.read_bytes() if shared.exists() else None
+        with tempfile.NamedTemporaryFile(dir=pointer.parent, prefix=".active-release-unrelated-",
+                                         suffix=".tmp", delete=False) as output:
+            output.write(b"SIM-UNRELATED-STAGE")
+            unrelated = Path(output.name)
+        stages = set(pointer.parent.glob(".active-release-*.tmp"))
+
+        def partial_write(value, destination):
+            destination.write('{"mode":')
+            raise OSError("injected pointer write failure")
+
+        try:
+            for existing in (True, False):
+                for operation in ("write", "fsync", "replace"):
+                    with self.subTest(existing=existing, operation=operation):
+                        if existing:
+                            pointer.write_bytes(b'{"mode":"SYNTHETIC","bundle":"SIM-EXISTING"}')
+                        else:
+                            pointer.unlink(missing_ok=True)
+                        before = pointer.read_bytes() if pointer.exists() else None
+                        owner, method = (release.json, "dump") if operation == "write" else (release.os, operation)
+                        failure = partial_write if operation == "write" else OSError("injected pointer " + operation)
+                        with patch.object(owner, method, side_effect=failure):
+                            with self.assertRaisesRegex(OSError, "injected pointer"):
+                                release.activate(bundle, self.public)
+                        self.assertEqual(pointer.read_bytes() if pointer.exists() else None, before)
+                        self.assertEqual(set(pointer.parent.glob(".active-release-*.tmp")), stages)
+                        self.assertEqual(unrelated.read_bytes(), b"SIM-UNRELATED-STAGE")
+                        self.assertEqual(shared.read_bytes() if shared.exists() else None, shared_before)
+        finally:
+            unrelated.unlink()
+            if previous is None:
+                pointer.unlink(missing_ok=True)
+            else:
+                pointer.write_bytes(previous)
+
+    def test_manifest_swap_after_signature_verification_is_denied(self):
+        bundle = self.bundle("manifest-swap")
+        witness = release.digest(bundle / "manifest.json")
+        signature = release.signature
+
+        def swap_after_verify(mode, path, key):
+            signature(mode, path, key)
+            manifest = json.loads((path / "manifest.json").read_text())
+            manifest["commit"] = "SIM-UNSIGNED-REPLACEMENT"
+            (path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+        with patch.object(release, "signature", side_effect=swap_after_verify):
+            with self.assertRaisesRegex(RuntimeError, "changed during verification"):
+                release.verify(bundle, self.public, expected_manifest_sha256=witness)
+        for invalid in ("", "A" * 64, "not-a-digest", 123):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(RuntimeError, "manifest digest"):
+                release.verify(bundle, self.public, expected_manifest_sha256=invalid)
