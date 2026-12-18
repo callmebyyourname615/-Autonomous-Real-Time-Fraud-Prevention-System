@@ -7,6 +7,7 @@
     {"file": "004_mock_access.sql", "sha256": "bb8114af55b930a31e75085e3be2ad1090a8beb2d4ef1de0b466a74dfa1281b3"},
     {"file": "005_mock_reconciliation.sql", "sha256": "cd8596ea4eb85230474c361e636f1f8ed11da3f17447d1bcf519c0e6aa066fd7"},
     {"file": "006_recovery_index.sql", "sha256": "133373455ac51f7f92afe15065a9282793b9d2df4febd6b9b1ce0bc737363334"},
-    {"file": "007_case_notice_context.sql", "sha256": "bb40c8f6de10585ab5e7c19de4c95c3c3e04033962c8ccc7c54cf2d4e4f892e6"}
+    {"file": "007_case_notice_context.sql", "sha256": "bb40c8f6de10585ab5e7c19de4c95c3c3e04033962c8ccc7c54cf2d4e4f892e6"},
+    {"file": "008_verified_outcomes.sql", "sha256": "b21ea7cefecaf3efd6e710078b58e95137f970d97c6c5845e2b23299d31f87d3"}
   ]
 }
