@@ -31,6 +31,13 @@ def setting(value):
     return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'"
 
 
+def startup_log(log):
+    if log.is_file():
+        with log.open("rb") as incoming:
+            incoming.seek(max(0, log.stat().st_size - 8192))
+            print("Owned PostgreSQL startup log:\n" + incoming.read(8192).decode("utf-8", errors="replace"), flush=True)
+
+
 def prepare_pitr(root, data, pg_bin):
     suffix = ".exe" if os.name == "nt" else ""
     for name in ("pg_basebackup", "pg_verifybackup", "pg_waldump"):
@@ -50,6 +57,11 @@ def recovery_copy(base, root):
     shutil.copytree(base, recovered, ignore=lambda directory, names: [name for name in names
                     if Path(directory) == base / "pg_wal" and WAL_NAME.fullmatch(name)])
     owned_root(root)
+    previous_mode = recovered.stat().st_mode & 0o777
+    recovered.chmod(0o700)
+    if os.name != "nt":
+        assert recovered.stat().st_mode & 0o777 == 0o700, "Recovery data directory must be private"
+        print(f"Owned recovery directory permissions: {previous_mode:04o} -> 0700", flush=True)
     with (recovered / "postgresql.auto.conf").open("a", encoding="utf-8") as output:
         output.write("\narchive_mode='off'\nrestore_command=" + setting(callback("restore", root)) +
                      "\nrecovery_target_name='SIM-PITR-CHECKPOINT'\nrecovery_target_action='pause'\n")
@@ -216,9 +228,13 @@ def check_pitr(sql, env, temporary, pg_bin):
         started = False
         start = monotonic()
         try:
-            subprocess.run([tools["pg_ctl"], "-D", str(recovered), "-l", str(recovery_root / "recovery.log"),
-                            "-o", f"-h 127.0.0.1 -p {port} -c timezone=UTC -c log_timezone=UTC", "-t", "30", "-w", "start"],
-                           env=env, check=True, stdout=subprocess.DEVNULL, timeout=40)
+            try:
+                subprocess.run([tools["pg_ctl"], "-D", str(recovered), "-l", str(recovery_root / "recovery.log"),
+                                "-o", f"-h 127.0.0.1 -p {port} -c timezone=UTC -c log_timezone=UTC", "-t", "30", "-w", "start"],
+                               env=env, check=True, stdout=subprocess.DEVNULL, timeout=40)
+            except subprocess.CalledProcessError:
+                startup_log(recovery_root / "recovery.log")
+                raise
             started = True
             assert Path(target("SHOW data_directory;")).resolve() == recovered
             assert target("SELECT system_identifier FROM pg_control_system();") == env["LMPS_TEST_CLUSTER_ID"]

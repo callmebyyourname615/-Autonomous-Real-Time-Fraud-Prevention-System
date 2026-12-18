@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from case_storage import check_cases
 from partitions import check_partitions
-from pitr import check_pitr, prepare_pitr
+from pitr import check_pitr, prepare_pitr, startup_log
 from query_plans import check_query_plans
 from restore import check_restore
 
@@ -60,11 +60,7 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
                                 "-o", f"-h 127.0.0.1 -p {port} -c timezone=UTC -c log_timezone=UTC", "-w", "start"],
                                check=True, stdout=subprocess.DEVNULL)
             except subprocess.CalledProcessError:
-                log = temporary / "server.log"
-                if log.is_file():
-                    with log.open("rb") as incoming:
-                        incoming.seek(max(0, log.stat().st_size - 8192))
-                        print("Owned PostgreSQL startup log:\n" + incoming.read(8192).decode("utf-8", errors="replace"), flush=True)
+                startup_log(temporary / "server.log")
                 raise
             started = True
 
