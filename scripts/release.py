@@ -36,7 +36,7 @@ def signature(mode, bundle, key):
                "--input", str(bundle / "manifest.json"),
                "--signature", str(bundle / "manifest.sig"),
                "--key" if mode == "sign" else "--public", str(key)]
-    subprocess.run(command, cwd=ROOT, check=True)
+    subprocess.run(command, cwd=ROOT, check=True, capture_output=True, timeout=30)
 
 
 def source_state():
@@ -52,7 +52,8 @@ def check_commit(manifest, expected_commit):
 
 
 def binary_info(binary):
-    return json.loads(subprocess.check_output(["go", "version", "-m", "-json", str(binary)], cwd=ROOT))
+    return json.loads(subprocess.check_output(["go", "version", "-m", "-json", str(binary)], cwd=ROOT,
+                                             stderr=subprocess.PIPE, timeout=30))
 
 
 def go_sbom(binary, info):

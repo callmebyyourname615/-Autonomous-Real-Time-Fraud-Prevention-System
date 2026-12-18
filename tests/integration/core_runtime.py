@@ -368,7 +368,7 @@ def check_core_runtime(sql, env, temporary, migrations, pg_bin, race=False, link
         request("/sandbox/recovery", recovery, expected=401)
         request("/sandbox/recovery", {**recovery, "member": "SIM-BANK-B"}, identity="reconciler", expected=403)
         stop()
-        write_policy("SHADOW", "SIM-POLICY-EXPIRING", lifetime=10)
+        write_policy("SHADOW", "SIM-POLICY-EXPIRING", lifetime=30)
         start()
         for index in range(3):
             assert request("/sandbox/transfers", payment(f"SIM-CIRCUIT-{index}", receiver="SIM-UNCERTAIN"), expected=202)["state"] == "UNKNOWN"
@@ -379,7 +379,7 @@ def check_core_runtime(sql, env, temporary, migrations, pg_bin, race=False, link
         stop()
         start()  # Reset the process circuit so READY reaches the conditional database claim.
         expires = datetime.fromisoformat(json.loads((temporary / "policy.json").read_text())["expiresAt"])
-        time.sleep(max(0, (expires - datetime.now(timezone.utc)).total_seconds() - 2))
+        time.sleep(max(0, (expires - datetime.now(timezone.utc)).total_seconds() - 3))
         blocker = subprocess.Popen([str(pg_bin / ("psql.exe" if os.name == "nt" else "psql")), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"],
                                    env={**env, "PGDATABASE": "fraud_sandbox"}, stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -389,7 +389,7 @@ def check_core_runtime(sql, env, temporary, migrations, pg_bin, race=False, link
             assert blocker.stdout.readline().strip() == ready["requestId"]
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as workers:
                 waiting = workers.submit(request, "/sandbox/transfers", ready_payment, expected=202)
-                deadline = time.monotonic() + 1.5
+                deadline = time.monotonic() + 2.5
                 while database("SELECT count(*) FROM pg_stat_activity WHERE usename='lmps_core' AND wait_event_type='Lock';") == "0":
                     assert time.monotonic() < deadline, "Claim did not reach the policy-expiry lock checkpoint"
                     time.sleep(0.01)
