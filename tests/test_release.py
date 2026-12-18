@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from time import monotonic, sleep
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -271,3 +272,107 @@ class ReleaseTest(unittest.TestCase):
         for invalid in ("", "A" * 64, "not-a-digest", 123):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(RuntimeError, "manifest digest"):
                 release.verify(bundle, self.public, expected_manifest_sha256=invalid)
+
+    def test_owned_process_loss_preserves_complete_pointer_and_new_data(self):
+        bundle = self.bundle("pointer-process-loss")
+        witness = release.digest(bundle / "manifest.json")
+        pointer = release.ROOT / "artifacts/active-release.json"
+        previous = pointer.read_bytes() if pointer.exists() else None
+        stages = set(pointer.parent.glob(".active-release-*.tmp"))
+        data = self.root / "post-promotion-data.json"
+        data.write_bytes(b'{"requests":["SIM-NEW"],"state":"UNKNOWN"}')
+        new_data = data.read_bytes()
+        script = """import json, sys, time
+from pathlib import Path
+from scripts import release
+phase, bundle, public, witness, marker = sys.argv[1:]
+dump, replace = json.dump, release.os.replace
+def checkpoint(stage):
+    with Path(marker).open('x', encoding='utf-8') as output:
+        output.write(str(stage))
+    time.sleep(30)
+    raise RuntimeError('SIM-CHECKPOINT-NOT-KILLED')
+def write(value, output):
+    if phase != 'partial':
+        return dump(value, output)
+    output.write('{"mode":')
+    output.flush()
+    checkpoint(output.name)
+def publish(source, target):
+    if phase == 'synced':
+        checkpoint(source)
+    replace(source, target)
+    if phase == 'published':
+        checkpoint(source)
+release.json.dump, release.os.replace = write, publish
+release.activate(Path(bundle), Path(public), expected_manifest_sha256=witness)
+"""
+        try:
+            for existing in (True, False):
+                for phase in ("partial", "synced", "published"):
+                    with self.subTest(existing=existing, phase=phase):
+                        if existing:
+                            pointer.write_bytes(b'{"mode":"SYNTHETIC","bundle":"SIM-PREVIOUS"}')
+                        else:
+                            pointer.unlink(missing_ok=True)
+                        before = pointer.read_bytes() if pointer.exists() else None
+                        marker = self.root / f"pointer-{existing}-{phase}.checkpoint"
+                        stage = None
+                        try:
+                            with subprocess.Popen([sys.executable, "-c", script, phase, str(bundle), str(self.public),
+                                                   witness, str(marker)], cwd=release.ROOT,
+                                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+                                try:
+                                    deadline = monotonic() + 20
+                                    while process.poll() is None and monotonic() < deadline:
+                                        try:
+                                            receipt = marker.read_text(encoding="utf-8")
+                                            if receipt.endswith(".tmp"):
+                                                candidate = Path(receipt)
+                                                self.assertFalse(candidate.is_symlink())
+                                                self.assertEqual(candidate.resolve().parent, pointer.parent.resolve())
+                                                self.assertTrue(candidate.name.startswith(".active-release-"))
+                                                self.assertNotIn(candidate, stages)
+                                                stage = candidate
+                                                break
+                                        except OSError:
+                                            pass  # The child may still be writing its receipt.
+                                        sleep(0.01)
+                                    self.assertIsNotNone(stage, "Owned pointer child never reached its checkpoint")
+                                    self.assertIsNone(process.poll())
+                                    process.kill()
+                                    stdout, stderr = process.communicate(timeout=5)
+                                    self.assertNotEqual(process.returncode, 0)
+                                    self.assertEqual((stdout, stderr), (b"", b""))
+                                finally:
+                                    if process.poll() is None:
+                                        process.kill()
+                                        process.communicate(timeout=5)
+                            if phase == "published":
+                                self.assertFalse(stage.exists())
+                                selected = json.loads(pointer.read_text())
+                            else:
+                                self.assertEqual(pointer.read_bytes() if pointer.exists() else None, before)
+                                if phase == "partial":
+                                    self.assertEqual(stage.read_bytes(), b'{"mode":')
+                                    with self.assertRaises(json.JSONDecodeError):
+                                        json.loads(stage.read_bytes())
+                                else:
+                                    selected = json.loads(stage.read_text())
+                            if phase != "partial":
+                                self.assertEqual(selected, {"mode": "SYNTHETIC", "bundle": str(bundle),
+                                                            "manifest_sha256": witness})
+                            self.assertEqual(data.read_bytes(), new_data)
+                        finally:
+                            if stage is not None:
+                                stage.unlink(missing_ok=True)  # Only the validated, owned child stage.
+                        self.assertEqual(set(pointer.parent.glob(".active-release-*.tmp")), stages)
+                        release.activate(bundle, self.public, expected_manifest_sha256=witness)
+                        self.assertEqual(json.loads(pointer.read_text())["manifest_sha256"], witness)
+                        self.assertEqual(data.read_bytes(), new_data)
+        finally:
+            if previous is None:
+                pointer.unlink(missing_ok=True)
+            else:
+                pointer.write_bytes(previous)
+        print("Exercised 6 owned pointer child kills, exact-digest retries and preservation of newer UNKNOWN data")
