@@ -45,6 +45,8 @@ def build(output_root=ROOT):
     run("go", "build", "-trimpath", "-o", str(gateway), "./apps/fraud-gateway", env=build_env)
     worker = gateway.with_name("worker.exe" if os.name == "nt" else "worker")
     run("go", "build", "-trimpath", "-o", str(worker), "./apps/fraud-worker", env=build_env)
+    signer = gateway.with_name("sign.exe" if os.name == "nt" else "sign")
+    run("go", "build", "-trimpath", "-o", str(signer), "./tools/sign", env=build_env)
     command = ["npm.cmd" if os.name == "nt" else "npm", "run", "build", "--workspace", "@lmps/fraud-api"]
     if output_root != ROOT:
         command.extend(["--", "--outDir", str(output_root / "apps/fraud-api/dist")])

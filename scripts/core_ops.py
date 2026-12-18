@@ -1,0 +1,929 @@
+"""Operate an owned, loopback-only synthetic core; never adopt an existing database."""
+
+import argparse
+import contextlib
+import hashlib
+import http.client
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import ssl
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+from pathlib import Path
+from time import monotonic, sleep
+from urllib.parse import urlsplit, urlunsplit
+
+import psycopg
+from psycopg import sql
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts import release  # noqa: E402
+from scripts.migrations import verified_sources  # noqa: E402
+
+ARTIFACTS = ROOT / "artifacts"
+SUFFIX = ".exe" if os.name == "nt" else ""
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+class OperationError(Exception):
+    pass
+
+
+def execute(command, *, env=None, timeout=60, capture=True):
+    result = subprocess.run(
+        list(map(str, command)),
+        cwd=ROOT,
+        env=env,
+        stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
+        stderr=subprocess.PIPE if capture else subprocess.DEVNULL,
+        timeout=timeout,
+        creationflags=NO_WINDOW,
+    )
+    if result.returncode:
+        raise OperationError("CORE_TOOL_FAILED")
+    return result.stdout or b""
+
+
+def owned(root, new=False):
+    root = Path(root).absolute()
+    if (
+        not root.resolve().is_relative_to(ARTIFACTS.resolve())
+        or root.resolve() == ARTIFACTS.resolve()
+        or not re.fullmatch("core-[A-Za-z0-9_-]+", root.name)
+    ):
+        raise OperationError("INVALID_CORE_ROOT")
+    for path in [root, *root.parents]:
+        if path.is_symlink() or path.is_junction():
+            raise OperationError("INVALID_CORE_ROOT")
+        if path == ARTIFACTS:
+            break
+    if new:
+        root.mkdir(mode=0o700, parents=False, exist_ok=False)
+    elif not root.is_dir():
+        raise OperationError("INVALID_CORE_ROOT")
+    return root.resolve()
+
+
+def write_new(path, data):
+    with path.open("xb") as output:
+        path.chmod(0o600)
+        output.write(data)
+        output.flush()
+        os.fsync(output.fileno())
+
+
+@contextlib.contextmanager
+def operation(root):
+    path = root / ".operation.lock"
+    if path.is_symlink():
+        raise OperationError("INVALID_CORE_ROOT")
+    with path.open("a+b") as handle:
+        path.chmod(0o600)
+        if path.stat().st_size == 0:
+            handle.write(b"0")
+            handle.flush()
+        handle.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise OperationError("CORE_OPERATION_BUSY") from error
+        try:
+            yield
+        finally:
+            handle.seek(0)
+            if os.name == "nt":
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def port():
+    with socket.create_server(("127.0.0.1", 0)) as probe:
+        return probe.getsockname()[1]
+
+
+def profile(root):
+    check_directories(root)
+    path = root / "private" / "profile.json"
+    if path.is_symlink() or path.stat().st_size > 1048576:
+        raise OperationError("INVALID_CORE_PROFILE")
+    value = json.loads(path.read_bytes())
+    if (
+        value.get("mode") != "SYNTHETIC"
+        or value.get("schema_version") != 1
+        or not re.fullmatch("[0-9a-f]{32}", value.get("instance_id", ""))
+        or type(value.get("port")) is not int
+        or not 1 <= value["port"] <= 65535
+        or not re.fullmatch("[0-9]{1,20}", value.get("system_identifier", ""))
+    ):
+        raise OperationError("INVALID_CORE_PROFILE")
+    for name, url in value["environment"].items():
+        endpoint=urlsplit(url)
+        if (not re.fullmatch(r"LMPS_(SANDBOX|CASE|OUTCOMES)_[A-Z0-9_]*DATABASE_URL",name)
+                or endpoint.scheme not in ("postgresql","postgres") or endpoint.hostname!="127.0.0.1"
+                or endpoint.port!=value["port"] or endpoint.path not in ("/fraud_sandbox","/fraud_cases")
+                or not endpoint.username or not endpoint.password or endpoint.query!="sslmode=disable" or endpoint.fragment):
+            raise OperationError("INVALID_CORE_PROFILE")
+    return value
+
+
+def check_directories(root):
+    for name in ("data","private"):
+        path=root/name
+        if not path.is_dir() or path.is_symlink() or path.is_junction() or path.resolve().parent!=root:
+            raise OperationError("INVALID_CORE_ROOT")
+
+
+def configuration_witness(root):
+    files = {}
+    for path in sorted((root / "private").iterdir()):
+        if path.is_symlink() or path.is_junction() or not path.is_file():
+            raise OperationError("INVALID_CORE_CONFIGURATION")
+        files[path.name] = release.digest(path)
+    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+
+
+def pg_tools(directory):
+    directory = Path(directory).resolve(strict=True)
+    for name in (
+        "initdb",
+        "pg_ctl",
+        "pg_basebackup",
+        "pg_verifybackup",
+        "pg_controldata",
+        "psql",
+    ):
+        if not (directory / (name + SUFFIX)).is_file():
+            raise OperationError("MISSING_POSTGRESQL_TOOL")
+    if (
+        not execute([directory / ("pg_ctl" + SUFFIX), "--version"])
+        .decode()
+        .startswith("pg_ctl (PostgreSQL) 18.")
+    ):
+        raise OperationError("UNSUPPORTED_POSTGRESQL_VERSION")
+    return directory
+
+
+def admin(value, database="postgres"):
+    return psycopg.connect(
+        host="127.0.0.1",
+        hostaddr="127.0.0.1",
+        port=value["port"],
+        dbname=database,
+        user="lmps_local_admin",
+        password=value["admin_password"],
+        sslmode="disable",
+        connect_timeout=3,
+        autocommit=True,
+        options="-c timezone=UTC -c statement_timeout=10000 -c lock_timeout=1000",
+    )
+
+
+@contextlib.contextmanager
+def database(root, value, readonly=False):
+    check_directories(root)
+    if value.get("restored") and not readonly:
+        raise OperationError("RESTORED_CORE_IS_READ_ONLY")
+    tools = pg_tools(value["pg_bin"])
+    status = subprocess.run(
+        [str(tools / ("pg_ctl" + SUFFIX)), "-D", str(root / "data"), "status"],
+        capture_output=True,
+        creationflags=NO_WINDOW,
+    )
+    if status.returncode != 3:
+        raise OperationError("CORE_DATABASE_ALREADY_RUNNING")
+    options = f"-h 127.0.0.1 -p {value['port']} -c timezone=UTC -c log_timezone=UTC"
+    if readonly:
+        options += " -c default_transaction_read_only=on"
+    execute(
+        [
+            tools / ("pg_ctl" + SUFFIX),
+            "-D",
+            root / "data",
+            "-l",
+            root / "postgres.log",
+            "-o",
+            options,
+            "-w",
+            "start",
+        ],
+        capture=False,
+    )
+    try:
+        with admin(value) as connection:
+            identity = connection.execute(
+                "SELECT system_identifier::text FROM pg_control_system()"
+            ).fetchone()[0]
+            directory = connection.execute("SHOW data_directory").fetchone()[0]
+            if (
+                identity != value["system_identifier"]
+                or Path(directory).resolve() != (root / "data").resolve()
+            ):
+                raise OperationError("CORE_DATABASE_IDENTITY_MISMATCH")
+        yield tools
+    finally:
+        execute(
+            [
+                tools / ("pg_ctl" + SUFFIX),
+                "-D",
+                root / "data",
+                "-m",
+                "fast",
+                "-w",
+                "stop",
+            ],
+            capture=False,
+        )
+
+
+def openssl(*arguments):
+    return execute(["openssl", *arguments], timeout=30)
+
+
+def rsa(private, name, certificate=False):
+    openssl(
+        "genpkey",
+        "-algorithm",
+        "RSA",
+        "-pkeyopt",
+        "rsa_keygen_bits:2048",
+        "-out",
+        private / (name + ".key"),
+    )
+    (private / (name + ".key")).chmod(0o600)
+    openssl(
+        "pkey",
+        "-in",
+        private / (name + ".key"),
+        "-pubout",
+        "-out",
+        private / (name + ".pub"),
+    )
+    if certificate:
+        openssl(
+            "req",
+            "-x509",
+            "-key",
+            private / (name + ".key"),
+            "-days",
+            "1",
+            "-subj",
+            "/CN=SIM-" + name.upper(),
+            "-addext",
+            "subjectAltName=IP:127.0.0.1",
+            "-out",
+            private / (name + ".crt"),
+        )
+
+
+def provision(root, pg_bin, mock_url, mock_certificate):
+    endpoint = urlsplit(mock_url)
+    if (
+        endpoint.scheme != "https"
+        or endpoint.hostname != "127.0.0.1"
+        or not endpoint.port
+        or endpoint.username
+        or endpoint.password
+        or endpoint.query
+        or endpoint.fragment
+        or endpoint.path not in ("", "/")
+    ):
+        raise OperationError("INVALID_SYNTHETIC_CORE_ENDPOINT")
+    if (
+        mock_certificate.is_symlink()
+        or not mock_certificate.is_file()
+        or mock_certificate.stat().st_size > 16384
+    ):
+        raise OperationError("INVALID_SYNTHETIC_CORE_CERTIFICATE")
+    sources = verified_sources(ROOT / "database/migrations")
+    tools = pg_tools(pg_bin)
+    root = owned(root, new=True)
+    with operation(root):
+        private = root / "private"
+        private.mkdir(mode=0o700)
+        password = secrets.token_hex(32)
+        write_new(private / "bootstrap.password", password.encode())
+        execute(
+            [
+                tools / ("initdb" + SUFFIX),
+                "-D",
+                root / "data",
+                "-U",
+                "lmps_local_admin",
+                "--auth=scram-sha-256",
+                "--pwfile",
+                private / "bootstrap.password",
+                "--encoding=UTF8",
+                "--no-locale",
+            ]
+        )
+        (private / "bootstrap.password").unlink()
+        with (root / "data/postgresql.auto.conf").open("a", encoding="utf-8") as output:
+            output.write(
+                "\nunix_socket_directories=''\nlisten_addresses='127.0.0.1'\ntimezone='UTC'\nlog_timezone='UTC'\n"
+            )
+        value = {
+            "schema_version": 1,
+            "mode": "SYNTHETIC",
+            "instance_id": secrets.token_hex(16),
+            "port": port(),
+            "pg_bin": str(tools),
+            "admin_password": password,
+            "environment": {},
+            "restored": False,
+        }
+        # Read the identifier offline before a server can accept a connection.
+        value["system_identifier"] = re.search(
+            r"Database system identifier:\s+(\d+)",
+            execute([tools / ("pg_controldata" + SUFFIX), root / "data"]).decode(),
+        ).group(1)
+        with database(root, value):
+            with admin(value) as connection:
+                connection.execute("CREATE DATABASE fraud_sandbox")
+                connection.execute("CREATE DATABASE fraud_cases")
+            with admin(value, "fraud_sandbox") as connection:
+                for source in sources.values():
+                    connection.execute(source, prepare=False)
+            with admin(value, "fraud_cases") as connection:
+                connection.execute(
+                    (ROOT / "database/experiments/cases.sql").read_text(), prepare=False
+                )
+            for name, group, variable in [
+                ("lmps_core", "lmps_sandbox_writer", "LMPS_SANDBOX_DATABASE_URL"),
+                (
+                    "lmps_publisher",
+                    "lmps_sandbox_publisher",
+                    "LMPS_SANDBOX_PUBLISHER_DATABASE_URL",
+                ),
+                ("lmps_sink", "lmps_sandbox_sink", "LMPS_SANDBOX_SINK_DATABASE_URL"),
+                (
+                    "lmps_reconciler",
+                    "lmps_sandbox_reconciler",
+                    "LMPS_SANDBOX_RECONCILER_DATABASE_URL",
+                ),
+            ]:
+                login(value, name, group, variable, "fraud_sandbox")
+            for name, mode, group, members in [
+                ("report_a", "INGEST", "lmps_outcomes_ingest", ["SIM-BANK-A"]),
+                ("report_b", "INGEST", "lmps_outcomes_ingest", ["SIM-BANK-B"]),
+                (
+                    "builder",
+                    "READER",
+                    "lmps_outcomes_reader",
+                    ["SIM-BANK-A", "SIM-BANK-B"],
+                ),
+                (
+                    "trainer",
+                    "TRAINER",
+                    "lmps_datasets_trainer",
+                    ["SIM-BANK-A", "SIM-BANK-B"],
+                ),
+                (
+                    "evaluator",
+                    "EVALUATOR",
+                    "lmps_datasets_evaluator",
+                    ["SIM-BANK-A", "SIM-BANK-B"],
+                ),
+            ]:
+                user = "lmps_outcomes_" + name
+                login(
+                    value,
+                    user,
+                    group,
+                    "LMPS_OUTCOMES_" + name.upper() + "_DATABASE_URL",
+                    "fraud_sandbox",
+                )
+                with admin(value, "fraud_sandbox") as connection:
+                    connection.execute(
+                        "INSERT INTO outcome_store.principals VALUES(%s,%s,%s,%s,clock_timestamp()+interval '1 day',true)",
+                        (user, "SIM-" + name.upper(), mode, members),
+                    )
+            config = json.loads((ROOT / "infra/core.example.json").read_bytes())
+            for name in (
+                "gateway",
+                "case",
+                "member",
+                "other",
+                "response",
+                "operator",
+                "reconciler",
+                "notice_a",
+                "notice_b",
+                "analyst_a",
+                "analyst_b",
+            ):
+                rsa(private, name, name in ("gateway", "case"))
+            case_config = {
+                "mode": "SYNTHETIC",
+                "psql": str(tools / ("psql" + SUFFIX)),
+                "certificate": "case.crt",
+                "privateKey": "case.key",
+                "actors": {},
+                "noticeActors": {},
+            }
+            for suffix, member in [("a", "SIM-BANK-A"), ("b", "SIM-BANK-B")]:
+                for kind, group, role in [
+                    ("analyst", "lmps_case_client", "supervisor"),
+                    ("notice", "lmps_case_consumer", "analyst"),
+                ]:
+                    name = kind + "_" + suffix
+                    user = "lmps_case_" + name
+                    variable = "LMPS_CASE_" + name.upper() + "_DATABASE_URL"
+                    subject = "SIM-" + name.upper().replace("_", "-")
+                    login(value, user, group, variable, "fraud_cases")
+                    with admin(value, "fraud_cases") as connection:
+                        connection.execute(
+                            "INSERT INTO case_lab.actors VALUES(%s,%s,%s,%s,clock_timestamp()+interval '1 day')",
+                            (user, subject, member, role),
+                        )
+                    case_config["actors" if kind == "analyst" else "noticeActors"][
+                        subject
+                    ] = {"publicKey": name + ".pub", "databaseEnv": variable}
+            config["members"]["SIM-BANK-B"] = "other.pub"
+            config["coreURL"] = mock_url
+            config["caseNotifications"] = {
+                "url": "https://127.0.0.1:13000",
+                "certificate": "case.crt",
+                "members": {
+                    member: {
+                        "actor": "SIM-NOTICE-" + suffix.upper(),
+                        "privateKey": "notice_" + suffix + ".key",
+                    }
+                    for suffix, member in [("a", "SIM-BANK-A"), ("b", "SIM-BANK-B")]
+                },
+            }
+            write_new(private / "core.crt", mock_certificate.read_bytes())
+            write_new(private / "core.json", json.dumps(config, indent=2).encode())
+            write_new(
+                private / "cases.json", json.dumps(case_config, indent=2).encode()
+            )
+            # No mode policy is provisioned: the runtime defaults to OFF.
+            write_new(private / "profile.json", json.dumps(value, indent=2).encode())
+    return {
+        "mode": "SYNTHETIC",
+        "root": str(root),
+        "port": value["port"],
+        "policy_mode": "OFF",
+        "configuration_sha256": configuration_witness(root),
+    }
+
+
+def login(value, name, group, variable, database_name):
+    password = secrets.token_hex(24)
+    with admin(value) as connection:
+        connection.execute(
+            sql.SQL(
+                "CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {} IN ROLE {}"
+            ).format(sql.Identifier(name), sql.Literal(password), sql.Identifier(group))
+        )
+    value["environment"][variable] = (
+        f"postgresql://{name}:{password}@127.0.0.1:{value['port']}/{database_name}?sslmode=disable"
+    )
+
+
+def stop(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
+def healthy(root):
+    for listener, name, path in (
+        (13000, "case", "/api/readyz"),
+        (18081, "gateway", "/readyz"),
+    ):
+        context = ssl.create_default_context(
+            cafile=str(root / "private" / (name + ".crt"))
+        )
+        context.minimum_version = ssl.TLSVersion.TLSv1_3
+        connection = http.client.HTTPSConnection(
+            "127.0.0.1", listener, context=context, timeout=5
+        )
+        try:
+            connection.request("GET", path)
+            response = connection.getresponse()
+            response.read(4096)
+            if response.status != 204:
+                return False
+        except (OSError, http.client.HTTPException):
+            return False
+        finally:
+            connection.close()
+    return True
+
+
+@contextlib.contextmanager
+def runtime(root, bundle):
+    with tempfile.TemporaryDirectory(prefix="runtime-", dir=root) as directory:
+        stage = Path(directory)
+        with zipfile.ZipFile(bundle / "api-runtime.zip") as archive:
+            entries = archive.infolist()
+            if (
+                len(entries) > 10000
+                or sum(item.file_size for item in entries) > 256 * 1024 * 1024
+            ):
+                raise OperationError("CORE_RUNTIME_LIMIT")
+            names = set()
+            for item in entries:
+                path = Path(item.filename)
+                if (
+                    item.is_dir()
+                    or path.is_absolute()
+                    or ".." in path.parts
+                    or not path.parts
+                    or path.parts[0] != "node_modules"
+                    or "\\" in item.filename
+                    or ":" in item.filename
+                    or path.as_posix() != item.filename
+                    or item.filename in names
+                    or (item.external_attr >> 16) & 0o170000 not in (0, 0o100000)
+                ):
+                    raise OperationError("UNSAFE_CORE_RUNTIME_ENTRY")
+                names.add(item.filename)
+            archive.extractall(stage)
+        shutil.copytree(bundle / "apps/fraud-api", stage / "apps/fraud-api")
+        yield stage
+
+
+def run(root, bundle, public, witness, configuration_sha256):
+    root = owned(root)
+    value = profile(root)
+    if (
+        not re.fullmatch("[0-9a-f]{64}", configuration_sha256 or "")
+        or configuration_witness(root) != configuration_sha256
+    ):
+        raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
+    manifest = release.verify(bundle, public, expected_manifest_sha256=witness)
+    if manifest["schema_version"] != 3:
+        raise OperationError("COMPLETE_CORE_RELEASE_REQUIRED")
+    if value["restored"]:
+        raise OperationError("RESTORED_CORE_IS_READ_ONLY")
+    config = json.loads((root / "private/core.json").read_bytes())
+    if any(config.get(name) for name in ("policy", "policySignature", "policyKey")):
+        raise OperationError("CORE_POLICY_MUST_REMAIN_OFF")
+    expected = "v" + (bundle / ".nvmrc").read_text().strip()
+    if execute(["node", "--version"]).decode().strip() != expected:
+        raise OperationError("PINNED_NODE_REQUIRED")
+    for listener in (13000, 18081):
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", listener))
+    with operation(root), runtime(root, bundle) as staged, database(root, value):
+        environment = {
+            key: val
+            for key, val in os.environ.items()
+            if key.upper() in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG")
+        }
+        environment.update(
+            value["environment"],
+            LMPS_ENV="local",
+            LMPS_CASE_CONFIG=str(root / "private/cases.json"),
+        )
+        processes = []
+        with (root / "runtime.log").open("ab") as log:
+            try:
+                for command in [
+                    ["node", str(staged / "apps/fraud-api/dist/main.js")],
+                    [
+                        str(bundle / "bin" / ("gateway" + SUFFIX)),
+                        "-core-config",
+                        str(root / "private/core.json"),
+                    ],
+                ]:
+                    processes.append(
+                        subprocess.Popen(
+                            command,
+                            cwd=bundle,
+                            env=environment,
+                            stdout=log,
+                            stderr=log,
+                            creationflags=NO_WINDOW,
+                        )
+                    )
+                print(
+                    json.dumps(
+                        {"mode": "SYNTHETIC", "state": "STARTING", "policy_mode": "OFF"}
+                    ),
+                    flush=True,
+                )
+                deadline = monotonic() + 30
+                while not healthy(root):
+                    if monotonic() > deadline or any(
+                        process.poll() is not None for process in processes
+                    ):
+                        raise OperationError("CORE_STARTUP_UNAVAILABLE")
+                    sleep(0.2)
+                print(
+                    json.dumps(
+                        {"mode": "SYNTHETIC", "state": "READY", "policy_mode": "OFF"}
+                    ),
+                    flush=True,
+                )
+                while all(process.poll() is None for process in processes):
+                    sleep(0.2)
+                raise OperationError("CORE_PROCESS_EXITED")
+            finally:
+                for process in reversed(processes):
+                    stop(process)
+
+
+def backup(root, output, key):
+    root = owned(root)
+    value = profile(root)
+    if value["restored"]:
+        raise OperationError("RESTORED_CORE_IS_READ_ONLY")
+    if not output.resolve().is_relative_to(ARTIFACTS.resolve()):
+        raise OperationError("INVALID_BACKUP_DESTINATION")
+    if key.resolve().is_relative_to(root) or key.resolve().is_relative_to(
+        output.resolve()
+    ):
+        raise OperationError("BACKUP_KEY_MUST_BE_EXTERNAL")
+    output.mkdir(mode=0o700, parents=False, exist_ok=False)
+    with (
+        operation(root),
+        tempfile.TemporaryDirectory(prefix="core-backup-", dir=ARTIFACTS) as directory,
+    ):
+        stage = Path(directory)
+        with database(root, value) as tools:
+            with admin(value) as connection:
+                if connection.execute(
+                    "SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()"
+                ).fetchone()[0]:
+                    raise OperationError("CORE_DATABASE_HAS_ACTIVE_CLIENTS")
+            env = {
+                name: val
+                for name, val in os.environ.items()
+                if not name.startswith("PG")
+            }
+            env.update(
+                PGHOST="127.0.0.1",
+                PGPORT=str(value["port"]),
+                PGUSER="lmps_local_admin",
+                PGPASSWORD=value["admin_password"],
+                PGSSLMODE="disable",
+                PGCONNECT_TIMEOUT="3",
+            )
+            execute(
+                [
+                    tools / ("pg_basebackup" + SUFFIX),
+                    "--pgdata",
+                    stage / "base",
+                    "--format=plain",
+                    "--wal-method=stream",
+                    "--checkpoint=fast",
+                    "--manifest-checksums=SHA256",
+                    "--no-password",
+                ],
+                env=env,
+                timeout=120,
+            )
+            execute([tools / ("pg_verifybackup" + SUFFIX), stage / "base"], timeout=60)
+        shutil.copytree(root / "private", stage / "private")
+        archive = stage / "backup.tar.gz"
+        with tarfile.open(archive, "x:gz") as target:
+            for name in ("base", "private"):
+                for path in (stage / name).rglob("*"):
+                    if path.is_symlink() or path.is_junction():
+                        raise OperationError("UNSAFE_CORE_BACKUP_ENTRY")
+                target.add(stage / name, arcname=name)
+        execute(
+            [
+                "node",
+                ROOT / "scripts/backup_crypto.cjs",
+                "encrypt",
+                key,
+                archive,
+                output / "backup.encrypted",
+            ]
+        )
+        witness = release.digest(output / "backup.encrypted")
+        write_new(
+            output / "receipt.json",
+            json.dumps(
+                {
+                    "mode": "SYNTHETIC",
+                    "sha256": witness,
+                    "system_identifier": value["system_identifier"],
+                    "format": "core-physical-aes256gcm-v1",
+                    "backup_scope": "FULL_CLUSTER_AND_LOCAL_IDENTITIES",
+                }
+            ).encode(),
+        )
+    return {"mode": "SYNTHETIC", "sha256": witness, "output": str(output)}
+
+
+def restore(root, encrypted, key, witness, pg_bin):
+    if (
+        not re.fullmatch("[0-9a-f]{64}", witness or "")
+        or release.digest(encrypted) != witness
+    ):
+        raise OperationError("BACKUP_WITNESS_MISMATCH")
+    tools = pg_tools(pg_bin)
+    with tempfile.TemporaryDirectory(
+        prefix="core-restore-", dir=ARTIFACTS
+    ) as directory:
+        stage = Path(directory)
+        archive = stage / "backup.tar.gz"
+        execute(
+            [
+                "node",
+                ROOT / "scripts/backup_crypto.cjs",
+                "decrypt",
+                key,
+                encrypted,
+                archive,
+            ]
+        )
+        with tarfile.open(archive, "r:gz") as source:
+            members = source.getmembers()
+            names = set()
+            if (
+                len(members) > 10000
+                or sum(item.size for item in members) > 512 * 1024 * 1024
+            ):
+                raise OperationError("CORE_BACKUP_LIMIT")
+            for item in members:
+                path = Path(item.name)
+                if (
+                    not (item.isdir() or item.isfile())
+                    or path.is_absolute()
+                    or ".." in path.parts
+                    or not path.parts
+                    or path.parts[0] not in ("base", "private")
+                    or "\\" in item.name
+                    or ":" in item.name
+                    or path.as_posix() != item.name
+                    or item.name in names
+                ):
+                    raise OperationError("UNSAFE_CORE_BACKUP_ENTRY")
+                names.add(item.name)
+            if (
+                not {"base", "private", "private/profile.json", "base/backup_manifest"}
+                <= names
+            ):
+                raise OperationError("INCOMPLETE_CORE_BACKUP")
+            source.extractall(stage / "checked", filter="data")
+        checked = stage / "checked"
+        (checked / "base").chmod(0o700)
+        execute([tools / ("pg_verifybackup" + SUFFIX), checked / "base"], timeout=60)
+        root = owned(root, new=True)
+        shutil.copytree(checked / "base", root / "data")
+        (root / "data").chmod(0o700)
+        shutil.copytree(checked / "private", root / "private")
+        (root / "private").chmod(0o700)
+        value = profile(root)
+        value.update(
+            instance_id=secrets.token_hex(16),
+            port=port(),
+            pg_bin=str(tools),
+            restored=True,
+            restored_from=witness,
+        )
+        # Standby recovery keeps writes disabled even if a client changes its session defaults.
+        write_new(root / "data/standby.signal", b"")
+        with (root / "data/postgresql.auto.conf").open("a", encoding="utf-8") as target:
+            target.write(
+                "\nprimary_conninfo=''\nrestore_command=''\nhot_standby=on\narchive_mode=off\n"
+            )
+        for name, url in value["environment"].items():
+            endpoint = urlsplit(url)
+            value["environment"][name] = urlunsplit(
+                endpoint._replace(
+                    netloc=endpoint.netloc.rsplit("@", 1)[0]
+                    + "@127.0.0.1:"
+                    + str(value["port"])
+                )
+            )
+        # Only a newly created, authenticated restore destination is rewritten.
+        with (root / "private/profile.json").open("w", encoding="utf-8") as target:
+            json.dump(value, target, indent=2)
+        with operation(root), database(root, value, readonly=True):
+            with admin(value) as connection:
+                if (
+                    connection.execute("SHOW default_transaction_read_only").fetchone()[
+                        0
+                    ]
+                    != "on"
+                    or not connection.execute("SELECT pg_is_in_recovery()").fetchone()[
+                        0
+                    ]
+                ):
+                    raise OperationError("RESTORE_NOT_READ_ONLY")
+    return {
+        "mode": "SYNTHETIC",
+        "root": str(root),
+        "read_only": True,
+        "restored_from": witness,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "command", choices=("provision", "run", "backup", "restore", "inspect")
+    )
+    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--pg-bin", type=Path)
+    parser.add_argument("--mock-url")
+    parser.add_argument("--mock-certificate", type=Path)
+    parser.add_argument("--bundle", type=Path)
+    parser.add_argument("--public", type=Path)
+    parser.add_argument("--key", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--encrypted", type=Path)
+    parser.add_argument("--sha256")
+    parser.add_argument("--configuration-sha256")
+    args = parser.parse_args()
+    if os.environ.get("LMPS_ENV", "local") not in ("local", "ci"):
+        parser.error("Synthetic operations require a local/ci environment")
+    try:
+        ARTIFACTS.mkdir(exist_ok=True)
+        if args.command == "provision":
+            result = provision(
+                args.root, args.pg_bin, args.mock_url, args.mock_certificate
+            )
+        elif args.command == "run":
+            if not re.fullmatch("[0-9a-f]{64}", args.sha256 or ""):
+                raise OperationError("RETAINED_RELEASE_WITNESS_REQUIRED")
+            result = run(
+                args.root,
+                args.bundle,
+                args.public,
+                args.sha256,
+                args.configuration_sha256,
+            )
+        elif args.command == "backup":
+            result = backup(args.root, args.output, args.key)
+        elif args.command == "restore":
+            result = restore(
+                args.root, args.encrypted, args.key, args.sha256, args.pg_bin
+            )
+        else:
+            root = owned(args.root)
+            value = profile(root)
+            with (
+                operation(root),
+                database(root, value, readonly=True),
+                admin(value) as connection,
+            ):
+                result = {
+                    "mode": "SYNTHETIC",
+                    "system_identifier": value["system_identifier"],
+                    "databases": [
+                        row[0]
+                        for row in connection.execute(
+                            "SELECT datname FROM pg_database WHERE datname IN ('fraud_sandbox','fraud_cases') ORDER BY datname"
+                        )
+                    ],
+                }
+        print(json.dumps(result, sort_keys=True))
+    except KeyboardInterrupt:
+        return 130
+    except (
+        OperationError,
+        psycopg.Error,
+        OSError,
+        ValueError,
+        TypeError,
+        AttributeError,
+        RuntimeError,
+        subprocess.CalledProcessError,
+        subprocess.TimeoutExpired,
+        tarfile.TarError,
+        zipfile.BadZipFile,
+    ):
+        error = sys.exception()
+        print(
+            json.dumps(
+                {
+                    "code": str(error)
+                    if isinstance(error, OperationError)
+                    else "CORE_OPERATION_FAILED"
+                }
+            ),
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

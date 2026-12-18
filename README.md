@@ -30,7 +30,7 @@ Applications own process startup and transport. Shared Go behavior stays in pack
 
 For the durable payment flow without Node or the frontend, use the [synthetic core runtime](docs/api/core.md#core-runtime): `go run ./apps/fraud-gateway -core-config artifacts/core/core.json`. It exposes signed `POST /sandbox/transfers` on loopback HTTPS port 18081 and uses PostgreSQL plus a pinned local mock core. Follow the guide to provision its disposable database, identities and configuration first.
 
-Use the Node.js version in `.nvmrc` (24.24.0), Go 1.26.12 and Python 3.11 or newer. CI selects Python 3.11.18 from `.python-version`. With nvm installed, run `nvm use` from this directory. Go can download the toolchain declared in `go.mod` when automatic toolchain selection is enabled.
+Use the Node.js version in `.nvmrc` (24.24.0), Go 1.26.12 and Python 3.14.11 from `.python-version`. With nvm installed, run `nvm use` from this directory. Go can download the toolchain declared in `go.mod` when automatic toolchain selection is enabled. Install `requirements-ai.txt` for durable outcome/catalog commands and complete release packaging. See [owned local core operations](docs/operations/local-core.md).
 
 ```sh
 npm ci

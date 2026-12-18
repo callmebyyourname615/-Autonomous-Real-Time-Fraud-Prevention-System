@@ -16,7 +16,7 @@ The core listens only on `https://127.0.0.1:18081`. Configuration paths resolve 
 
 ### Fresh synthetic database
 
-Use a fresh disposable database; never apply sandbox migrations to an existing shared database. The existing optional Docker setup initializes `fraud_sandbox` with migrations 001–007 on first creation. Set `POSTGRES_PASSWORD` to a fresh local secret before starting it. Do not remove an existing volume to make initialization run again.
+Use a fresh disposable database; never apply sandbox migrations to an existing shared database. Prefer [owned local provisioning](../operations/local-core.md), which verifies migrations 001–009 and initializes both core and case databases with separate identities. The existing optional Docker setup initializes `fraud_sandbox` from the current migration directory on first creation. Set `POSTGRES_PASSWORD` to a fresh local secret before starting it. Do not remove an existing volume to make initialization run again.
 
 ```sh
 docker compose -f infra/compose.yaml up -d postgres

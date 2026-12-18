@@ -116,6 +116,7 @@ def check_case_linkage(sql, env, runtime_env, temporary, pg_bin, trust, transfer
     cases("CREATE FUNCTION case_lab.trace_fail_receipt() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
           "IF NEW.member='SIM-BANK-A' THEN RAISE EXCEPTION 'SIM-TRACE-FAIL'; END IF; RETURN NEW; END $$; "
           "CREATE TRIGGER trace_fail_receipt BEFORE INSERT ON case_lab.notice_receipts FOR EACH ROW EXECUTE FUNCTION case_lab.trace_fail_receipt();")
+    retry_started_at = core("SELECT clock_timestamp();")
     failed = transfer("/sandbox/transfers", payment("SIM-CASE-ATOMIC", receiver="SIM-UNCERTAIN"), expected=202)
     event_id = core(f"SELECT event_id FROM sandbox.mock_events WHERE request_id='{failed['requestId']}' AND kind='OUTCOME';")
     for attempt in range(1, 6):
@@ -124,8 +125,13 @@ def check_case_linkage(sql, env, runtime_env, temporary, pg_bin, trust, transfer
         assert mapping(failed["requestId"]) == ""
         assert cases(f"SELECT count(*) FROM case_lab.evidence WHERE id='{failed['requestId']}';") == "0"
         if attempt < 5:
-            assert core(f"SELECT next_attempt_at>clock_timestamp() FROM sandbox.mock_outbox WHERE event_id='{event_id}';") == "t"
-            core(f"UPDATE sandbox.mock_outbox SET next_attempt_at=clock_timestamp() WHERE event_id='{event_id}';")
+            # Assert the scheduled delay against its start, not the later client observation time.
+            assert core(f"SELECT next_attempt_at>='{retry_started_at}'::timestamptz+interval '{1 << (attempt-1)} seconds' "
+                        f"FROM sandbox.mock_outbox WHERE event_id='{event_id}';") == "t"
+            accelerated = core(f"UPDATE sandbox.mock_outbox SET next_attempt_at=clock_timestamp() WHERE event_id='{event_id}' "
+                               f"AND attempts={attempt} AND lease_owner IS NULL AND quarantined_at IS NULL RETURNING clock_timestamp();")
+            if accelerated:
+                retry_started_at = accelerated
     assert core(f"SELECT quarantined_at IS NOT NULL FROM sandbox.mock_outbox WHERE event_id='{event_id}';") == "t"
     assert len(receipts) == initial_receipts + 1
     assert core(f"SELECT state FROM sandbox.mock_requests WHERE request_id='{failed['requestId']}';") == "UNKNOWN"

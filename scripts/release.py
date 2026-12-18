@@ -1,13 +1,16 @@
 """Create and verify signed synthetic backend releases; never deploy to a live service."""
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +19,9 @@ from scripts import dev  # noqa: E402
 
 VERSIONS = {"mode": "SYNTHETIC", "feature_version": "synthetic-5m-v1",
             "model_version": "synthetic-median-v1", "policy_version": "synthetic-points-v1"}
+CORE_VERSIONS = {"feature_version": "synthetic-velocity-v1", "model_version": "synthetic-median-v1",
+                 "rules_version": "synthetic-points-v1", "dataset_schema": "synthetic-frozen-dataset-v1",
+                 "default_policy_mode": "OFF"}
 
 
 def digest(path):
@@ -24,7 +30,9 @@ def digest(path):
 
 
 def signature(mode, bundle, key):
-    command = ["go", "run", "./tools/sign", "--mode", mode,
+    signer = ROOT / "bin" / ("sign.exe" if os.name == "nt" else "sign")
+    command = [str(signer)] if signer.is_file() else ["go", "run", "./tools/sign"]
+    command += ["--mode", mode,
                "--input", str(bundle / "manifest.json"),
                "--signature", str(bundle / "manifest.sig"),
                "--key" if mode == "sign" else "--public", str(key)]
@@ -60,7 +68,7 @@ def go_sbom(binary, info):
 def check_provenance(bundle, manifest):
     files = set(manifest["files"])
     binaries = {name: [bundle / path for path in files if path in (f"bin/{name}", f"bin/{name}.exe")]
-                for name in ("gateway", "worker")}
+                for name in (("gateway", "worker", "sign") if manifest["schema_version"] == 3 else ("gateway", "worker"))}
     required = {"artifacts/features.json", "artifacts/replay.json", "api-sbom.json", "go-build.txt",
                 "gateway-sbom.json", "worker-sbom.json", "package-lock.json", "apps/fraud-api/package.json"}
     if (not required <= files or any(len(paths) != 1 for paths in binaries.values())
@@ -70,7 +78,8 @@ def check_provenance(bundle, manifest):
         binary = paths[0]
         info = binary_info(binary)
         settings = {item["Key"]: item["Value"] for item in info.get("Settings", [])}
-        if (info.get("Path") != f"lmps-secure/apps/fraud-{name}"
+        expected_path = "lmps-secure/tools/sign" if name == "sign" else f"lmps-secure/apps/fraud-{name}"
+        if (info.get("Path") != expected_path
                 or settings.get("vcs") != "git" or settings.get("vcs.revision") != manifest.get("commit")
                 or type(manifest.get("dirty")) is not bool
                 or settings.get("vcs.modified") != str(manifest["dirty"]).lower()):
@@ -91,6 +100,97 @@ def check_provenance(bundle, manifest):
     if (api_sbom.get("bomFormat") != "CycloneDX"
             or not expected <= {component.get("bom-ref") for component in api_sbom.get("components", [])}):
         raise RuntimeError("API SBOM mismatch")
+    if manifest["schema_version"] == 3:
+        check_core_inventory(bundle, manifest)
+
+
+def copy_core_inventory(bundle):
+    names = ["package.json", ".nvmrc", ".python-version", "requirements-ai.txt", "infra/core.example.json",
+             "database/experiments/cases.sql", "scripts/core_ops.py", "scripts/migrations.py",
+             "scripts/release.py", "scripts/dev.py", "scripts/backup_crypto.cjs", "docs/operations/local-core.md",
+             "docs/data/outcomes.md", "docs/data/catalog.md", "docs/api/core.md"]
+    names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "apps/fraud-ai").glob("*.py") if not path.name.startswith("test_")]
+    names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "database/migrations").iterdir() if path.suffix in (".sql", ".json")]
+    for name in names:
+        target = bundle / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / name, target)
+    components = []
+    for name in ("psycopg", "psycopg-binary", *(("tzdata",) if os.name == "nt" else ())):
+        distribution = importlib.metadata.distribution(name)
+        expected = "2026.6" if name == "tzdata" else "3.3.10"
+        if distribution.version != expected:
+            raise RuntimeError("Pinned Python runtime dependency unavailable: " + name)
+        for item in distribution.files or []:
+            relative = Path(item)
+            if ".." in relative.parts or relative.is_absolute():
+                raise RuntimeError("Unsafe Python distribution entry")
+            if relative.suffix == ".pyc":
+                continue
+            source = Path(distribution.locate_file(item))
+            if source.is_symlink() or not source.is_file():
+                raise RuntimeError("Invalid Python distribution entry")
+            target = bundle / "python-runtime" / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+        components.append({"type": "library", "name": name, "version": distribution.version})
+    if platform.python_version() != (ROOT / ".python-version").read_text().strip():
+        raise RuntimeError("Build with the pinned Python runtime")
+    (bundle / "python-sbom.json").write_text(json.dumps({"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+        "metadata": {"component": {"type": "application", "name": "LMPS synthetic AI CLI"},
+                     "runtime": platform.python_version(), "platform": platform.system(), "architecture": platform.machine()},
+        "components": components}, indent=2) + "\n", encoding="utf-8")
+    npm = "npm.cmd" if os.name == "nt" else "npm"
+    with tempfile.TemporaryDirectory(prefix="core-api-runtime-", dir=ROOT / "artifacts") as directory:
+        stage = Path(directory)
+        (stage / "apps/fraud-api").mkdir(parents=True)
+        for name in ("package.json", "package-lock.json", "apps/fraud-api/package.json"):
+            shutil.copy2(bundle / name, stage / name)
+        subprocess.run([npm, "ci", "--prefix", str(stage), "--workspace", "@lmps/fraud-api", "--omit=dev",
+                        "--ignore-scripts", "--no-audit", "--no-fund"], cwd=ROOT, check=True)
+        workspace = stage / "node_modules/@lmps/fraud-api"
+        if workspace.resolve() != (stage / "apps/fraud-api").resolve():
+            raise RuntimeError("Unexpected API workspace link")
+        if workspace.is_symlink():
+            workspace.unlink()
+        elif workspace.is_junction():
+            workspace.rmdir()
+        else:
+            raise RuntimeError("Expected an API workspace link")
+        with zipfile.ZipFile(bundle / "api-runtime.zip", "x", compression=zipfile.ZIP_DEFLATED) as archive:
+            for path in sorted((stage / "node_modules").rglob("*")):
+                if path.is_file() and ".bin" not in path.relative_to(stage).parts:
+                    if path.is_symlink() or not path.resolve().is_relative_to(stage):
+                        raise RuntimeError("Unsafe API runtime entry")
+                    archive.write(path, path.relative_to(stage).as_posix())
+
+
+def check_core_inventory(bundle, manifest):
+    from scripts.migrations import verified_sources
+    required = {"package.json", ".nvmrc", ".python-version", "requirements-ai.txt", "python-sbom.json", "sign-sbom.json", "api-runtime.zip",
+                "apps/fraud-ai/outcomes.py", "apps/fraud-ai/catalog.py", "apps/fraud-ai/intake.py", "apps/fraud-ai/datasets.py",
+                "apps/fraud-ai/splits.py", "scripts/core_ops.py", "scripts/migrations.py", "scripts/backup_crypto.cjs",
+                "database/migrations/manifest.json", "database/experiments/cases.sql", "infra/core.example.json"}
+    if not required <= set(manifest["files"]) or manifest.get("core_versions") != CORE_VERSIONS:
+        raise RuntimeError("Incomplete core release inventory")
+    verified_sources(bundle / "database/migrations")
+    sbom = json.loads((bundle / "python-sbom.json").read_text(encoding="utf-8"))
+    if (sbom.get("bomFormat") != "CycloneDX" or sbom.get("metadata", {}).get("runtime") != (bundle / ".python-version").read_text().strip()
+            or {item["name"]: item["version"] for item in sbom.get("components", [])} != {
+                "psycopg": "3.3.10", "psycopg-binary": "3.3.10", **({"tzdata": "2026.6"} if sbom.get("metadata", {}).get("platform") == "Windows" else {})}):
+        raise RuntimeError("Python runtime inventory mismatch")
+    for name, version in (("psycopg", "3.3.10"), ("psycopg_binary", "3.3.10")):
+        if not (bundle / "python-runtime" / name / "__init__.py").is_file() or not (
+                bundle / "python-runtime" / f"{name}-{version}.dist-info" / "METADATA").is_file():
+            raise RuntimeError("Missing Python runtime package")
+    lock = json.loads((bundle / "package-lock.json").read_text(encoding="utf-8"))
+    package = json.loads((bundle / "apps/fraud-api/package.json").read_text(encoding="utf-8"))
+    with zipfile.ZipFile(bundle / "api-runtime.zip") as archive:
+        for name in package.get("dependencies", {}):
+            relative = "node_modules/" + name
+            expected = lock["packages"].get("apps/fraud-api/" + relative, lock["packages"].get(relative, {})).get("version")
+            if json.loads(archive.read(relative + "/package.json")).get("version") != expected:
+                raise RuntimeError("Missing locked API runtime package: " + name)
 
 
 def create(bundle, key, expected_commit=None):
@@ -101,13 +201,16 @@ def create(bundle, key, expected_commit=None):
     bundle.mkdir(parents=True, exist_ok=False)
     # A new output directory excludes stale JavaScript and ignored precommit binaries/data.
     dev.build(bundle)
+    if source_state() != state:
+        raise RuntimeError("Source changed during release build; bundle remains unsigned")
     binaries = [bundle / "bin" / (name + (".exe" if os.name == "nt" else ""))
-                for name in ("gateway", "worker")]
+                for name in ("gateway", "worker", "sign")]
     for relative in (Path("package-lock.json"), Path("apps/fraud-api/package.json")):
         source = ROOT / relative
         target = bundle / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
+    copy_core_inventory(bundle)
     npm = "npm.cmd" if os.name == "nt" else "npm"
     sbom = subprocess.check_output([npm, "sbom", "--workspace", "@lmps/fraud-api",
                                     "--omit=dev", "--sbom-format", "cyclonedx"], cwd=ROOT)
@@ -119,7 +222,7 @@ def create(bundle, key, expected_commit=None):
         (bundle / (binary.stem + "-sbom.json")).write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
     if source_state() != state:
         raise RuntimeError("Source changed during release build; bundle remains unsigned")
-    manifest = {"schema_version": 2, **VERSIONS, **state,
+    manifest = {"schema_version": 3, **VERSIONS, "core_versions": CORE_VERSIONS, **state,
                 "files": {path.relative_to(bundle).as_posix(): digest(path)
                           for path in sorted(bundle.rglob("*")) if path.is_file()}}
     check_provenance(bundle, manifest)
@@ -139,10 +242,10 @@ def verify(bundle, public_key, expected_commit=None, expected_manifest_sha256=No
         raise RuntimeError("Release manifest digest mismatch")
     signature("verify", bundle, public_key)
     manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("schema_version") not in (1, 2) or any(manifest.get(k) != v for k, v in VERSIONS.items()):
+    if manifest.get("schema_version") not in (1, 2, 3) or any(manifest.get(k) != v for k, v in VERSIONS.items()):
         raise RuntimeError("Unsupported model, feature, policy or mode binding")
     check_commit(manifest, expected_commit)
-    if expected_commit is not None and manifest["schema_version"] != 2:
+    if expected_commit is not None and manifest["schema_version"] not in (2, 3):
         raise RuntimeError("Legacy release lacks rebuild provenance")
     if not manifest.get("files"):
         raise RuntimeError("Release has no artifacts")
@@ -155,7 +258,7 @@ def verify(bundle, public_key, expected_commit=None, expected_manifest_sha256=No
     actual = {p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file()}
     if actual != set(manifest["files"]) | {"manifest.json", "manifest.sig"}:
         raise RuntimeError("Unexpected files in release bundle")
-    if manifest["schema_version"] == 2:
+    if manifest["schema_version"] in (2, 3):
         check_provenance(bundle, manifest)
     if digest(bundle / "manifest.json") != manifest_sha256:
         raise RuntimeError("Release manifest digest changed during verification")

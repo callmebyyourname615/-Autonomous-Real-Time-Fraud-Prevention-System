@@ -85,7 +85,7 @@ class ReleaseTest(unittest.TestCase):
         # This exercises the real built artifacts and npm's CycloneDX output.
         bundle = self.full
         manifest = release.verify(bundle, self.public)
-        self.assertEqual(manifest["schema_version"], 2)
+        self.assertEqual(manifest["schema_version"], 3)
         self.assertEqual(manifest["commit"], release.source_state()["commit"])
         if not manifest["dirty"]:
             self.assertEqual(release.verify(bundle, self.public, manifest["commit"]), manifest)
@@ -119,7 +119,7 @@ class ReleaseTest(unittest.TestCase):
     def resign(self, bundle, manifest):
         manifest["files"] = {path.relative_to(bundle).as_posix(): release.digest(path)
                              for path in bundle.rglob("*") if path.is_file()
-                             and path.name not in ("manifest.json", "manifest.sig")}
+                             and path.relative_to(bundle).as_posix() not in ("manifest.json", "manifest.sig")}
         (bundle / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         (bundle / "manifest.sig").unlink()
         release.signature("sign", bundle, self.key)

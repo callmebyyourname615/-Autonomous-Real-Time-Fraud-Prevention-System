@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { CasesController, configureCases } from "./case-runtime";
+import { CasesController, caseRuntime, configureCases } from "./case-runtime";
 import {
   Controller,
   Get,
@@ -73,6 +73,7 @@ class ReplayController {
   @HttpCode(204)
   async ready() {
     try {
+      if (caseRuntime) { await caseRuntime.initialize(); return; }
       if (agent) { await secureReplay("/readyz"); return; }
       const result = await fetch("http://127.0.0.1:18080/readyz", {
         signal: AbortSignal.timeout(2000), redirect: "error",

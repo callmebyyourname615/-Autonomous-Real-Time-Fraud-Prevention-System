@@ -225,7 +225,7 @@ def check_core_runtime(sql, env, temporary, migrations, pg_bin, race=False, link
     try:
         if linkage:
             case_process=subprocess.Popen(["node","apps/fraud-api/dist/main.js"],cwd=ROOT,env=runtime_env,stdout=case_log,stderr=case_log)
-            deadline=time.monotonic()+15
+            deadline=time.monotonic()+30
             while time.monotonic()<deadline:
                 assert case_process.poll() is None, "Case linkage process stopped at startup"
                 try:
