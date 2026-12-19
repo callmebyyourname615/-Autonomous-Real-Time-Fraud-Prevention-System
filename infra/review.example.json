@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "mode": "REVIEW_ONLY",
+  "owners": {
+    "SWITCH": null,
+    "FRAUD_RISK": null,
+    "DATA": null,
+    "ML": null,
+    "SECURITY": null,
+    "SRE": null,
+    "MEMBER_BANKS": null,
+    "INDEPENDENT_VALIDATOR": null,
+    "LAUNCH_AUTHORITY": null,
+    "STOP_AUTHORITY": null
+  },
+  "scope": {
+    "members": [],
+    "currencies": [],
+    "services": [],
+    "channels": [],
+    "routes": []
+  },
+  "phases": {
+    "CR15": {
+      "ownership": null,
+      "scopeCoverage": null,
+      "memberProtocol": null,
+      "paymentIdentity": null,
+      "financialStates": null,
+      "reconciliation": null,
+      "environmentIdentity": null
+    },
+    "CR16": {
+      "dataAuthorization": null,
+      "sourceInventory": null,
+      "tokenization": null,
+      "currencyTimeMapping": null,
+      "sourceReconciliation": null,
+      "labelMaturity": null,
+      "datasetPermissions": null
+    },
+    "CR17": {
+      "evaluationRegistration": null,
+      "datasetVersions": null,
+      "independentCaseAssessment": null,
+      "baselineComparison": null,
+      "thresholdSelection": null,
+      "lockedTestAssessment": null,
+      "independentReview": null
+    },
+    "CR18": {
+      "modelFeaturePolicyBinding": null,
+      "predictorParity": null,
+      "degradedBehavior": null,
+      "memberUat": null,
+      "capacityRecovery": null,
+      "securityReview": null,
+      "receivingOwnerAcceptance": null
+    },
+    "CR19": {
+      "shadowAuthorization": null,
+      "passiveSource": null,
+      "cohortLimits": null,
+      "matureOutcomeAssessment": null,
+      "stopConditions": null,
+      "releaseDecision": null,
+      "launchStopAuthority": null
+    }
+  }
+}

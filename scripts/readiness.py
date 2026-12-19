@@ -2,10 +2,15 @@
 import argparse
 import hashlib
 import json
+import os
 import re
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
-from scripts import case_audit, release
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts import case_audit, core_review, release  # noqa: E402
 
 PHASES = [f"P{number:02}" for number in range(12)]
 
@@ -51,7 +56,7 @@ def plan_snapshot(plan):
             "uat": [{"id": test, "status": "NOT_VERIFIED"} for test in tests]}
 
 
-def build_report(bundle, public_key, expected_release_digest, plan, created_at=None):
+def build_report(bundle, public_key, expected_release_digest, plan, created_at=None, review_packet=None):
     created_at = created_at or case_audit.utc_now()
     case_audit.instant(created_at)
     if not isinstance(expected_release_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_release_digest):
@@ -71,24 +76,46 @@ def build_report(bundle, public_key, expected_release_digest, plan, created_at=N
         reasons.append("INVALID_PLAN_COMPLETION_CLAIMS")
     if manifest.get("dirty") is not False:
         reasons.append("DIRTY_OR_UNATTESTED_SOURCE")
-    return {"schemaVersion": 1, "mode": "SYNTHETIC", "decision": "NO_GO", "enforcementEnabled": False,
+    report = {"schemaVersion": 1, "mode": "SYNTHETIC", "decision": "NO_GO", "enforcementEnabled": False,
             "createdAt": created_at,
             "release": {"manifestSha256": expected_release_digest, "commit": manifest.get("commit"),
                         "dirty": manifest.get("dirty"), "versions": release.VERSIONS.copy()},
             "plan": snapshot, "blockingReasons": reasons,
             "approvalVerification": "NOT_IMPLEMENTED", "scope": "LOCAL_EVIDENCE_GAP_REPORT_ONLY"}
+    if review_packet is not None:
+        report['schemaVersion'] = 2
+        report['coreReview'] = core_review.snapshot(review_packet)
+        report['blockingReasons'].append('CORE_REVIEW_ACCEPTANCE_NOT_VERIFIED')
+    return report
 
 
-def verify_report(report, bundle, public_key, expected_release_digest, plan):
+def verify_report(report, bundle, public_key, expected_release_digest, plan, review_packet=None):
     if not isinstance(report, dict) or not isinstance(report.get("createdAt"), str):
         raise ValueError("Invalid readiness report")
-    expected = build_report(bundle, public_key, expected_release_digest, plan, report["createdAt"])
+    expected = build_report(bundle, public_key, expected_release_digest, plan, report["createdAt"], review_packet)
     if case_audit.encode(report) != case_audit.encode(expected):
         raise ValueError("Readiness report differs from current release/Plan or makes unsupported claims")
     return report
 
 
-if __name__ == "__main__":
+def write_report(path, report):
+    temporary = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
+                                         prefix='.readiness-', suffix='.tmp', delete=False) as output:
+            temporary = Path(output.name)
+            json.dump(report, output, indent=2, allow_nan=False)
+            output.write('\n')
+            output.flush()
+            os.fsync(output.fileno())
+        os.link(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("create", "verify"))
     parser.add_argument("--bundle", type=Path, required=True)
@@ -96,19 +123,26 @@ if __name__ == "__main__":
     parser.add_argument("--expected-release-sha256", required=True)
     parser.add_argument("--plan", type=Path, default=release.ROOT / "Plan")
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--review-packet", type=Path, help="Optional bounded CR15–CR19 declaration packet; never authorizes GO")
     args = parser.parse_args()
-    if args.command == "create":
-        if not args.report.resolve().is_relative_to((release.ROOT / "artifacts").resolve()):
-            parser.error("Synthetic readiness reports must be under ignored artifacts")
-        report = build_report(args.bundle, args.public_key, args.expected_release_sha256, args.plan)
-        args.report.parent.mkdir(parents=True, exist_ok=True)
-        with args.report.open("x", encoding="utf-8") as destination:
-            json.dump(report, destination, indent=2, allow_nan=False)
-            destination.write("\n")
-    else:
-        with args.report.open("rb") as source:
-            raw = source.read(1024 * 1024 + 1)
-        if len(raw) > 1024 * 1024:
-            parser.error("Readiness report exceeds fixture limit")
-        report = verify_report(case_audit.decode(raw), args.bundle, args.public_key, args.expected_release_sha256, args.plan)
+    try:
+        if args.command == "create":
+            if not args.report.resolve().is_relative_to((release.ROOT / "artifacts").resolve()):
+                raise ValueError('Synthetic readiness reports must be under ignored artifacts')
+            report = build_report(args.bundle, args.public_key, args.expected_release_sha256, args.plan, review_packet=args.review_packet)
+            write_report(args.report, report)
+        else:
+            raw = case_audit.read(args.report, 1024 * 1024)
+            report = verify_report(case_audit.decode(raw), args.bundle, args.public_key, args.expected_release_sha256, args.plan, args.review_packet)
+    except FileExistsError:
+        print(json.dumps({'code': 'READINESS_REPORT_EXISTS'}), file=sys.stderr)
+        return 1
+    except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        print(json.dumps({'code': 'READINESS_INVALID_INPUT'}), file=sys.stderr)
+        return 1
     print(f"NO_GO: {len(report['plan']['openTaskIds'])} open tasks; approvals/UAT remain unverified")
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

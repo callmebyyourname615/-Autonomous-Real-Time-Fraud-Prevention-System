@@ -22,6 +22,9 @@ VERSIONS = {"mode": "SYNTHETIC", "feature_version": "synthetic-5m-v1",
 CORE_VERSIONS = {"feature_version": "synthetic-velocity-v1", "model_version": "synthetic-median-v1",
                  "rules_version": "synthetic-points-v1", "dataset_schema": "synthetic-frozen-dataset-v1",
                  "default_policy_mode": "OFF"}
+REVIEW_FILES = ("scripts/readiness.py", "scripts/core_review.py", "scripts/case_audit.py",
+                "infra/review.example.json", "docs/operations/core-review.md",
+                *(f"docs/contracts/CR{number}.md" for number in range(15, 20)))
 
 
 def digest(path):
@@ -110,6 +113,7 @@ def copy_core_inventory(bundle):
              "database/experiments/cases.sql", "scripts/core_ops.py", "scripts/migrations.py",
              "scripts/release.py", "scripts/dev.py", "scripts/backup_crypto.cjs", "docs/operations/local-core.md",
              "docs/data/outcomes.md", "docs/data/catalog.md", "docs/api/core.md"]
+    names += list(REVIEW_FILES)
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "apps/fraud-ai").glob("*.py") if not path.name.startswith("test_")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "database/migrations").iterdir() if path.suffix in (".sql", ".json")]
     for name in names:
@@ -174,6 +178,9 @@ def check_core_inventory(bundle, manifest):
                 "database/migrations/manifest.json", "database/experiments/cases.sql", "infra/core.example.json"}
     if not required <= set(manifest["files"]) or manifest.get("core_versions") != CORE_VERSIONS:
         raise RuntimeError("Incomplete core release inventory")
+    review_files = set(REVIEW_FILES)
+    if review_files & set(manifest['files']) and not review_files <= set(manifest['files']):
+        raise RuntimeError('Incomplete core review inventory')
     verified_sources(bundle / "database/migrations")
     sbom = json.loads((bundle / "python-sbom.json").read_text(encoding="utf-8"))
     if (sbom.get("bomFormat") != "CycloneDX" or sbom.get("metadata", {}).get("runtime") != (bundle / ".python-version").read_text().strip()
