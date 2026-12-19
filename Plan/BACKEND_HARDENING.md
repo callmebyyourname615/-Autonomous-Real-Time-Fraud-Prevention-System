@@ -23,3 +23,15 @@ Owner authorized sequential implementation on 19 December 2026. All scope remain
 - [x] **BH10 - Portable dispatch audit export** (P07.04.3/P02.03): bounded signed control-history export reusing existing signing/export patterns. Verify scope, tamper rejection, pagination completeness and privacy. Export signatures do not establish production authority.
 
 BH06-BH10 implementation and local verification are complete (5/5). Original acceptance and all actual approval gates remain unchanged; follow the current HANDOFF for verified source/hosted evidence and exact resume steps.
+
+## BH11-BH15 fraud capability continuation
+
+Owner authorized sequential implementation on 19 December 2026. Use synthetic data and literal loopback only; preserve payment contracts, immutable decisions and uncertain-payment safeguards. No real-data, model-quality, enforcement or production approval is implied.
+
+- [x] **BH11 - Point-in-time profiles** (P05.01/P05.03): signed versioned timestamped account baselines, member/account/currency scope, completed-day windows and coverage/freshness metadata. Verify exclusion of future/unavailable observations, short-history behavior, retries and restart retention.
+- [ ] **BH12 - Additional risk signals** (P05.02/P05.03): recipient familiarity and unresolved/in-flight activity known before the decision. Verify member/account/currency isolation, explicit unavailable values, bounds and no retry inflation under concurrency.
+- [ ] **BH13 - Versioned rule evaluation** (P05.04/P07.02): signed bounded candidate rules, deterministic reasons and correlated-group caps. Verify missing-input behavior, exact scoring, artifact/scope/expiry checks and immutable old decisions. Candidate results never change OFF dispatch enforcement.
+- [ ] **BH14 - Reproducible evaluation runs** (P06.01/P06.03): evaluate candidates on frozen synthetic datasets with retained run manifests and cohort/insufficiency reports. Verify reproducibility, trainer/evaluator separation and no test-guided selection or unsupported real-quality claim.
+- [ ] **BH15 - Isolated candidate comparison** (P06.04/P07.02): background replay compares candidate scores with retained baseline decisions, recording disagreements and measured local latency. Verify bounded/restart-safe operation and absence of payment mutation/dispatch capabilities.
+
+Check only implemented and verified engineering scope. Record each result and the exact next task in both HANDOFF copies. Original accepted progress stays 6/147 tasks and core milestones 14/20; CR15-CR19 and all actual named owner/contract/data/model/UAT/shadow/launch-stop approvals remain BLOCKED. Enforcement stays OFF and apps/fraud-web/ remains owner-managed.

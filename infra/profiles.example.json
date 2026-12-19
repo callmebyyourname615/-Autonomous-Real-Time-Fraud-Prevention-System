@@ -1,0 +1,17 @@
+{
+  "mode": "SYNTHETIC",
+  "schemaVersion": "synthetic-daily-profile-v1",
+  "version": "SIM-PROFILE-EXAMPLE",
+  "issuedAt": "2026-12-19T00:00:00Z",
+  "expiresAt": "2026-12-20T00:00:00Z",
+  "maxAgeSeconds": 86400,
+  "observations": [
+    {"member":"SIM-BANK-A","sender":"SIM-ALLOW","currency":"LAK","day":"2026-12-12","knownAt":"2026-12-13T00:00:00Z","amountLak":100},
+    {"member":"SIM-BANK-A","sender":"SIM-ALLOW","currency":"LAK","day":"2026-12-13","knownAt":"2026-12-14T00:00:00Z","amountLak":200},
+    {"member":"SIM-BANK-A","sender":"SIM-ALLOW","currency":"LAK","day":"2026-12-14","knownAt":"2026-12-15T00:00:00Z","amountLak":300},
+    {"member":"SIM-BANK-A","sender":"SIM-ALLOW","currency":"LAK","day":"2026-12-15","knownAt":"2026-12-16T00:00:00Z","amountLak":400},
+    {"member":"SIM-BANK-A","sender":"SIM-ALLOW","currency":"LAK","day":"2026-12-16","knownAt":"2026-12-17T00:00:00Z","amountLak":500},
+    {"member":"SIM-BANK-A","sender":"SIM-ALLOW","currency":"LAK","day":"2026-12-17","knownAt":"2026-12-18T00:00:00Z","amountLak":600},
+    {"member":"SIM-BANK-A","sender":"SIM-ALLOW","currency":"LAK","day":"2026-12-18","knownAt":"2026-12-19T00:00:00Z","amountLak":700}
+  ]
+}

@@ -12,6 +12,9 @@ func (h *MockHandler) Ready(ctx context.Context) bool {
 	if h.draining.Load() || h.store.Pool.Ping(ctx) != nil {
 		return false
 	}
+	if h.store.Profiles != nil && !h.store.Profiles.current(h.now()) {
+		return false
+	}
 	for member := range h.keys {
 		if _, err := h.store.Policy.scope(member, "SIM-TRANSFER", h.now()); err != nil {
 			return false

@@ -36,7 +36,10 @@ type reconciliationConfiguration struct {
 type noticeConfiguration = sandbox.NoticeConfiguration
 
 type coreConfiguration struct {
-	ExternalOutbox    bool `json:"externalOutbox"`
+	ProfileCatalog    string `json:"profileCatalog"`
+	ProfileSignature  string `json:"profileSignature"`
+	ProfileKey        string `json:"profileKey"`
+	ExternalOutbox    bool   `json:"externalOutbox"`
 	DispatchOperators map[string]struct {
 		PublicKey   string `json:"publicKey"`
 		DatabaseEnv string `json:"databaseEnv"`
@@ -67,7 +70,7 @@ func serveCore(configPath string, supervised bool) error {
 	decoder.DisallowUnknownFields()
 	var config coreConfiguration
 	if decoder.Decode(&config) != nil || decoder.Decode(&struct{}{}) != io.EOF ||
-		config.Mode != "SYNTHETIC" || len(config.Members) == 0 || len(config.Profiles) == 0 {
+		config.Mode != "SYNTHETIC" || len(config.Members) == 0 || (len(config.Profiles) == 0 && config.ProfileCatalog == "") {
 		return errors.New("core configuration requires SYNTHETIC mode, members and profiles")
 	}
 	read := func(name string) ([]byte, error) {
@@ -196,6 +199,35 @@ func serveCore(configPath string, supervised bool) error {
 		return errors.New("core runtime requires the current durable dispatch-control migration")
 	}
 	store.DurableDispatch = true
+	if config.ProfileCatalog != "" || config.ProfileSignature != "" || config.ProfileKey != "" {
+		body, err := read(config.ProfileCatalog)
+		if err != nil {
+			return err
+		}
+		signature, err := read(config.ProfileSignature)
+		if err != nil {
+			return err
+		}
+		der, err := keyDER(config.ProfileKey)
+		if err != nil {
+			return err
+		}
+		parsed, err := x509.ParsePKIXPublicKey(der)
+		public, ok := parsed.(ed25519.PublicKey)
+		if err != nil || !ok {
+			return errors.New("profile identity must be an Ed25519 public key")
+		}
+		catalog, err := sandbox.VerifyProfiles(body, signature, public, time.Now())
+		if err != nil {
+			return err
+		}
+		for _, row := range catalog.Observations {
+			if keys[row.Member] == nil {
+				return errors.New("unknown profile member scope")
+			}
+		}
+		store.Profiles = catalog
+	}
 	store.Policy = &sandbox.Policy{Version: "synthetic-off-v1"}
 	if config.Policy != "" || config.PolicySignature != "" || config.PolicyKey != "" {
 		body, err := read(config.Policy)

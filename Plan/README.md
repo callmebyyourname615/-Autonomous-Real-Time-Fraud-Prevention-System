@@ -6,7 +6,7 @@ Initial edition, 17 December 2026 · [Executive overview](index.html) · [Latest
 
 ## Start every session here
 
-Start with the Current backend hardening BH06-BH10 section at the top of [HANDOFF.md](HANDOFF.md) for current implementation, verification, blockers and exact next steps. The older [profile handoff](HANDOFF.md#codex-profile-change-handoff) preserves supporting context and tools; its old next-task references are superseded by the current execution section.
+Start with the Current fraud capability BH11-BH15 section at the top of [HANDOFF.md](HANDOFF.md) for current implementation, verification, blockers and exact next steps. The older [profile handoff](HANDOFF.md#codex-profile-change-handoff) preserves supporting context and tools; its old next-task references are superseded by the current execution section.
 
 1. Read the latest entry and blockers in [HANDOFF.md](HANDOFF.md), then check the phase list below. For the first session, start with [P00.01.1](P00.md) to appoint owners and prepare data requests.
 2. Run `python3 progress.py` from this directory for a read-only summary of the Markdown checklists. Without Python, read the unchecked items directly.

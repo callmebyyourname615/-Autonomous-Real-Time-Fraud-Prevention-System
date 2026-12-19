@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import psycopg
@@ -55,6 +55,48 @@ def signature(mode, data, key, signed=None):
         return sig.read_text(encoding='ascii').strip()
 
 
+def validate_profile(profile, observed, median):
+    if (not isinstance(profile, dict) or set(profile) != {'schemaVersion', 'catalogVersion', 'catalogSha256',
+            'asOf', 'calendar', 'basis', 'maxAgeSeconds', 'windows'}
+            or profile['schemaVersion'] != 'synthetic-daily-profile-v1'
+            or not isinstance(profile['catalogVersion'], str) or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', profile['catalogVersion'])
+            or not isinstance(profile['catalogSha256'], str) or not re.fullmatch('[0-9a-f]{64}', profile['catalogSha256'])
+            or timestamp(profile['asOf']) != observed or profile['calendar'] != 'UTC'
+            or profile['basis'] != 'SYNTHETIC_DAILY_REFERENCE_AMOUNTS'
+            or type(profile['maxAgeSeconds']) is not int or not 1 <= profile['maxAgeSeconds'] <= 604800
+            or not isinstance(profile['windows'], list) or len(profile['windows']) != 3):
+        raise ValueError('Invalid retained profile evidence')
+    end = observed.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    for days, window in zip((7, 30, 90), profile['windows']):
+        if (not isinstance(window, dict) or set(window) != {'days', 'startDay', 'endDayExclusive', 'observedDays',
+                'coverageBps', 'status', 'reason', 'medianLak', 'latestKnownAt', 'latestObservationDay', 'ageSeconds'}
+                or type(window['days']) is not int or window['days'] != days
+                or window['startDay'] != (end - timedelta(days=days)).date().isoformat()
+                or window['endDayExclusive'] != end.date().isoformat()
+                or type(window['observedDays']) is not int or not 0 <= window['observedDays'] <= days
+                or type(window['coverageBps']) is not int or window['coverageBps'] != window['observedDays'] * 10000 // days):
+            raise ValueError('Invalid retained profile window')
+        if window['observedDays']:
+            day = datetime.strptime(window['latestObservationDay'], '%Y-%m-%d').replace(tzinfo=timezone.utc)
+            if (not end - timedelta(days=days) <= day < end or not day + timedelta(days=1) <= timestamp(window['latestKnownAt']) <= observed
+                    or type(window['ageSeconds']) is not int or window['ageSeconds'] != int((observed - day - timedelta(days=1)).total_seconds())):
+                raise ValueError('Invalid profile knowledge/age')
+        elif any(window[name] is not None for name in ('latestObservationDay', 'latestKnownAt', 'ageSeconds')):
+            raise ValueError('Empty profile window contains observations')
+        if window['status'] == 'AVAILABLE':
+            if (window['observedDays'] != days or window['reason'] != 'COMPLETE_FRESH_HISTORY'
+                    or window['ageSeconds'] > profile['maxAgeSeconds'] or type(window['medianLak']) is not int
+                    or not 0 < window['medianLak'] <= 9223372036854775807):
+                raise ValueError('Invalid available profile median')
+        elif (window['status'] != 'UNAVAILABLE' or window['medianLak'] is not None
+                or not ((window['reason'] == 'INSUFFICIENT_HISTORY' and window['observedDays'] < days)
+                        or (window['reason'] == 'STALE' and window['observedDays'] == days and window['ageSeconds'] > profile['maxAgeSeconds'])
+                        or (window['reason'] == 'CATALOG_NOT_CURRENT' and window['observedDays'] == 0))):
+            raise ValueError('Invalid unavailable profile state')
+    if profile['windows'][0]['status'] != 'AVAILABLE' or profile['windows'][0]['medianLak'] != median:
+        raise ValueError('Retained primary profile differs from scoring baseline')
+
+
 def feature_row(row, transaction):
     try:
         decision = transaction['decision']
@@ -77,11 +119,16 @@ def feature_row(row, transaction):
                 or not re.fullmatch('[0-9]{1,40}', values['attemptAmount5mLak'])):
             raise ValueError('Invalid feature amounts')
         values['amountLak'], values['medianLak'] = str(values['amountLak']), str(values['medianLak'])
-        return {**row, 'member': transaction['member'], 'service': transaction['service'],
+        result = {**row, 'member': transaction['member'], 'service': transaction['service'],
                 'currency': transaction['currency'], 'occurred_at': transaction['txn_at'],
                 'decision_at': observed.isoformat(), 'features': [values[name] for name in FEATURES],
                 'versions': {name: decision[name] for name in ('featureVersion', 'modelVersion', 'policyVersion')},
                 'policy_sha256': evidence.get('policySha256')}
+        if 'profile' in evidence:
+            profile = evidence['profile']
+            validate_profile(profile, observed, int(values['medianLak']))
+            result['context'] = {'schemaVersion': 'synthetic-risk-context-v1', 'profile': profile}
+        return result
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise OutcomeError('DATASET_FEATURE_EVIDENCE_UNAVAILABLE') from error
 
