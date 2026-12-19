@@ -125,6 +125,13 @@ def feature_row(row, transaction):
                 'decision_at': observed.isoformat(), 'features': [values[name] for name in FEATURES],
                 'versions': {name: decision[name] for name in ('featureVersion', 'modelVersion', 'policyVersion')},
                 'policy_sha256': evidence.get('policySha256')}
+        baseline = {'schemaVersion': 'synthetic-retained-baseline-v1', 'status': 'UNAVAILABLE',
+                    'reason': 'LEGACY_POLICY_METADATA_ABSENT', 'score': None, 'action': None, 'policyMode': None, 'policyVersion': None}
+        if decision.get('policyMode') is not None:
+            baseline.update(status='AVAILABLE', reason='IMMUTABLE_EFFECTIVE_DECISION', score=decision.get('score'),
+                            action=decision.get('action'), policyMode=decision['policyMode'], policyVersion=decision['policyVersion'])
+        validate_baseline(baseline, decision['policyVersion'])
+        result['baseline'] = baseline
         if 'profile' in evidence:
             profile = evidence['profile']
             validate_profile(profile, observed, int(values['medianLak']))
@@ -136,6 +143,24 @@ def feature_row(row, transaction):
         return result
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise OutcomeError('DATASET_FEATURE_EVIDENCE_UNAVAILABLE') from error
+
+
+def validate_baseline(baseline, policy_version=None):
+    if (not isinstance(baseline, dict) or set(baseline) != {'schemaVersion', 'status', 'reason', 'score', 'action', 'policyMode', 'policyVersion'}
+            or baseline['schemaVersion'] != 'synthetic-retained-baseline-v1'):
+        raise ValueError('Invalid retained baseline')
+    if baseline['status'] == 'AVAILABLE':
+        if (baseline['reason'] != 'IMMUTABLE_EFFECTIVE_DECISION' or type(baseline['score']) is not int
+                or not 0 <= baseline['score'] <= 100 or baseline['action'] not in ('ALLOW', 'MONITOR', 'BLOCK')
+                or baseline['policyMode'] not in ('OFF', 'SHADOW', 'ENFORCE')
+                or not isinstance(baseline['policyVersion'], str) or not re.fullmatch('[A-Za-z0-9_-]{1,100}', baseline['policyVersion'])
+                or (policy_version is not None and baseline['policyVersion'] != policy_version)
+                or (baseline['policyMode'] in ('OFF', 'SHADOW') and baseline['action'] != 'ALLOW')
+                or (baseline['policyMode'] == 'OFF' and baseline['score'] != 0)):
+            raise ValueError('Invalid available baseline')
+    elif (baseline['status'] != 'UNAVAILABLE' or baseline['reason'] not in ('NOT_RETAINED', 'LEGACY_POLICY_METADATA_ABSENT')
+          or any(baseline[name] is not None for name in ('score', 'action', 'policyMode', 'policyVersion'))):
+        raise ValueError('Invalid unavailable baseline')
 
 
 def validate_activity(activity, observed):

@@ -1,5 +1,7 @@
 # Frozen synthetic datasets
 
+BH15 adds optional adjacent `baseline` metadata to newly built rows, preserving the original effective decision for [isolated comparison](comparison.md). It is excluded from the nine scoring inputs. Existing frozen partitions remain unchanged; missing baseline metadata remains explicitly unavailable. The closed component contains no account/recipient fields or later financial state.
+
 CR13 connects the durable CR12 outcome snapshot to the existing bundle and chronological split engines. `apps/fraud-ai/catalog.py` publishes an immutable, signed dataset in `outcome_store`; migration `009_frozen_datasets.sql` adds its catalog and partition permissions. No model is trained or activated. Real member data, reporting-delay distributions, independent cases and validator acceptance remain pending.
 
 The builder uses a READER principal and the same literal-loopback PostgreSQL connection and bounded snapshot as [durable outcomes](outcomes.md#cr12--durable-outcome-intake). Capture is one MVCC statement under the outcome watermark barrier. A later report cannot change a frozen cutoff. Train labels must be known by validation start, validation labels by test start and test labels by freeze. Periods are half-open and have positive feedback gaps. Existing transitive reported-case overlap purging applies. UNKNOWN, withdrawn and unresolved conflicting outcomes remain excluded; none become legitimate examples.
