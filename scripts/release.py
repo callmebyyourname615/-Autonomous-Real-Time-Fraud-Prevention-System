@@ -120,7 +120,7 @@ def copy_core_inventory(bundle):
              "docs/data/outcomes.md", "docs/data/catalog.md", "docs/api/core.md"]
     names += list(REVIEW_FILES)
     names += list(WORKER_FILES)
-    names += ["docs/operations/credential-rotation.md"]
+    names += ["docs/operations/credential-rotation.md", "docs/operations/database-upgrade.md"]
     names += [name for name in DISPATCH_FILES if not name.startswith("database/migrations/")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "apps/fraud-ai").glob("*.py") if not path.name.startswith("test_")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "database/migrations").iterdir() if path.suffix in (".sql", ".json")]

@@ -120,8 +120,10 @@ def port():
 
 
 def profile(root, maintenance=False):
-    if (root / ".rotation.json").exists() and not maintenance:
+    if ((root / ".rotation.json").exists() or (root / ".rotation.json").is_symlink()) and not maintenance:
         raise OperationError("CORE_ROTATION_PENDING")
+    if ((root / ".upgrade.json").exists() or (root / ".upgrade.json").is_symlink()) and not maintenance:
+        raise OperationError("CORE_UPGRADE_PENDING")
     check_directories(root)
     path = root / "private" / "profile.json"
     if path.is_symlink() or path.stat().st_size > 1048576:
@@ -136,6 +138,7 @@ def profile(root, maintenance=False):
         or not re.fullmatch("[0-9]{1,20}", value.get("system_identifier", ""))
         or type(value.get("dispatch_control_required", False)) is not bool
         or type(value.get("worker_required", False)) is not bool
+        or type(value.get("migration_tracking", False)) is not bool
     ):
         raise OperationError("INVALID_CORE_PROFILE")
     for name, url in value["environment"].items():
@@ -360,6 +363,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
             "restored": False,
             "dispatch_control_required": True,
             "worker_required": True,
+            "migration_tracking": True,
         }
         # Read the identifier offline before a server can accept a connection.
         value["system_identifier"] = re.search(
@@ -373,6 +377,11 @@ def provision(root, pg_bin, mock_url, mock_certificate):
             with admin(value, "fraud_sandbox") as connection:
                 for source in sources.values():
                     connection.execute(source, prepare=False)
+                with connection.transaction():
+                    connection.execute("CREATE SCHEMA local_maintenance AUTHORIZATION lmps_local_admin; REVOKE ALL ON SCHEMA local_maintenance FROM PUBLIC; CREATE TABLE local_maintenance.migrations(file text PRIMARY KEY,sha256 text NOT NULL CHECK(sha256 ~ '^[0-9a-f]{64}$'),applied_at timestamptz NOT NULL DEFAULT clock_timestamp())")
+                    for name, source in sources.items():
+                        connection.execute("INSERT INTO local_maintenance.migrations(file,sha256) VALUES(%s,%s)",
+                                           (name, hashlib.sha256(source.encode()).hexdigest()))
             with admin(value, "fraud_cases") as connection:
                 connection.execute(
                     (ROOT / "database/experiments/cases.sql").read_text(), prepare=False
@@ -819,9 +828,108 @@ def dispatch(root, configuration_sha256, actor, member, action, *, operation_id=
         return result
 
 
+def upgrade(root, bundle, public, release_witness, expected_configuration, output=None, key=None, *, recover=False, abort=False):
+    """Apply a signed forward-only target and its private ledger in one transaction."""
+    root = owned(root)
+    if ((root / ".rotation.json").exists() or (root / ".rotation.json").is_symlink()):
+        raise OperationError("CORE_ROTATION_PENDING")
+    if not re.fullmatch("[0-9a-f]{64}", expected_configuration or ""):
+        raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
+    manifest = release.verify(bundle, public, expected_manifest_sha256=release_witness)
+    if manifest['schema_version'] != 3:
+        raise OperationError("COMPLETE_CORE_RELEASE_REQUIRED")
+    if recover and abort:
+        raise OperationError("INVALID_CORE_UPGRADE")
+    sources = verified_sources(bundle / "database/migrations")
+    target = [[name, hashlib.sha256(source.encode()).hexdigest()] for name, source in sources.items()]
+    if len(target) > 100 or sum(len(source.encode()) for source in sources.values()) > 8 * 1024 * 1024:
+        raise OperationError("CORE_UPGRADE_LIMIT")
+    journal = root / ".upgrade.json"
+    def ledger(connection):
+        if not connection.execute("SELECT to_regclass('local_maintenance.migrations') IS NOT NULL").fetchone()[0]:
+            raise OperationError("CORE_MIGRATION_BASELINE_REQUIRED")
+        rows = [list(row) for row in connection.execute("SELECT file,sha256 FROM local_maintenance.migrations ORDER BY file")]
+        if not rows or rows != target[:len(rows)]:
+            raise OperationError("CORE_MIGRATION_HISTORY_MISMATCH")
+        return rows
+    def quiet(connection):
+        if connection.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()").fetchone()[0]:
+            raise OperationError("CORE_DATABASE_HAS_ACTIVE_CLIENTS")
+    with operation(root):
+        value = profile(root, maintenance=recover or abort)
+        if value["restored"]:
+            raise OperationError("RESTORED_CORE_IS_READ_ONLY")
+        if not value.get("migration_tracking", False):
+            raise OperationError("CORE_MIGRATION_BASELINE_REQUIRED")
+        if configuration_witness(root) != expected_configuration:
+            raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
+        config = case_audit.decode(case_audit.read(root / "private/core.json", 1048576))
+        if any(config.get(name) for name in ("policy", "policySignature", "policyKey")):
+            raise OperationError("CORE_POLICY_MUST_REMAIN_OFF")
+        if recover or abort:
+            packet = case_audit.decode(case_audit.read(journal, 65536))
+            if (set(packet) != {"schemaVersion", "configuration", "release", "baseline", "backup", "backupSha256"}
+                    or type(packet['schemaVersion']) is not int or packet['schemaVersion'] != 1
+                    or packet['configuration'] != expected_configuration or packet['release'] != release_witness
+                    or not isinstance(packet['baseline'], list) or not packet['baseline']
+                    or packet['baseline'] != target[:len(packet['baseline'])]
+                    or not re.fullmatch('[0-9a-f]{64}', packet['backupSha256'])):
+                raise OperationError("INVALID_CORE_UPGRADE")
+            backup_file = Path(packet['backup'])
+            if (backup_file.is_symlink() or not backup_file.resolve().is_relative_to(ARTIFACTS.resolve())
+                    or backup_file.resolve().is_relative_to(root) or release.digest(backup_file) != packet['backupSha256']):
+                raise OperationError("BACKUP_WITNESS_MISMATCH")
+        else:
+            with database(root, value), admin(value, "fraud_sandbox") as connection:
+                quiet(connection)
+                baseline = ledger(connection)
+            if baseline == target:
+                return {"mode": "SYNTHETIC", "state": "UP_TO_DATE", "release_sha256": release_witness, "policy_mode": "OFF"}
+            if output is None or key is None or output.resolve().is_relative_to(root):
+                raise OperationError("CORE_UPGRADE_BACKUP_REQUIRED")
+            # Only reviewed checksum-bound BEGIN/COMMIT migration files are supported, never arbitrary SQL input.
+            for name, _ in target[len(baseline):]:
+                source = sources[name]
+                if (source.count("BEGIN;") != 1 or source.count("COMMIT;") != 1
+                        or not source.rstrip().endswith("COMMIT;")
+                        or re.search(r"(?im)^\s*(?:COMMIT|ROLLBACK|START\s+TRANSACTION)\b", source.split("BEGIN;", 1)[1].rsplit("COMMIT;", 1)[0])
+                        or re.search(r"local_maintenance\s*[.]\s*migrations", source, re.I)):
+                    raise OperationError("UNSUPPORTED_CORE_MIGRATION")
+            saved = backup(root, output, key, _locked=True)
+            packet = {"schemaVersion": 1, "configuration": expected_configuration, "release": release_witness,
+                      "baseline": baseline, "backup": str((output / 'backup.encrypted').resolve()), "backupSha256": saved['sha256']}
+            write_new(journal, case_audit.encode(packet))
+        with database(root, value), admin(value, "fraud_sandbox") as connection:
+            quiet(connection)
+            with connection.transaction():
+                connection.execute("SELECT pg_advisory_xact_lock(524316,1)")
+                current = ledger(connection)
+                if abort:
+                    if current != packet['baseline']:
+                        raise OperationError("CORE_UPGRADE_ALREADY_COMMITTED")
+                elif current != target:
+                    if current != packet['baseline']:
+                        raise OperationError("CORE_MIGRATION_HISTORY_MISMATCH")
+                    for name, digest in target[len(current):]:
+                        source = sources[name]
+                        connection.execute(source.split("BEGIN;", 1)[0] + source.split("BEGIN;", 1)[1].rsplit("COMMIT;", 1)[0], prepare=False)
+                        connection.execute("RESET ROLE")
+                        connection.execute("INSERT INTO local_maintenance.migrations(file,sha256) VALUES(%s,%s)", (name, digest))
+                    if ledger(connection) != target:
+                        raise OperationError("CORE_MIGRATION_HISTORY_MISMATCH")
+        release.verify(bundle, public, expected_manifest_sha256=release_witness)
+        if configuration_witness(root) != expected_configuration:
+            raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
+        journal.unlink()
+    return {"mode": "SYNTHETIC", "state": "ABORTED" if abort else "UPGRADED", "release_sha256": release_witness,
+            "backup_sha256": packet['backupSha256'], "backup": packet['backup'], "policy_mode": "OFF"}
+
+
 def rotate(root, expected_configuration, recover=False):
     """Explicit offline replacement; a retained journal fences incomplete publication."""
     root = owned(root)
+    if ((root / ".upgrade.json").exists() or (root / ".upgrade.json").is_symlink()):
+        raise OperationError("CORE_UPGRADE_PENDING")
     if not re.fullmatch("[0-9a-f]{64}", expected_configuration or ""):
         raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
     journal = root / ".rotation.json"
@@ -937,7 +1045,7 @@ def rotate(root, expected_configuration, recover=False):
             "configuration_sha256": packet["new"], "policy_mode": "OFF"}
 
 
-def backup(root, output, key):
+def backup(root, output, key, *, _locked=False):
     root = owned(root)
     value = profile(root)
     if value["restored"]:
@@ -950,7 +1058,7 @@ def backup(root, output, key):
         raise OperationError("BACKUP_KEY_MUST_BE_EXTERNAL")
     output.mkdir(mode=0o700, parents=False, exist_ok=False)
     with (
-        operation(root),
+        contextlib.nullcontext() if _locked else operation(root),
         tempfile.TemporaryDirectory(prefix="core-backup-", dir=ARTIFACTS) as directory,
     ):
         stage = Path(directory)
@@ -1130,7 +1238,7 @@ def restore(root, encrypted, key, witness, pg_bin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch", "rotate")
+        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch", "rotate", "upgrade")
     )
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--pg-bin", type=Path)
@@ -1149,6 +1257,7 @@ def main():
     parser.add_argument("--operation-id")
     parser.add_argument("--expected-revision", type=int)
     parser.add_argument("--reason")
+    parser.add_argument("--abort", action="store_true", help="Clear a pending upgrade only after verifying its entire original baseline remains unchanged")
     parser.add_argument("--recover", action="store_true", help="Resume the retained pending rotation using its original configuration witness")
     parser.add_argument("--after-revision", type=int, default=0)
     parser.add_argument("--through-revision", type=int)
@@ -1175,6 +1284,9 @@ def main():
             result = dispatch(args.root, args.configuration_sha256, args.actor, args.member, args.action,
                               operation_id=args.operation_id, expected_revision=args.expected_revision,
                               reason=args.reason, after_revision=args.after_revision, through_revision=args.through_revision)
+        elif args.command == "upgrade":
+            result = upgrade(args.root, args.bundle, args.public, args.sha256, args.configuration_sha256,
+                             args.output, args.key, recover=args.recover, abort=args.abort)
         elif args.command == "rotate":
             result = rotate(args.root, args.configuration_sha256, args.recover)
         elif args.command == "backup":
