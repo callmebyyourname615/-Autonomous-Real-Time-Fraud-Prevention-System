@@ -1,5 +1,8 @@
 {
   "mode": "SYNTHETIC",
+  "score100Alerts": false,
+  "behaviorAnalysis": false,
+  "behaviorMembers": ["SIM-BANK-A"],
   "certificate": "worker.crt",
   "privateKey": "worker.key",
   "operators": {"SIM-OPERATOR": "operator.pub"},

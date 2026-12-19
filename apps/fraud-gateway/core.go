@@ -36,6 +36,9 @@ type reconciliationConfiguration struct {
 type noticeConfiguration = sandbox.NoticeConfiguration
 
 type coreConfiguration struct {
+	BehaviorAnalysis  bool   `json:"behaviorAnalysis"`
+	ActivityCounters  bool   `json:"activityCounters"`
+	Score100Alerts    bool   `json:"score100Alerts"`
 	RuleCatalog       string `json:"ruleCatalog"`
 	RuleSignature     string `json:"ruleSignature"`
 	RuleKey           string `json:"ruleKey"`
@@ -203,6 +206,37 @@ func serveCore(configPath string, supervised bool) error {
 		return errors.New("core runtime requires the current durable dispatch-control migration")
 	}
 	store.DurableDispatch = true
+	if config.ActivityCounters {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		var ready bool
+		err := pool.QueryRow(ctx, `SELECT to_regclass('sandbox.activity_seconds') IS NOT NULL
+		 AND to_regclass('sandbox.account_attempts') IS NOT NULL`).Scan(&ready)
+		cancel()
+		if err != nil || !ready {
+			return errors.New("durable activity counters require the counter migration")
+		}
+		store.ActivityCounters = true
+	}
+	if config.BehaviorAnalysis {
+		if !config.ActivityCounters || !config.ExternalOutbox {
+			return errors.New("behavior analysis requires durable counters and the independent worker")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		var ready bool
+		err := pool.QueryRow(ctx, `SELECT to_regclass('sandbox.successful_flows') IS NOT NULL
+		 AND to_regprocedure('sandbox.read_analysis(text,text,text,timestamp with time zone)') IS NOT NULL`).Scan(&ready)
+		cancel()
+		if err != nil || !ready {
+			return errors.New("behavior analysis requires the analysis migration")
+		}
+		store.BehaviorAnalysis = true
+	}
+	featureContext, featureCancel := context.WithTimeout(context.Background(), 3*time.Second)
+	featureErr := store.CheckFeatureStorage(featureContext)
+	featureCancel()
+	if featureErr != nil {
+		return errors.New("configured feature projections or permissions unavailable")
+	}
 	if config.RiskContext {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		var ready bool
@@ -304,6 +338,34 @@ func serveCore(configPath string, supervised bool) error {
 		}
 		store.Policy = &policy
 	}
+	alertGuard, cancelAlertGuard := context.WithTimeout(context.Background(), 3*time.Second)
+	var alertSchema bool
+	alertGuardErr := pool.QueryRow(alertGuard, `SELECT to_regclass('sandbox.score100_alerts') IS NOT NULL`).Scan(&alertSchema)
+	if alertGuardErr == nil && alertSchema && !config.Score100Alerts {
+		var retained bool
+		alertGuardErr = pool.QueryRow(alertGuard, `SELECT EXISTS(SELECT 1 FROM sandbox.score100_alerts)`).Scan(&retained)
+		if alertGuardErr == nil && retained {
+			alertGuardErr = errors.New("retained score100 alerts require alert-aware configuration")
+		}
+	}
+	cancelAlertGuard()
+	if alertGuardErr != nil {
+		return errors.New("score100 alert storage unavailable or incompatible")
+	}
+	if config.Score100Alerts {
+		if store.Rules == nil || config.Policy != "" || config.PolicySignature != "" || config.PolicyKey != "" {
+			return errors.New("score100 alerts require signed candidate rules and the default OFF policy")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		var ready bool
+		err := pool.QueryRow(ctx, `SELECT to_regclass('sandbox.score100_alerts') IS NOT NULL
+		 AND to_regprocedure('sandbox.receive_score100_alert(text,jsonb,text)') IS NOT NULL`).Scan(&ready)
+		cancel()
+		if err != nil || !ready {
+			return errors.New("score100 alerts require the alert migration")
+		}
+		store.Score100Alerts = true
+	}
 	handler, err := sandbox.NewMockHandler(store, keys, config.Profiles, signer,
 		config.CoreURL, hex.EncodeToString(pin[:]), client)
 	if err != nil {
@@ -372,6 +434,7 @@ func serveCore(configPath string, supervised bool) error {
 	mux := http.NewServeMux()
 	mux.Handle("/sandbox/transfers", handler)
 	mux.Handle("POST /sandbox/inquiry", controls)
+	mux.Handle("POST /sandbox/alerts", controls)
 	mux.Handle("POST /sandbox/reconcile", controls)
 	mux.Handle("POST /sandbox/recovery", controls)
 	mux.Handle("POST /sandbox/dispatch/command", controls)

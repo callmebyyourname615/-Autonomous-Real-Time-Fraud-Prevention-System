@@ -17,7 +17,7 @@ import sys
 import tarfile
 import tempfile
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from time import monotonic, sleep
 from urllib.parse import urlsplit, urlunsplit
@@ -396,6 +396,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
                     "LMPS_SANDBOX_PUBLISHER_DATABASE_URL",
                 ),
                 ("lmps_sink", "lmps_sandbox_sink", "LMPS_SANDBOX_SINK_DATABASE_URL"),
+                ("lmps_analytics", "lmps_analytics_client", "LMPS_SANDBOX_ANALYTICS_DATABASE_URL"),
                 (
                     "lmps_reconciler",
                     "lmps_sandbox_reconciler",
@@ -403,6 +404,11 @@ def provision(root, pg_bin, mock_url, mock_certificate):
                 ),
             ]:
                 login(value, name, group, variable, "fraud_sandbox")
+            with admin(value, "fraud_sandbox") as connection:
+                connection.execute(
+                    "INSERT INTO sandbox.analytics_principals(login,members,expires_at) VALUES(%s,%s,clock_timestamp()+interval '1 day')",
+                    ("lmps_analytics", ["SIM-BANK-A", "SIM-BANK-B"]),
+                )
             for name, mode, group, members in [
                 ("report_a", "INGEST", "lmps_outcomes_ingest", ["SIM-BANK-A"]),
                 ("report_b", "INGEST", "lmps_outcomes_ingest", ["SIM-BANK-B"]),
@@ -514,7 +520,13 @@ def provision(root, pg_bin, mock_url, mock_certificate):
                              "caseNotifications": config.pop("caseNotifications"),
                              "forbiddenKeys": [path.name for path in sorted(private.glob("*.pub"))
                                                if not path.name.startswith("notice_")]}
+            worker_config['score100Alerts'] = False
+            worker_config['behaviorAnalysis'] = False
+            worker_config['behaviorMembers'] = sorted(config['members'])
             config["externalOutbox"] = True
+            config['score100Alerts'] = False
+            config['activityCounters'] = False
+            config['behaviorAnalysis'] = False
             write_new(private / "worker.json", json.dumps(worker_config, indent=2).encode())
             write_new(private / "core.json", json.dumps(config, indent=2).encode())
             write_new(
@@ -644,6 +656,24 @@ def run(root, bundle, public, witness, configuration_sha256):
     if value.get("dispatch_control_required", False) and release.DISPATCH_CAPABILITY not in manifest.get("core_capabilities", []):
         raise OperationError("DURABLE_DISPATCH_RELEASE_REQUIRED")
     config = json.loads((root / "private/core.json").read_bytes())
+    capabilities = manifest.get('core_capabilities', [])
+    activity_counters = config.get('activityCounters', False)
+    behavior_analysis = config.get('behaviorAnalysis', False)
+    if type(activity_counters) is not bool or type(behavior_analysis) is not bool:
+        raise OperationError('INVALID_BEHAVIOR_CONFIGURATION')
+    if activity_counters and release.COUNTER_CAPABILITY not in capabilities:
+        raise OperationError('DURABLE_COUNTER_RELEASE_REQUIRED')
+    if behavior_analysis and (not activity_counters or not config.get('externalOutbox', False)
+                              or release.BEHAVIOR_CAPABILITY not in capabilities or release.ANALYTICS_OPS_CAPABILITY not in capabilities):
+        raise OperationError('BEHAVIOR_COUNTER_AND_WORKER_RELEASE_REQUIRED')
+    if behavior_analysis and not value['environment'].get('LMPS_SANDBOX_ANALYTICS_DATABASE_URL'):
+        raise OperationError('DESIGNATED_ANALYTICS_LOGIN_REQUIRED')
+    score100_alerts = config.get('score100Alerts', False)
+    if type(score100_alerts) is not bool:
+        raise OperationError('INVALID_SCORE100_ALERT_CONFIGURATION')
+    if score100_alerts and (release.ALERT_CAPABILITY not in manifest.get('core_capabilities', [])
+                            or not all(config.get(name) for name in ('ruleCatalog', 'ruleSignature', 'ruleKey'))):
+        raise OperationError('SCORE100_ALERT_RELEASE_AND_RULES_REQUIRED')
     if any(config.get(name) for name in ('ruleCatalog', 'ruleSignature', 'ruleKey')):
         if release.RULE_CAPABILITY not in manifest.get('core_capabilities', []):
             raise OperationError('CANDIDATE_RULE_RELEASE_REQUIRED')
@@ -659,6 +689,17 @@ def run(root, bundle, public, witness, configuration_sha256):
                or config[name] in ('.', '..') for name in ("profileCatalog", "profileSignature", "profileKey")):
             raise OperationError("INVALID_PROFILE_CONFIGURATION")
     external_outbox = config.get("externalOutbox", False)
+    if external_outbox:
+        worker_config = case_audit.decode(case_audit.read(root / 'private/worker.json', 1048576))
+        if (type(worker_config.get('score100Alerts', False)) is not bool
+                or worker_config.get('score100Alerts', False) != score100_alerts):
+            raise OperationError('SCORE100_ALERT_WORKER_CONFIGURATION_MISMATCH')
+        if (type(worker_config.get('behaviorAnalysis', False)) is not bool
+                or worker_config.get('behaviorAnalysis', False) != behavior_analysis):
+            raise OperationError('BEHAVIOR_WORKER_CONFIGURATION_MISMATCH')
+        if behavior_analysis and (not isinstance(worker_config.get('behaviorMembers'), list)
+                                  or worker_config['behaviorMembers'] != sorted(config['members'])):
+            raise OperationError('BEHAVIOR_WORKER_REGISTERED_MEMBER_SCOPE_REQUIRED')
     if type(external_outbox) is not bool or (value.get("worker_required", False) and not external_outbox):
         raise OperationError("INDEPENDENT_OUTBOX_REQUIRED")
     if external_outbox and release.WORKER_CAPABILITY not in manifest.get("core_capabilities", []):
@@ -688,6 +729,21 @@ def run(root, bundle, public, witness, configuration_sha256):
             evaluated = connection.execute("SELECT EXISTS(SELECT 1 FROM sandbox.mock_requests WHERE (decision->'evidence') ? 'candidate')").fetchone()[0]
         if evaluated and release.RULE_CAPABILITY not in manifest.get('core_capabilities', []):
             raise OperationError('CANDIDATE_RULE_RELEASE_REQUIRED')
+        with admin(value, 'fraud_sandbox') as connection:
+            alert_schema = connection.execute("SELECT to_regclass('sandbox.score100_alerts') IS NOT NULL").fetchone()[0]
+            retained_alerts = alert_schema and connection.execute('SELECT EXISTS(SELECT 1 FROM sandbox.score100_alerts)').fetchone()[0]
+        if retained_alerts and (not score100_alerts or release.ALERT_CAPABILITY not in manifest.get('core_capabilities', [])):
+            raise OperationError('RETAINED_SCORE100_ALERT_RELEASE_REQUIRED')
+        with admin(value, 'fraud_sandbox') as connection:
+            counters, analyzed = connection.execute("SELECT EXISTS(SELECT 1 FROM sandbox.mock_requests WHERE (decision->'evidence') ? 'counterVersion'), EXISTS(SELECT 1 FROM sandbox.mock_requests WHERE (decision->'evidence') ? 'behavior')").fetchone()
+        if counters and release.COUNTER_CAPABILITY not in capabilities:
+            raise OperationError('RETAINED_COUNTER_RELEASE_REQUIRED')
+        if analyzed and release.BEHAVIOR_CAPABILITY not in capabilities:
+            raise OperationError('RETAINED_BEHAVIOR_RELEASE_REQUIRED')
+        with admin(value, 'fraud_sandbox') as connection:
+            analyzed_v2 = connection.execute("SELECT EXISTS(SELECT 1 FROM sandbox.mock_requests WHERE decision->'evidence'->'behavior'->>'schemaVersion'='synthetic-behavior-context-v2')").fetchone()[0]
+        if analyzed_v2 and release.ANALYTICS_OPS_CAPABILITY not in capabilities:
+            raise OperationError('RETAINED_BEHAVIOR_V2_RELEASE_REQUIRED')
         environment = {
             key: val
             for key, val in os.environ.items()
@@ -699,6 +755,8 @@ def run(root, bundle, public, witness, configuration_sha256):
         gateway_variables = {"LMPS_SANDBOX_DATABASE_URL", "LMPS_SANDBOX_PUBLISHER_DATABASE_URL",
                              "LMPS_SANDBOX_SINK_DATABASE_URL", "LMPS_SANDBOX_RECONCILER_DATABASE_URL"}
         worker_variables = {"LMPS_SANDBOX_PUBLISHER_DATABASE_URL", "LMPS_SANDBOX_SINK_DATABASE_URL"}
+        if behavior_analysis:
+            worker_variables.add('LMPS_SANDBOX_ANALYTICS_DATABASE_URL')
         if external_outbox:
             gateway_variables -= worker_variables
         worker_environment = {**environment, **{name: url for name, url in value["environment"].items()
@@ -988,7 +1046,7 @@ def upgrade(root, bundle, public, release_witness, expected_configuration, outpu
             "backup_sha256": packet['backupSha256'], "backup": packet['backup'], "policy_mode": "OFF"}
 
 
-def rotate(root, expected_configuration, recover=False):
+def rotate(root, expected_configuration, recover=False, *, analytics=None):
     """Explicit offline replacement; a retained journal fences incomplete publication."""
     root = owned(root)
     if ((root / ".upgrade.json").exists() or (root / ".upgrade.json").is_symlink()):
@@ -996,14 +1054,25 @@ def rotate(root, expected_configuration, recover=False):
     if not re.fullmatch("[0-9a-f]{64}", expected_configuration or ""):
         raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
     journal = root / ".rotation.json"
+    analytics_requested = analytics is not None
+    if analytics is not None and not recover:
+        validate_analytics_intent(analytics)
+        now = datetime.now(timezone.utc)
+        if not now < datetime.fromisoformat(analytics['expiresAt']) <= now+timedelta(days=1):
+            raise OperationError('ANALYTICS_FINITE_FUTURE_EXPIRY_REQUIRED')
     with operation(root):
         if recover:
-            packet = case_audit.decode(case_audit.read(journal, 4096))
-            if (set(packet) != {"schemaVersion", "old", "new", "token"} or packet["schemaVersion"] != 1
+            packet = case_audit.decode(case_audit.read(journal, 65536))
+            if (set(packet) not in ({"schemaVersion", "old", "new", "token"}, {"schemaVersion", "old", "new", "token", "analytics"}) or packet["schemaVersion"] != 1
                     or packet["old"] != expected_configuration
                     or not re.fullmatch("[0-9a-f]{64}", packet["new"])
                     or not re.fullmatch("[0-9a-f]{16}", packet["token"])):
                 raise OperationError("INVALID_CORE_ROTATION")
+            analytics = packet.get('analytics')
+            if analytics_requested and analytics is None:
+                raise OperationError('INVALID_ANALYTICS_CONFIGURATION')
+            if analytics is not None:
+                validate_analytics_intent(analytics)
         else:
             value = profile(root)
             if value["restored"]:
@@ -1014,23 +1083,38 @@ def rotate(root, expected_configuration, recover=False):
             if any(core_config.get(name) for name in ("policy", "policySignature", "policyKey")):
                 raise OperationError("CORE_POLICY_MUST_REMAIN_OFF")
             # Fail before replacing any key if another owner already runs the cluster.
-            with database(root, value), admin(value) as connection:
+            with database(root, value), admin(value, 'fraud_sandbox' if analytics is not None else 'postgres') as connection:
                 if connection.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()").fetchone()[0]:
                     raise OperationError("CORE_DATABASE_HAS_ACTIVE_CLIENTS")
+                if analytics is not None:
+                    if not connection.execute("SELECT to_regclass('sandbox.analytics_configuration_audit') IS NOT NULL").fetchone()[0]:
+                        raise OperationError('ANALYTICS_OPERATIONS_MIGRATION_REQUIRED')
+                    if connection.execute('SELECT EXISTS(SELECT 1 FROM sandbox.analytics_configuration_audit WHERE operation_id=%s)', (analytics['operationId'],)).fetchone()[0]:
+                        raise OperationError('ANALYTICS_CONFIGURATION_OPERATION_ALREADY_RECORDED')
             token = secrets.token_hex(8)
             stage = root / ("rotation-" + token)
             shutil.copytree(root / "private", stage)
             stage.chmod(0o700)
             try:
-                keys = list(stage.glob("*.key"))
-                if not 1 <= len(keys) <= 64:
+                keys = [] if analytics is not None else list(stage.glob("*.key"))
+                if analytics is None and not 1 <= len(keys) <= 64:
                     raise OperationError("INVALID_CORE_ROTATION")
                 for key in keys:
                     if not re.fullmatch("[a-z0-9_]{1,80}[.]key", key.name) or not key.with_suffix(".pub").is_file():
                         raise OperationError("INVALID_CORE_ROTATION")
                     rsa(stage, key.stem, key.with_suffix(".crt").is_file())
                 updated = json.loads((stage / "profile.json").read_bytes())
-                for name, url in updated["environment"].items():
+                if analytics is not None:
+                    validate_analytics_intent(analytics)
+                    core = case_audit.decode(case_audit.read(stage/'core.json', 1048576))
+                    if not set(analytics['members']) <= set(core['members']):
+                        raise OperationError('ANALYTICS_MEMBER_SCOPE_INVALID')
+                    updated['environment']['LMPS_SANDBOX_ANALYTICS_DATABASE_URL'] = (
+                        f"postgresql://lmps_analytics:{secrets.token_hex(24)}@127.0.0.1:{updated['port']}/fraud_sandbox?sslmode=disable")
+                    worker = case_audit.decode(case_audit.read(stage/'worker.json', 1048576))
+                    worker['behaviorMembers'] = analytics['members']
+                    (stage/'worker.json').write_bytes(case_audit.encode(worker))
+                for name, url in ([] if analytics is not None else updated["environment"].items()):
                     endpoint = urlsplit(url)
                     if not re.fullmatch("lmps_[a-z0-9_]{1,60}", endpoint.username or "") or endpoint.username == "lmps_local_admin":
                         raise OperationError("INVALID_CORE_ROTATION")
@@ -1045,6 +1129,8 @@ def rotate(root, expected_configuration, recover=False):
                     raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
                 packet = {"schemaVersion": 1, "old": expected_configuration,
                           "new": configuration_digest(stage), "token": token}
+                if analytics is not None:
+                    packet['analytics'] = analytics
                 write_new(journal, case_audit.encode(packet))
             except BaseException:
                 # Before the journal exists the database and authoritative private tree are unchanged.
@@ -1071,14 +1157,17 @@ def rotate(root, expected_configuration, recover=False):
         if value["restored"]:
             raise OperationError("RESTORED_CORE_IS_READ_ONLY")
         updated = case_audit.decode(case_audit.read(source / "profile.json", 1048576))
+        expected_variables = set(value['environment']) | ({'LMPS_SANDBOX_ANALYTICS_DATABASE_URL'} if analytics is not None else set())
         if (updated["system_identifier"] != value["system_identifier"] or updated["port"] != value["port"]
-                or updated["instance_id"] != value["instance_id"] or set(updated["environment"]) != set(value["environment"])):
+                or updated["instance_id"] != value["instance_id"] or set(updated["environment"]) != expected_variables):
             raise OperationError("INVALID_CORE_ROTATION")
-        with database(root, value), admin(value) as connection:
+        with database(root, value), admin(value, 'fraud_sandbox' if analytics is not None else 'postgres') as connection:
             if connection.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()").fetchone()[0]:
                 raise OperationError("CORE_DATABASE_HAS_ACTIVE_CLIENTS")
             with connection.transaction():
-                for name, url in updated["environment"].items():
+                if analytics is not None:
+                    apply_analytics_configuration(connection, updated, packet)
+                for name, url in ([] if analytics is not None else updated["environment"].items()):
                     endpoint = urlsplit(url)
                     original = urlsplit(value["environment"][name])
                     if (endpoint._replace(netloc=original.netloc) != original or endpoint.username != original.username
@@ -1090,6 +1179,19 @@ def rotate(root, expected_configuration, recover=False):
                     if role != (True,):
                         raise OperationError("INVALID_CORE_ROTATION")
                     connection.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(endpoint.username), sql.Literal(endpoint.password)))
+            if analytics is not None:
+                with psycopg.connect(updated['environment']['LMPS_SANDBOX_ANALYTICS_DATABASE_URL'], connect_timeout=3,
+                                     options='-c timezone=UTC -c statement_timeout=3000 -c lock_timeout=1000') as check:
+                    permitted = check.execute("""SELECT current_user='lmps_analytics' AND session_user=current_user
+                        AND pg_has_role(current_user,'lmps_analytics_client','USAGE')
+                        AND NOT(rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)
+                        AND NOT EXISTS(SELECT 1 FROM pg_roles r WHERE r.rolname NOT IN('lmps_analytics','lmps_analytics_client')
+                          AND pg_has_role(current_user,r.oid,'MEMBER')) FROM pg_roles WHERE rolname=current_user""").fetchone()
+                    if permitted != (True,):
+                        raise OperationError('ANALYTICS_CONFIGURATION_UNAVAILABLE')
+                    if datetime.fromisoformat(analytics['expiresAt']) > datetime.now(timezone.utc):
+                        if check.execute('SELECT sandbox.analytics_actor()').fetchone() != (analytics['members'],):
+                            raise OperationError('ANALYTICS_CONFIGURATION_UNAVAILABLE')
         # Both publication gaps are recoverable; every ordinary operation rejects the pending journal.
         if current == packet["old"]:
             if previous.exists():
@@ -1104,8 +1206,136 @@ def rotate(root, expected_configuration, recover=False):
                     raise OperationError("INVALID_CORE_ROTATION")
                 shutil.rmtree(candidate)
         journal.unlink()
-    return {"mode": "SYNTHETIC", "state": "ROTATED", "old_configuration_sha256": packet["old"],
-            "configuration_sha256": packet["new"], "policy_mode": "OFF"}
+    result = {"mode": "SYNTHETIC", "state": "ANALYTICS_CONFIGURED" if analytics is not None else "ROTATED", "old_configuration_sha256": packet["old"],
+              "configuration_sha256": packet["new"], "policy_mode": "OFF"}
+    if analytics is not None:
+        result.update(analyticsMembers=analytics['members'], analyticsExpiresAt=analytics['expiresAt'])
+    return result
+
+
+def validate_analytics_intent(intent):
+    if (not isinstance(intent, dict) or set(intent) != {'members', 'expiresAt', 'operationId'}
+            or not isinstance(intent['members'], list) or not 1 <= len(intent['members']) <= 100
+            or any(not isinstance(m, str) or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', m) for m in intent['members'])
+            or intent['members'] != sorted(set(intent['members']))
+            or not isinstance(intent['operationId'], str) or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', intent['operationId'])
+            or not isinstance(intent['expiresAt'], str)):
+        raise OperationError('INVALID_ANALYTICS_CONFIGURATION')
+    expires = datetime.fromisoformat(intent['expiresAt'])
+    if expires.tzinfo is None:
+        raise OperationError('INVALID_ANALYTICS_CONFIGURATION')
+
+
+def apply_analytics_configuration(connection, updated, packet):
+    intent = packet['analytics']
+    validate_analytics_intent(intent)
+    endpoint = urlsplit(updated['environment']['LMPS_SANDBOX_ANALYTICS_DATABASE_URL'])
+    if (endpoint.scheme != 'postgresql' or endpoint.hostname != '127.0.0.1' or endpoint.port != updated['port']
+            or endpoint.username != 'lmps_analytics' or endpoint.path != '/fraud_sandbox'
+            or endpoint.query != 'sslmode=disable' or endpoint.fragment or not re.fullmatch('[0-9a-f]{48}', endpoint.password or '')):
+        raise OperationError('INVALID_ANALYTICS_CONFIGURATION')
+    if not connection.execute("SELECT to_regclass('sandbox.analytics_configuration_audit') IS NOT NULL").fetchone()[0]:
+        raise OperationError('ANALYTICS_OPERATIONS_MIGRATION_REQUIRED')
+    connection.execute('SELECT pg_advisory_xact_lock(524316,2)')
+    previous = connection.execute('SELECT old_configuration,new_configuration,members,expires_at FROM sandbox.analytics_configuration_audit WHERE operation_id=%s',
+                                  (intent['operationId'],)).fetchone()
+    expected = (packet['old'], packet['new'], intent['members'], datetime.fromisoformat(intent['expiresAt']))
+    if previous is not None and previous != expected:
+        raise OperationError('ANALYTICS_CONFIGURATION_CONFLICT')
+    now = connection.execute('SELECT clock_timestamp()').fetchone()[0]
+    if previous is None and not now < expected[3] <= now+timedelta(days=1):
+        raise OperationError('ANALYTICS_FINITE_FUTURE_EXPIRY_REQUIRED')
+    role = connection.execute("SELECT NOT(rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls),rolcanlogin FROM pg_roles WHERE rolname='lmps_analytics'").fetchone()
+    extra = connection.execute("SELECT EXISTS(SELECT 1 FROM pg_roles WHERE rolname NOT IN('lmps_analytics','lmps_analytics_client') AND pg_has_role('lmps_analytics',oid,'MEMBER'))").fetchone()[0] if role else False
+    if role is not None and (role != (True, True) or extra):
+        raise OperationError('ANALYTICS_DESIGNATED_ROLE_INVALID')
+    if previous is None:
+        if role is None:
+            connection.execute('CREATE ROLE lmps_analytics LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS')
+        connection.execute('GRANT lmps_analytics_client TO lmps_analytics')
+        connection.execute(sql.SQL('ALTER ROLE lmps_analytics PASSWORD {}').format(sql.Literal(endpoint.password)))
+        connection.execute('INSERT INTO sandbox.analytics_principals(login,members,expires_at,enabled) VALUES(%s,%s,%s,true) ON CONFLICT(login) DO UPDATE SET members=EXCLUDED.members,expires_at=EXCLUDED.expires_at,enabled=true',
+                           ('lmps_analytics', intent['members'], expected[3]))
+        connection.execute('INSERT INTO sandbox.analytics_configuration_audit(operation_id,old_configuration,new_configuration,members,expires_at) VALUES(%s,%s,%s,%s,%s)',
+                           (intent['operationId'], *expected))
+    principal = connection.execute("SELECT members,expires_at,enabled FROM sandbox.analytics_principals WHERE login='lmps_analytics' FOR SHARE").fetchone()
+    if principal != (intent['members'], expected[3], True):
+        raise OperationError('ANALYTICS_CONFIGURATION_REVOKED_OR_CHANGED')
+
+
+def abort_analytics_configuration(root, expected_configuration):
+    root = owned(root)
+    if not re.fullmatch('[0-9a-f]{64}', expected_configuration or ''):
+        raise OperationError('CORE_CONFIGURATION_WITNESS_MISMATCH')
+    if (root/'.upgrade.json').exists() or (root/'.upgrade.json').is_symlink():
+        raise OperationError('CORE_UPGRADE_PENDING')
+    with operation(root):
+        journal = root/'.rotation.json'
+        packet = case_audit.decode(case_audit.read(journal, 65536))
+        if (set(packet) != {'schemaVersion', 'old', 'new', 'token', 'analytics'} or packet['schemaVersion'] != 1
+                or packet['old'] != expected_configuration or not re.fullmatch('[0-9a-f]{64}', packet['new'])
+                or not re.fullmatch('[0-9a-f]{16}', packet['token'])):
+            raise OperationError('INVALID_ANALYTICS_CONFIGURATION')
+        validate_analytics_intent(packet['analytics'])
+        value = profile(root, maintenance=True)
+        if value['restored'] or configuration_witness(root) != packet['old']:
+            raise OperationError('ANALYTICS_CONFIGURATION_ABORT_DENIED')
+        stage = root/('rotation-'+packet['token'])
+        if (stage.is_symlink() or stage.is_junction() or stage.resolve().parent != root
+                or (stage.exists() and configuration_digest(stage) != packet['new'])):
+            raise OperationError('INVALID_ANALYTICS_CONFIGURATION')
+        with database(root, value), admin(value, 'fraud_sandbox') as connection:
+            if connection.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()").fetchone()[0]:
+                raise OperationError('CORE_DATABASE_HAS_ACTIVE_CLIENTS')
+            if connection.execute('SELECT EXISTS(SELECT 1 FROM sandbox.analytics_configuration_audit WHERE operation_id=%s)',
+                                   (packet['analytics']['operationId'],)).fetchone()[0]:
+                raise OperationError('ANALYTICS_CONFIGURATION_ALREADY_COMMITTED')
+        if stage.exists():
+            shutil.rmtree(stage)
+        journal.unlink()
+    return {'mode': 'SYNTHETIC', 'state': 'ANALYTICS_CONFIGURATION_ABORTED', 'configuration_sha256': expected_configuration}
+
+
+def analysis_jobs(root, expected_configuration, member, sender, action, *, operation_id=None, expected_revision=None, reason=None):
+    root = owned(root)
+    if (not re.fullmatch('[0-9a-f]{64}', expected_configuration or '')
+            or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', member or '')
+            or (sender is not None and not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', sender))
+            or action not in ('STATUS', 'REQUEUE')):
+        raise OperationError('INVALID_ANALYSIS_OPERATION')
+    if action == 'REQUEUE' and (sender is None or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', operation_id or '')
+            or type(expected_revision) is not int or not 0 <= expected_revision < 9223372036854775807
+            or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', reason or '')):
+        raise OperationError('ANALYSIS_REVIEW_ID_REVISION_AND_REASON_REQUIRED')
+    with operation(root):
+        value = profile(root)
+        if value['restored']:
+            raise OperationError('RESTORED_CORE_IS_READ_ONLY')
+        if configuration_witness(root) != expected_configuration:
+            raise OperationError('CORE_CONFIGURATION_WITNESS_MISMATCH')
+        core = case_audit.decode(case_audit.read(root/'private/core.json', 1048576))
+        if member not in core['members']:
+            raise OperationError('ANALYSIS_MEMBER_SCOPE_DENIED')
+        if any(core.get(name) for name in ('policy', 'policySignature', 'policyKey')):
+            raise OperationError('CORE_POLICY_MUST_REMAIN_OFF')
+        with database(root, value, readonly=action == 'STATUS'), admin(value, 'fraud_sandbox') as connection:
+            if connection.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()").fetchone()[0]:
+                raise OperationError('CORE_DATABASE_HAS_ACTIVE_CLIENTS')
+            if not connection.execute("SELECT to_regclass('sandbox.analysis_reviews') IS NOT NULL").fetchone()[0]:
+                raise OperationError('ANALYTICS_OPERATIONS_MIGRATION_REQUIRED')
+            if action == 'REQUEUE':
+                receipt = connection.execute('SELECT sandbox.review_analysis_job(%s,%s,%s,%s,%s,%s)',
+                    (member, sender, 'LAK', operation_id, expected_revision, reason)).fetchone()[0]
+                return {'mode': 'SYNTHETIC', 'receipt': receipt, 'paymentDispatch': False}
+            rows = connection.execute("""SELECT jsonb_build_object('member',q.member,'sender',q.sender,'currency',q.currency,
+                'generation',q.generation,'completedGeneration',q.completed_generation,'controlRevision',q.control_revision,
+                'attempts',q.attempts,'nextAt',q.next_at,'leaseUntil',q.lease_until,'lastActivity',q.last_activity,
+                'state',CASE WHEN q.generation=q.completed_generation THEN 'IDLE' WHEN q.lease_until>clock_timestamp() THEN 'LEASED'
+                  WHEN q.attempts=5 THEN 'QUARANTINED' ELSE 'QUEUED' END) FROM sandbox.analysis_jobs q
+                WHERE q.member=%s AND (%s::text IS NULL OR q.sender=%s) ORDER BY q.sender,q.currency LIMIT 51""",
+                (member, sender, sender)).fetchall()
+            return {'mode': 'SYNTHETIC', 'member': member, 'items': [row[0] for row in rows[:50]],
+                    'truncated': len(rows) > 50, 'limit': 50, 'paymentDispatch': False}
 
 
 def backup(root, output, key, *, _locked=False):
@@ -1301,7 +1531,7 @@ def restore(root, encrypted, key, witness, pg_bin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch", "rotate", "upgrade")
+        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch", "rotate", "upgrade", "analytics-configure", "analysis-jobs")
     )
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--pg-bin", type=Path)
@@ -1316,6 +1546,10 @@ def main():
     parser.add_argument("--configuration-sha256")
     parser.add_argument("--actor")
     parser.add_argument("--member")
+    parser.add_argument('--analytics-members', nargs='+')
+    parser.add_argument('--expires-at')
+    parser.add_argument('--account')
+    parser.add_argument('--analysis-action', choices=('STATUS', 'REQUEUE'), default='STATUS')
     parser.add_argument("--action", choices=("PAUSE", "RESUME", "STATUS"))
     parser.add_argument("--operation-id")
     parser.add_argument("--expected-revision", type=int)
@@ -1352,6 +1586,18 @@ def main():
                              args.output, args.key, recover=args.recover, abort=args.abort)
         elif args.command == "rotate":
             result = rotate(args.root, args.configuration_sha256, args.recover)
+        elif args.command == 'analytics-configure':
+            if args.recover and args.abort:
+                raise OperationError('INVALID_ANALYTICS_CONFIGURATION')
+            if args.abort:
+                result = abort_analytics_configuration(args.root, args.configuration_sha256)
+            else:
+                intent = {} if args.recover else {'members': sorted(args.analytics_members) if args.analytics_members else None,
+                                                  'expiresAt': args.expires_at, 'operationId': args.operation_id}
+                result = rotate(args.root, args.configuration_sha256, args.recover, analytics=intent)
+        elif args.command == 'analysis-jobs':
+            result = analysis_jobs(args.root, args.configuration_sha256, args.member, args.account, args.analysis_action,
+                                   operation_id=args.operation_id, expected_revision=args.expected_revision, reason=args.reason)
         elif args.command == "backup":
             result = backup(args.root, args.output, args.key)
         elif args.command == "restore":
@@ -1384,6 +1630,7 @@ def main():
         psycopg.Error,
         OSError,
         ValueError,
+        KeyError,
         TypeError,
         AttributeError,
         RuntimeError,

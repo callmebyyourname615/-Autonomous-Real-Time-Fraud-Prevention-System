@@ -46,3 +46,11 @@ Follow [BH01-BH05](BACKEND_HARDENING.md) while external prerequisites remain pen
 BH01-BH05 verified: **5/5** independent synthetic engineering increments closed. See the current HANDOFF for evidence, measured limits and exact blocked next task. Core milestone/production acceptance denominators above remain unchanged.
 
 BH06-BH10 verified: **5/5** additional independent synthetic engineering increments; BH01-BH10 total **10/10**. These checks do not change the 14/20 core milestone or original phase acceptance counts. See the current HANDOFF for exact verification and blocked next task.
+
+## BH16-BH20 implementation status
+
+The next five independent backend increments now have implementation and successful Go/Python build evidence only. See [BACKEND_HARDENING.md](BACKEND_HARDENING.md) and the latest [HANDOFF.md](HANDOFF.md). All five acceptance items remain unchecked; no runtime/migration verification or production-readiness claim is made. The original roadmap and 14/20 CR closure remain unchanged.
+
+## BH21-BH25 implementation status
+
+The next five independent increments now implement owned analytics configuration, generation-safe scheduling, reviewed analysis recovery, server-side flow aggregation and storage/scope readiness. Build/compile checks passed; all five acceptance items remain unchecked. See BACKEND_HARDENING.md and the latest HANDOFF. No runtime/migration verification or production acceptance was performed; original CR closure remains 14/20 and approved phase counts remain unchanged.

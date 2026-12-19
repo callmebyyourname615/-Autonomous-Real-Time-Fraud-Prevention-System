@@ -2,11 +2,19 @@
 
 Initial edition, 17 December 2026 · [Executive overview](index.html) · [Latest handoff and next steps](HANDOFF.md)
 
-**Objective** Assess payments before they reach LMPSCore. Automatically reject high-risk transactions under a validated policy without waiting for manual review. Notify staff afterward and use verified outcomes to improve future models. A rule match, high score or block does not establish fraud.
+**Long-term objective** Assess payments before they reach LMPSCore. Automatically reject high-risk transactions under a validated policy without waiting for manual review. Notify staff afterward and use verified outcomes to improve future models. A rule match, high score or block does not establish fraud.
+
+## Current priority - AF01 alert-first delivery
+
+The owner confirmed **score 100 -> automatic WhatsApp alert only**, with automatic score-based blocking disabled for this delivery. Follow [AF01 / WA01-WA05](ALERT_FIRST_ROADMAP.md): qualification, durable alert jobs, loopback worker, core verification, then WhatsApp integration. The owner will create a compatible group after the local core succeeds; no group/provider is configured yet.
+
+AF01 is the starter sequence. Preserve all original phases and the long-term validated automatic-blocking direction; continue the original roadmap under its existing prerequisites after the starter core. Completed work is not reset.
+
+Core score100 qualification, durable alerts, existing-worker local receipts and bounded signed inquiry/metrics are implemented and compiled only. Accepted progress remains **0/25 tasks and 0/5 phases**, pending runtime verification. BH16-BH20 and BH21-BH25 now have core implementation with build/compile evidence only (0/5 accepted in each continuation); see the latest HANDOFF for scope, limits and next inputs. Real WhatsApp integration remains blocked on the account/provider/group and required permissions. Original CR15-CR19 and P00-P11 approval gates remain open; core closure stays 14/20 and accepted progress stays 6/147. Read the latest HANDOFF entry before older completed-work entries.
 
 ## Start every session here
 
-Start with the Current fraud capability BH11-BH15 section at the top of [HANDOFF.md](HANDOFF.md) for current implementation, verification, blockers and exact next steps. The older [profile handoff](HANDOFF.md#codex-profile-change-handoff) preserves supporting context and tools; its old next-task references are superseded by the current execution section.
+Start with the Current BH21-BH25 implementation - build only section at the top of [HANDOFF.md](HANDOFF.md) for the active priority, compilation evidence and limitations. The completed BH11-BH15 section retains supporting engineering evidence. The older [profile handoff](HANDOFF.md#codex-profile-change-handoff) preserves supporting context and tools; its old next-task references are superseded by the current execution section.
 
 1. Read the latest entry and blockers in [HANDOFF.md](HANDOFF.md), then check the phase list below. For the first session, start with [P00.01.1](P00.md) to appoint owners and prepare data requests.
 2. Run `python3 progress.py` from this directory for a read-only summary of the Markdown checklists. Without Python, read the unchecked items directly.

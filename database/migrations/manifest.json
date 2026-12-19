@@ -48,6 +48,22 @@
     {
       "file": "012_account_activity.sql",
       "sha256": "1bd95b05e3b9a73000e53414c25011e5588d8ef0a7b90652384cf05a1e4b049f"
+    },
+    {
+      "file": "013_score100_alerts.sql",
+      "sha256": "2d3544b4529def771ebf306167409a8a049a1b116f1b038e697607272a07167f"
+    },
+    {
+      "file": "014_activity_counters.sql",
+      "sha256": "66b45a5f9b76f83250fc476d43a5934593f4c442b8cc526c28d464c4e227a35e"
+    },
+    {
+      "file": "015_behavior_analysis.sql",
+      "sha256": "436dfe90efa1187876f6817471c236597aef226ce04871852cf9bd10274d4407"
+    },
+    {
+      "file": "016_analysis_operations.sql",
+      "sha256": "789d48092a444d8090d17172540f2f0b37c2271be6972b0aef68a3c0c3de50ec"
     }
   ]
 }

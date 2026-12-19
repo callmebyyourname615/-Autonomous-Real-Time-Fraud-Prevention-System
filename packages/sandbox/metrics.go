@@ -34,7 +34,7 @@ func (s Store) observe(stage string, duration time.Duration, failed bool) {
 		return
 	}
 	switch stage {
-	case "admission", "core_circuit", "authentication", "decision_transaction", "dispatch_claim", "dispatch", "outcome_persistence", "response_signing", "outbox_delivery":
+	case "admission", "core_circuit", "authentication", "decision_transaction", "dispatch_claim", "dispatch", "outcome_persistence", "response_signing", "outbox_delivery", "analysis_refresh":
 	default:
 		return // Never allow a request, member, account or error string to become a label.
 	}
@@ -82,6 +82,9 @@ func (s Store) WriteMetrics(ctx context.Context, w io.Writer) error {
 	fmt.Fprintln(w, "# TYPE lmps_mock_outbox_oldest_seconds gauge")
 	fmt.Fprintf(w, "lmps_mock_outbox_oldest_seconds %g\n", oldest)
 	s.writeStages(w)
+	if s.Score100Alerts {
+		return s.writeAlertMetrics(ctx, w)
+	}
 	return nil
 }
 
@@ -104,6 +107,62 @@ func (s Store) WriteOutboxMetrics(ctx context.Context, w io.Writer) error {
 	fmt.Fprintln(w, "# TYPE lmps_mock_outbox_oldest_seconds gauge")
 	fmt.Fprintf(w, "lmps_mock_outbox_oldest_seconds %g\n", oldest)
 	s.writeStages(w)
+	if s.Score100Alerts {
+		return s.writeAlertMetrics(ctx, w)
+	}
+	return nil
+}
+
+func (s Store) writeAlertMetrics(ctx context.Context, w io.Writer) error {
+	var pending, quarantined int
+	var oldest float64
+	if err := s.Pool.QueryRow(ctx, `WITH pending AS MATERIALIZED (
+	 SELECT a.decided_at,o.quarantined_at FROM sandbox.score100_alerts a
+	 JOIN sandbox.mock_outbox o USING(event_id)
+	 WHERE NOT EXISTS(SELECT 1 FROM sandbox.score100_alert_receipts r WHERE r.event_id=a.event_id)
+	 ORDER BY a.decided_at,a.event_id LIMIT 1001)
+	 SELECT count(*),count(*) FILTER(WHERE quarantined_at IS NOT NULL),
+	 COALESCE(greatest(extract(epoch FROM clock_timestamp()-min(decided_at)),0),0) FROM pending`).Scan(&pending, &quarantined, &oldest); err != nil {
+		return err
+	}
+	fmt.Fprintln(w, "# TYPE lmps_mock_score100_pending_sample gauge")
+	fmt.Fprintf(w, "lmps_mock_score100_pending_sample %d\n", min(pending, 1000))
+	fmt.Fprintln(w, "# TYPE lmps_mock_score100_pending_truncated gauge")
+	truncated := 0
+	if pending > 1000 {
+		truncated = 1
+	}
+	fmt.Fprintf(w, "lmps_mock_score100_pending_truncated %d\n", truncated)
+	fmt.Fprintln(w, "# TYPE lmps_mock_score100_quarantined_sample gauge")
+	fmt.Fprintf(w, "lmps_mock_score100_quarantined_sample %d\n", min(quarantined, 1000))
+	fmt.Fprintln(w, "# TYPE lmps_mock_score100_oldest_pending_seconds gauge")
+	fmt.Fprintf(w, "lmps_mock_score100_oldest_pending_seconds %g\n", oldest)
+	return nil
+}
+
+// WriteAnalysisMetrics uses only the dedicated worker's member-scoped aggregate function.
+func (s Store) WriteAnalysisMetrics(ctx context.Context, w io.Writer) error {
+	if s.Pool == nil {
+		return errors.New("analysis metrics store is not configured")
+	}
+	var pending, quarantined int64
+	var truncated bool
+	var oldest float64
+	if err := s.Pool.QueryRow(ctx, `SELECT pending_sample,quarantined_sample,truncated,oldest_seconds FROM sandbox.analysis_status()`).Scan(&pending, &quarantined, &truncated, &oldest); err != nil {
+		return err
+	}
+	fmt.Fprintln(w, "# TYPE lmps_mock_analysis_pending_sample gauge")
+	fmt.Fprintf(w, "lmps_mock_analysis_pending_sample %d\n", pending)
+	fmt.Fprintln(w, "# TYPE lmps_mock_analysis_quarantined_sample gauge")
+	fmt.Fprintf(w, "lmps_mock_analysis_quarantined_sample %d\n", quarantined)
+	fmt.Fprintln(w, "# TYPE lmps_mock_analysis_truncated gauge")
+	flag := 0
+	if truncated {
+		flag = 1
+	}
+	fmt.Fprintf(w, "lmps_mock_analysis_truncated %d\n", flag)
+	fmt.Fprintln(w, "# TYPE lmps_mock_analysis_oldest_seconds gauge")
+	fmt.Fprintf(w, "lmps_mock_analysis_oldest_seconds %g\n", oldest)
 	return nil
 }
 

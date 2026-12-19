@@ -1,5 +1,8 @@
 {
   "mode": "SYNTHETIC",
+  "score100Alerts": false,
+  "activityCounters": false,
+  "behaviorAnalysis": false,
   "dispatchOperators": {},
   "certificate": "gateway.crt",
   "privateKey": "gateway.key",

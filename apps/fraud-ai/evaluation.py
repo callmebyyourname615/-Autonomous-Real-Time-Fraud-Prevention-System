@@ -13,6 +13,7 @@ from pathlib import Path
 from time import monotonic
 
 import psycopg
+from behavior import validate_behavior
 from catalog import (
     FEATURES,
     DatasetCatalog,
@@ -86,7 +87,22 @@ def replay_input(row):
         context = row.get('context')
         if context is not None:
             require(isinstance(context, dict) and context.get('schemaVersion') == 'synthetic-risk-context-v1'
-                    and set(context) <= {'schemaVersion', 'profile', 'activity'})
+                    and set(context) <= {'schemaVersion', 'profile', 'activity', 'behavior'})
+            if 'behavior' in context:
+                validate_behavior(context['behavior'], observed, item['amountLak'])
+                behavior = context['behavior']
+                if behavior['flows']['status'] == 'AVAILABLE':
+                    flow = behavior['flows']['windows'][0]
+                    item['flowIncoming5mLak'] = flow['incomingLak']
+                    item['flowTurnover5mBps'] = flow['projectedTurnoverBps']
+                if behavior['analysisStatus'] == 'AVAILABLE':
+                    snapshot = behavior['snapshot']
+                    for profile in snapshot['profiles']:
+                        if profile['days'] == 30 and profile['status'] == 'AVAILABLE':
+                            item['behavior30P90Lak'] = profile['p90Lak']
+                    graph = snapshot['graph']
+                    if graph['status'] == 'AVAILABLE':
+                        item.update(graphFanIn=graph['fanIn'], graphFanOut=graph['fanOut'], graphCyclesDepth3=graph['cyclesDepth3'])
             if 'profile' in context:
                 validate_profile(context['profile'], observed, item['medianLak'])
                 for window in context['profile']['windows'][1:]:

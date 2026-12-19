@@ -93,6 +93,8 @@ func (p Payment) fingerprint() string {
 }
 
 type DecisionEvidence struct {
+	Behavior        *BehaviorEvidence          `json:"behavior,omitempty"`
+	CounterVersion  string                     `json:"counterVersion,omitempty"`
 	Candidate       *CandidateEvidence         `json:"candidate,omitempty"`
 	RiskContext     *RiskContextEvidence       `json:"riskContext,omitempty"`
 	Profile         *ProfileEvidence           `json:"profile,omitempty"`
@@ -131,13 +133,16 @@ type Record struct {
 }
 
 type Store struct {
-	Rules           *RuleCatalog
-	RiskContext     bool
-	Profiles        *ProfileCatalog
-	Pool            *pgxpool.Pool
-	Policy          *Policy
-	DurableDispatch bool
-	metrics         *stageMetrics
+	BehaviorAnalysis bool
+	ActivityCounters bool
+	Score100Alerts   bool
+	Rules            *RuleCatalog
+	RiskContext      bool
+	Profiles         *ProfileCatalog
+	Pool             *pgxpool.Pool
+	Policy           *Policy
+	DurableDispatch  bool
+	metrics          *stageMetrics
 }
 
 func scan(row pgx.Row) (Record, error) {
@@ -214,6 +219,9 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 	if err != nil {
 		return Record{}, err
 	}
+	if s.Score100Alerts && (mode != "OFF" || s.Rules == nil) {
+		return Record{}, errors.New("score100 alerts require OFF policy and candidate rules")
+	}
 	var profile *ProfileEvidence
 	if s.Profiles != nil {
 		snapshot := s.Profiles.Snapshot(p.Member, p.Sender, p.Currency, now)
@@ -226,7 +234,11 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 	if median <= 0 {
 		return Record{}, errors.New("synthetic profile unavailable")
 	}
-	signals, attempts, activity, err := runtimeActivity(ctx, tx, p, now, s.RiskContext)
+	activitySource := runtimeActivity
+	if s.ActivityCounters {
+		activitySource = runtimeCounterActivity
+	}
+	signals, attempts, activity, err := activitySource(ctx, tx, p, now, s.RiskContext)
 	if err != nil {
 		return Record{}, err
 	}
@@ -248,6 +260,18 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 	}
 	evidence := &DecisionEvidence{Amount: p.Amount, Median: median, Signals: signals, AmountPoints: decision.AmountPoints,
 		FrequencyPoints: decision.FrequencyPoints, Reasons: reasons, Profile: profile, RiskContext: activity}
+	if s.BehaviorAnalysis {
+		if !s.ActivityCounters {
+			return Record{}, errors.New("behavior analysis requires durable activity counters")
+		}
+		evidence.Behavior, err = runtimeBehavior(ctx, tx, p, now)
+		if err != nil {
+			return Record{}, err
+		}
+	}
+	if s.ActivityCounters {
+		evidence.CounterVersion = "synthetic-durable-counters-v1"
+	}
 	if s.Rules != nil {
 		evidence.Candidate, err = s.Rules.Evaluate(CandidateInput(p, now, attempts, evidence), now)
 		if err != nil {
@@ -275,6 +299,11 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 	}
 	if err := event(ctx, tx, result.RequestID+":decision", result.RequestID, "DECISION", state); err != nil {
 		return Record{}, err
+	}
+	if s.Score100Alerts {
+		if err := retainRiskAlert(ctx, tx, p.Member, p.Service, result); err != nil {
+			return Record{}, err
+		}
 	}
 	return Record{Result: result, Fingerprint: p.fingerprint(), Payload: body, Signature: signature}, tx.Commit(ctx)
 }

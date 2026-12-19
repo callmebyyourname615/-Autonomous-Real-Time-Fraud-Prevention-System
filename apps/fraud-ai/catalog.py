@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import psycopg
+from behavior import validate_behavior
 from datasets import USES, canonical, make_bundle, utc
 from intake import timestamp
 from outcomes import OutcomeError, actor, capture, connect, recheck
@@ -23,6 +24,7 @@ FEATURES = ('amountLak', 'medianLak', 'attempts5m', 'attempts1m', 'attempts10m',
 PARTS = ('TRAIN', 'VALIDATION', 'TEST', 'AUDIT')
 SCHEMA = 'synthetic-frozen-dataset-v1'
 MAX_PART_BYTES = 67108864
+MAX_ACTIVITY_COUNT = 1_000_000_000
 
 
 def sha(data):
@@ -112,7 +114,7 @@ def feature_row(row, transaction):
             raise ValueError('Incompatible feature evidence')
         values = {name: signals[name] for name in FEATURES[3:]}
         values.update(amountLak=evidence['amountLak'], medianLak=evidence['medianLak'], attempts5m=decision['attempts5m'])
-        if any(type(values[name]) is not int or not 0 <= values[name] <= 10001 for name in FEATURES[2:-1]):
+        if any(type(values[name]) is not int or not 0 <= values[name] <= MAX_ACTIVITY_COUNT for name in FEATURES[2:-1]):
             raise ValueError('Invalid feature counts')
         if (any(type(values[name]) is not int or not 0 < values[name] <= 9223372036854775807 for name in FEATURES[:2])
                 or str(values['amountLak']) != str(transaction['amount'])
@@ -140,6 +142,9 @@ def feature_row(row, transaction):
             activity = evidence['riskContext']
             validate_activity(activity, observed)
             result.setdefault('context', {'schemaVersion': 'synthetic-risk-context-v1'})['activity'] = activity
+        if 'behavior' in evidence:
+            validate_behavior(evidence['behavior'], observed, int(values['amountLak']))
+            result.setdefault('context', {'schemaVersion': 'synthetic-risk-context-v1'})['behavior'] = evidence['behavior']
         return result
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise OutcomeError('DATASET_FEATURE_EVIDENCE_UNAVAILABLE') from error
@@ -170,7 +175,7 @@ def validate_activity(activity, observed):
             or activity['basis'] != 'AUTHENTICATED_RETAINED_LOCAL_ACTIVITY'
             or timestamp(activity['asOf']) != observed or timestamp(activity['windowEnd']) != observed
             or timestamp(activity['windowStart']) != observed - timedelta(hours=24)
-            or type(activity['priorAttempts24h']) is not int or not 0 <= activity['priorAttempts24h'] <= 10000):
+            or type(activity['priorAttempts24h']) is not int or not 0 <= activity['priorAttempts24h'] < MAX_ACTIVITY_COUNT):
         raise ValueError('Invalid retained activity')
     recipient, unresolved = activity['recipient'], activity['unresolved']
     if (not isinstance(recipient, dict) or set(recipient) != {'status', 'priorAttempts', 'lastSeenAt'}

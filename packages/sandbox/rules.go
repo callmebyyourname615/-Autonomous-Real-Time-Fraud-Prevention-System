@@ -40,11 +40,11 @@ type RuleCatalog struct {
 
 func ruleGroup(feature string) string {
 	switch feature {
-	case "AMOUNT_MEDIAN_BPS", "AMOUNT_PROFILE_30_BPS", "AMOUNT_PROFILE_90_BPS":
+	case "AMOUNT_MEDIAN_BPS", "AMOUNT_PROFILE_30_BPS", "AMOUNT_PROFILE_90_BPS", "AMOUNT_BEHAVIOR_P90_30_BPS":
 		return "AMOUNT"
-	case "ATTEMPTS_1M", "ATTEMPTS_5M", "ATTEMPTS_10M", "ATTEMPTS_1H", "ATTEMPTS_24H", "DISTINCT_RECIPIENTS_5M":
+	case "ATTEMPTS_1M", "ATTEMPTS_5M", "ATTEMPTS_10M", "ATTEMPTS_1H", "ATTEMPTS_24H", "DISTINCT_RECIPIENTS_5M", "FLOW_INCOMING_5M_LAK", "FLOW_PROJECTED_TURNOVER_5M_BPS":
 		return "VELOCITY"
-	case "RECIPIENT_UNSEEN_24H":
+	case "RECIPIENT_UNSEEN_24H", "GRAPH_FAN_IN_24H", "GRAPH_FAN_OUT_24H", "GRAPH_CYCLES_3_24H":
 		return "RECIPIENT"
 	case "READY_COUNT", "SENDING_COUNT", "UNKNOWN_COUNT":
 		return "UNRESOLVED"
@@ -90,6 +90,12 @@ func (c *RuleCatalog) Scope(member, service string, now time.Time) error {
 }
 
 type RuleInput struct {
+	FlowIncoming5mLak      *string                    `json:"flowIncoming5mLak"`
+	FlowTurnover5mBps      *string                    `json:"flowTurnover5mBps"`
+	Behavior30P90          *int64                     `json:"behavior30P90Lak"`
+	GraphFanIn             *int                       `json:"graphFanIn"`
+	GraphFanOut            *int                       `json:"graphFanOut"`
+	GraphCycles            *int                       `json:"graphCyclesDepth3"`
 	Member                 string                     `json:"member"`
 	Service                string                     `json:"service"`
 	Currency               string                     `json:"currency"`
@@ -123,13 +129,29 @@ func CandidateInput(p Payment, asOf time.Time, attempts int, evidence *DecisionE
 		i.RecipientPriorAttempts = &evidence.RiskContext.Recipient.PriorAttempts
 		i.Ready, i.Sending, i.Unknown = evidence.RiskContext.Unresolved.Ready, evidence.RiskContext.Unresolved.Sending, evidence.RiskContext.Unresolved.Unknown
 	}
+	if b := evidence.Behavior; b != nil {
+		if b.Flows.Status == "AVAILABLE" && len(b.Flows.Windows) == 3 {
+			i.FlowIncoming5mLak = &b.Flows.Windows[0].IncomingLak
+			i.FlowTurnover5mBps = b.Flows.Windows[0].ProjectedTurnoverBps
+		}
+		if b.AnalysisStatus == "AVAILABLE" && b.Snapshot != nil {
+			for _, p := range b.Snapshot.Profiles {
+				if p.Days == 30 && p.Status == "AVAILABLE" {
+					i.Behavior30P90 = p.P90
+				}
+			}
+			if g := b.Snapshot.Graph; g.Status == "AVAILABLE" {
+				i.GraphFanIn, i.GraphFanOut, i.GraphCycles = g.FanIn, g.FanOut, g.CyclesDepth3
+			}
+		}
+	}
 	return i
 }
 
 func (i RuleInput) valid(now time.Time) bool {
 	s := i.Signals
 	if !syntheticID.MatchString(i.Member) || i.Service != "SIM-TRANSFER" || i.Currency != "LAK" || i.AsOf.IsZero() || i.AsOf.After(now) || i.Amount <= 0 || i.Median <= 0 ||
-		s == nil || s.Version != "synthetic-velocity-v1" || s.Attempts1m < 1 || s.Attempts1m > i.Attempts || i.Attempts > s.Attempts10m || s.Attempts10m > s.Attempts1h || s.Attempts1h > s.Attempts24h || s.Attempts24h > 10001 ||
+		s == nil || s.Version != "synthetic-velocity-v1" || s.Attempts1m < 1 || s.Attempts1m > i.Attempts || i.Attempts > s.Attempts10m || s.Attempts10m > s.Attempts1h || s.Attempts1h > s.Attempts24h || s.Attempts24h > contracts.MaxActivityCount ||
 		s.DistinctRecipients5m < 1 || s.DistinctRecipients5m > i.Attempts || len(s.AttemptAmount5m) > 40 {
 		return false
 	}
@@ -142,8 +164,21 @@ func (i RuleInput) valid(now time.Time) bool {
 			return false
 		}
 	}
-	for _, median := range []*int64{i.Profile30Median, i.Profile90Median} {
+	for _, median := range []*int64{i.Profile30Median, i.Profile90Median, i.Behavior30P90} {
 		if median != nil && *median <= 0 {
+			return false
+		}
+	}
+	for _, text := range []*string{i.FlowIncoming5mLak, i.FlowTurnover5mBps} {
+		if text != nil {
+			value, ok := new(big.Int).SetString(*text, 10)
+			if !ok || len(*text) > 50 || value.Sign() < 0 || value.String() != *text {
+				return false
+			}
+		}
+	}
+	for _, count := range []*int{i.GraphFanIn, i.GraphFanOut, i.GraphCycles} {
+		if count != nil && (*count < 0 || *count > 5000) {
 			return false
 		}
 	}
@@ -198,6 +233,24 @@ func (i RuleInput) matches(rule CandidateRule) (bool, bool) {
 		median = i.Profile30Median
 	case "AMOUNT_PROFILE_90_BPS":
 		median = i.Profile90Median
+	case "AMOUNT_BEHAVIOR_P90_30_BPS":
+		median = i.Behavior30P90
+	case "FLOW_INCOMING_5M_LAK", "FLOW_PROJECTED_TURNOVER_5M_BPS":
+		text := i.FlowIncoming5mLak
+		if rule.Feature == "FLOW_PROJECTED_TURNOVER_5M_BPS" {
+			text = i.FlowTurnover5mBps
+		}
+		if text == nil {
+			return false, false
+		}
+		amount, _ := new(big.Int).SetString(*text, 10)
+		return amount.Cmp(big.NewInt(rule.Threshold)) >= 0, true
+	case "GRAPH_FAN_IN_24H", "GRAPH_FAN_OUT_24H", "GRAPH_CYCLES_3_24H":
+		count := map[string]*int{"GRAPH_FAN_IN_24H": i.GraphFanIn, "GRAPH_FAN_OUT_24H": i.GraphFanOut, "GRAPH_CYCLES_3_24H": i.GraphCycles}[rule.Feature]
+		if count == nil {
+			return false, false
+		}
+		value = int64(*count)
 	case "ATTEMPTS_1M":
 		value = int64(i.Signals.Attempts1m)
 	case "ATTEMPTS_5M":

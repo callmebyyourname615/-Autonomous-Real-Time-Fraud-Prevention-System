@@ -29,6 +29,11 @@ func (s Store) RunOutbox(ctx context.Context, publisherPool, sinkPool *pgxpool.P
 					if err := sink.ReceiveNotice(delivery, "SIM-CORE-NOTICES", notice); err != nil {
 						return err
 					}
+					if notice.Alert != nil {
+						if err := sink.ReceiveRiskAlert(delivery, *notice.Alert); err != nil {
+							return err
+						}
+					}
 					if deliver != nil {
 						return deliver(delivery, notice)
 					}
@@ -51,14 +56,15 @@ func (s Store) RunOutbox(ctx context.Context, publisherPool, sinkPool *pgxpool.P
 
 // Notice has no payment payload, signature, account or dispatch capability.
 type Notice struct {
-	EventID     string    `json:"eventId"`
-	RequestID   string    `json:"requestId"`
-	Member      string    `json:"member"`
-	Kind        string    `json:"kind"`
-	State       string    `json:"state"`
-	Action      string    `json:"action"`
-	WouldAction string    `json:"wouldAction"`
-	KnownAt     time.Time `json:"knownAt"`
+	Alert       *RiskAlert `json:"alert,omitempty"`
+	EventID     string     `json:"eventId"`
+	RequestID   string     `json:"requestId"`
+	Member      string     `json:"member"`
+	Kind        string     `json:"kind"`
+	State       string     `json:"state"`
+	Action      string     `json:"action"`
+	WouldAction string     `json:"wouldAction"`
+	KnownAt     time.Time  `json:"knownAt"`
 }
 
 type Delivery struct {
@@ -80,19 +86,40 @@ func (s Store) claimNotice(ctx context.Context) (claim, bool, error) {
 	}
 	defer rollback(tx)
 	var candidate claim
-	err = tx.QueryRow(ctx, `SELECT e.event_id,e.request_id,e.kind,e.state,o.attempts,c.member,c.action,c.would_action,e.known_at
+	query := `SELECT e.event_id,e.request_id,e.kind,e.state,o.attempts,c.member,c.action,c.would_action,e.known_at
 		FROM sandbox.mock_outbox o JOIN sandbox.mock_events e USING(event_id)
         JOIN sandbox.case_notice_context c USING(event_id)
 		WHERE o.published_at IS NULL AND o.quarantined_at IS NULL AND o.next_attempt_at<=clock_timestamp()
 		AND (o.lease_expires_at IS NULL OR o.lease_expires_at<=clock_timestamp())
-		ORDER BY e.known_at,e.event_id FOR UPDATE OF o SKIP LOCKED LIMIT 1`).Scan(
+		ORDER BY e.known_at,e.event_id FOR UPDATE OF o SKIP LOCKED LIMIT 1`
+	var alertBody []byte
+	columns := []any{
 		&candidate.EventID, &candidate.RequestID, &candidate.Kind, &candidate.State, &candidate.attempts,
-		&candidate.Member, &candidate.Action, &candidate.WouldAction, &candidate.KnownAt)
+		&candidate.Member, &candidate.Action, &candidate.WouldAction, &candidate.KnownAt}
+	if s.Score100Alerts {
+		query = `SELECT e.event_id,e.request_id,e.kind,e.state,o.attempts,c.member,c.action,c.would_action,e.known_at,a.context
+		 FROM sandbox.mock_outbox o JOIN sandbox.mock_events e USING(event_id)
+		 JOIN sandbox.case_notice_context c USING(event_id)
+		 LEFT JOIN sandbox.score100_alerts a USING(event_id)
+		 WHERE o.published_at IS NULL AND o.quarantined_at IS NULL AND o.next_attempt_at<=clock_timestamp()
+		 AND (o.lease_expires_at IS NULL OR o.lease_expires_at<=clock_timestamp())
+		 ORDER BY e.known_at,e.event_id FOR UPDATE OF o SKIP LOCKED LIMIT 1`
+		columns = append(columns, &alertBody)
+	}
+	err = tx.QueryRow(ctx, query).Scan(columns...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return claim{}, false, nil
 	}
 	if err != nil {
 		return claim{}, false, err
+	}
+	if len(alertBody) != 0 {
+		candidate.Alert = &RiskAlert{}
+		if decodeControl(alertBody, candidate.Alert) != nil || candidate.Alert.validate() != nil ||
+			candidate.Alert.EventID != candidate.EventID || candidate.Alert.RequestID != candidate.RequestID ||
+			candidate.Alert.Member != candidate.Member || candidate.Kind != "DECISION" {
+			return claim{}, false, errors.New("retained score100 alert unavailable")
+		}
 	}
 	if candidate.attempts >= 5 {
 		_, err = tx.Exec(ctx, `UPDATE sandbox.mock_outbox SET quarantined_at=clock_timestamp(),lease_owner=NULL,

@@ -37,6 +37,16 @@ EVALUATION_CAPABILITY = "synthetic-rule-evaluation-v1"
 EVALUATION_FILES = ("apps/fraud-ai/evaluation.py", "docs/data/evaluation.md")
 COMPARISON_CAPABILITY = "synthetic-rule-comparison-v1"
 COMPARISON_FILES = ("docs/data/comparison.md",)
+ALERT_CAPABILITY = "synthetic-score100-alert-v1"
+ALERT_FILES = ("database/migrations/013_score100_alerts.sql",)
+COUNTER_CAPABILITY = "synthetic-durable-counters-v1"
+COUNTER_FILES = ("database/migrations/014_activity_counters.sql",)
+BEHAVIOR_CAPABILITY = "synthetic-behavior-analysis-v1"
+BEHAVIOR_FILES = ("database/migrations/015_behavior_analysis.sql", "apps/fraud-ai/behavior.py")
+MONITORING_CAPABILITY = "synthetic-behavior-monitoring-v1"
+MONITORING_FILES = ("apps/fraud-ai/monitoring.py",)
+ANALYTICS_OPS_CAPABILITY = "synthetic-analysis-operations-v1"
+ANALYTICS_OPS_FILES = ("database/migrations/016_analysis_operations.sql",)
 PROFILE_FILES = ("infra/profiles.example.json", "docs/data/profiles.md")
 HEALTH_FILES = ("docs/operations/runtime-health.md",)
 AUDIT_FILES = ("scripts/dispatch_audit.py", "docs/operations/dispatch-audit.md")
@@ -214,9 +224,21 @@ def check_core_inventory(bundle, manifest):
     capabilities = manifest.get('core_capabilities', [])
     if (not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities)
             or len(capabilities) != len(set(capabilities))
-            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY, RULE_CAPABILITY, EVALUATION_CAPABILITY, COMPARISON_CAPABILITY}):
+            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY, RULE_CAPABILITY, EVALUATION_CAPABILITY, COMPARISON_CAPABILITY, ALERT_CAPABILITY, COUNTER_CAPABILITY, BEHAVIOR_CAPABILITY, MONITORING_CAPABILITY, ANALYTICS_OPS_CAPABILITY}):
         raise RuntimeError('Unsupported core release capability')
+    for capability, files, prerequisites in (
+            (COUNTER_CAPABILITY, COUNTER_FILES, ()),
+            (BEHAVIOR_CAPABILITY, BEHAVIOR_FILES, (COUNTER_CAPABILITY, WORKER_CAPABILITY)),
+            (MONITORING_CAPABILITY, MONITORING_FILES, (BEHAVIOR_CAPABILITY,)),
+            (ANALYTICS_OPS_CAPABILITY, ANALYTICS_OPS_FILES, (BEHAVIOR_CAPABILITY, MONITORING_CAPABILITY))):
+        if set(files) & set(manifest['files']) or capability in capabilities:
+            if (not set(files) <= set(manifest['files']) or capability not in capabilities
+                    or not set(prerequisites) <= set(capabilities)):
+                raise RuntimeError('Incomplete behavior capability inventory')
     dispatch_files = set(DISPATCH_FILES)
+    if set(ALERT_FILES) & set(manifest['files']) or ALERT_CAPABILITY in capabilities:
+        if not set(ALERT_FILES) <= set(manifest['files']) or ALERT_CAPABILITY not in capabilities:
+            raise RuntimeError('Incomplete score100 alert capability')
     if dispatch_files & set(manifest['files']) or DISPATCH_CAPABILITY in capabilities:
         if not dispatch_files <= set(manifest['files']) or DISPATCH_CAPABILITY not in capabilities:
             raise RuntimeError('Incomplete durable dispatch capability')
@@ -293,7 +315,7 @@ def create(bundle, key, expected_commit=None):
     if source_state() != state:
         raise RuntimeError("Source changed during release build; bundle remains unsigned")
     manifest = {"schema_version": 3, **VERSIONS, "core_versions": CORE_VERSIONS,
-                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY, RULE_CAPABILITY, EVALUATION_CAPABILITY, COMPARISON_CAPABILITY], **state,
+                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY, RULE_CAPABILITY, EVALUATION_CAPABILITY, COMPARISON_CAPABILITY, ALERT_CAPABILITY, COUNTER_CAPABILITY, BEHAVIOR_CAPABILITY, MONITORING_CAPABILITY, ANALYTICS_OPS_CAPABILITY], **state,
                 "files": {path.relative_to(bundle).as_posix(): digest(path)
                           for path in sorted(bundle.rglob("*")) if path.is_file()}}
     check_provenance(bundle, manifest)

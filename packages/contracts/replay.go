@@ -2,6 +2,8 @@ package contracts
 
 import "time"
 
+const MaxActivityCount = 1_000_000_000
+
 type Transfer struct {
 	Reference string    `json:"reference"`
 	Time      time.Time `json:"time"`

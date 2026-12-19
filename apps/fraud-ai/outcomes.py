@@ -168,13 +168,51 @@ class OutcomeStore:
             recheck(connection, identity)
         return intake, snapshot
 
+    def monitor(self, start, split, until, cutoff, minimum_delay):
+        from monitoring import monitoring_report
+        if (any(not isinstance(t, datetime) or t.tzinfo is None for t in (start, split, until, cutoff))
+                or not start < split < until <= cutoff or split-start != until-split
+                or (until-start).total_seconds() > 60*86400
+                or type(minimum_delay) is not int or not 0 <= minimum_delay <= 366*86400):
+            raise OutcomeError('INVALID_MONITORING_WINDOWS_OR_DELAY')
+        with connect(self.database_url) as connection:
+            identity = actor(connection, 'READER')
+            connection.execute('SELECT outcome_store.barrier()')
+            snapshot = connection.execute("""WITH transactions AS MATERIALIZED (
+              SELECT * FROM outcome_store.transactions WHERE decision_at>=%s AND decision_at<%s AND txn_at<=%s
+              ORDER BY request_id LIMIT %s)
+              SELECT clock_timestamp() AS captured_at,
+              (SELECT coalesce(jsonb_agg(to_jsonb(t)),'[]') FROM transactions t) AS transactions,
+              (SELECT coalesce(jsonb_agg(to_jsonb(r)),'[]') FROM (
+                SELECT r.* FROM outcome_store.reports r JOIN transactions t USING(request_id)
+                WHERE r.known_at<=%s ORDER BY r.issuer,r.report_id,r.revision LIMIT %s) r) AS reports,
+              (SELECT coalesce(jsonb_agg(to_jsonb(c)),'[]') FROM (
+                SELECT c.* FROM outcome_store.conflicts c JOIN transactions t USING(request_id)
+                WHERE c.known_at<=%s ORDER BY c.issuer,c.source_checksum,c.request_id LIMIT %s) c) AS conflicts""",
+                (start, until, cutoff, SNAPSHOT_LIMIT+1, cutoff, SNAPSHOT_LIMIT+1, cutoff, SNAPSHOT_LIMIT+1)).fetchone()
+            if cutoff > snapshot['captured_at']:
+                raise OutcomeError('FUTURE_OUTCOME_CUTOFF')
+            if any(len(snapshot[key]) > SNAPSHOT_LIMIT for key in ('transactions', 'reports', 'conflicts')):
+                raise OutcomeError('OUTCOME_SNAPSHOT_LIMIT')
+            intake = model(snapshot['transactions'], snapshot['reports'], snapshot['conflicts'])
+            try:
+                result = monitoring_report(intake, snapshot, start, split, until, cutoff, minimum_delay)
+            except (KeyError, TypeError, ValueError, OverflowError) as error:
+                raise OutcomeError('INVALID_RETAINED_MONITORING_EVIDENCE') from error
+            recheck(connection, identity)
+        return result
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("ingest", "dataset", "quality"))
+    parser.add_argument("command", choices=("ingest", "dataset", "quality", "monitor"))
     parser.add_argument("--database-env", default="LMPS_OUTCOMES_DATABASE_URL")
     parser.add_argument("--source", type=Path)
     parser.add_argument("--cutoff")
+    parser.add_argument('--from', dest='window_start')
+    parser.add_argument('--split')
+    parser.add_argument('--until')
+    parser.add_argument('--minimum-delay-seconds', type=int)
     args = parser.parse_args()
     if not re.fullmatch(r"LMPS_OUTCOMES_[A-Z0-9_]*DATABASE_URL", args.database_env):
         parser.error("Use a dedicated LMPS_OUTCOMES_*DATABASE_URL environment variable")
@@ -185,6 +223,11 @@ def main():
                 raise OutcomeError("INVALID_OUTCOME_SOURCE")
             with args.source.open("rb") as source:
                 result = store.ingest(source.read(MAX_BYTES + 1))
+        elif args.command == 'monitor':
+            if not all((args.window_start, args.split, args.until, args.cutoff)) or args.minimum_delay_seconds is None:
+                raise OutcomeError('MONITORING_WINDOWS_AND_DELAY_REQUIRED')
+            result = store.monitor(timestamp(args.window_start), timestamp(args.split), timestamp(args.until),
+                                   timestamp(args.cutoff), args.minimum_delay_seconds)
         else:
             cutoff = timestamp(args.cutoff) if args.cutoff else datetime.now(timezone.utc)
             intake, _ = store.snapshot(cutoff)

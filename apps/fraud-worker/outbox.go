@@ -25,6 +25,9 @@ import (
 )
 
 type workerConfiguration struct {
+	BehaviorMembers   []string                     `json:"behaviorMembers"`
+	BehaviorAnalysis  bool                         `json:"behaviorAnalysis"`
+	Score100Alerts    bool                         `json:"score100Alerts"`
 	Operators         map[string]string            `json:"operators"`
 	Mode              string                       `json:"mode"`
 	Certificate       string                       `json:"certificate"`
@@ -42,7 +45,7 @@ func runOutbox(path string, supervised bool) error {
 	var config workerConfiguration
 	decoder := json.NewDecoder(io.LimitReader(file, 1<<20))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&config) != nil || decoder.Decode(&struct{}{}) != io.EOF || config.Mode != "SYNTHETIC" || config.CaseNotifications == nil || len(config.ForbiddenKeys) == 0 || len(config.ForbiddenKeys) > 256 {
+	if decoder.Decode(&config) != nil || decoder.Decode(&struct{}{}) != io.EOF || config.Mode != "SYNTHETIC" || (config.CaseNotifications == nil && !config.Score100Alerts && !config.BehaviorAnalysis) || len(config.ForbiddenKeys) == 0 || len(config.ForbiddenKeys) > 256 {
 		return errors.New("invalid synthetic worker configuration")
 	}
 	read := func(name string) ([]byte, error) {
@@ -113,7 +116,9 @@ func runOutbox(path string, supervised bool) error {
 	if err != nil {
 		return err
 	}
-	defer client.CloseIdleConnections()
+	if client != nil {
+		defer client.CloseIdleConnections()
+	}
 	certificatePEM, err := read(config.Certificate)
 	if err != nil {
 		return err
@@ -144,14 +149,56 @@ func runOutbox(path string, supervised bool) error {
 		return err
 	}
 	defer sink.Close()
+	var analytics *pgxpool.Pool
+	if config.BehaviorAnalysis {
+		analytics, err = open("LMPS_SANDBOX_ANALYTICS_DATABASE_URL", "lmps_analytics", "lmps_analytics_client")
+		if err != nil {
+			return err
+		}
+		defer analytics.Close()
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		err = sandbox.NewStore(analytics).CheckAnalysisStorage(ctx, config.BehaviorMembers)
+		cancel()
+		if err != nil {
+			return errors.New("behavior worker requires an authorized unexpired analysis scope")
+		}
+	}
+	guard, cancelGuard := context.WithTimeout(context.Background(), 3*time.Second)
+	var alertsExist bool
+	err = publisher.QueryRow(guard, `SELECT to_regclass('sandbox.score100_alerts') IS NOT NULL`).Scan(&alertsExist)
+	if err == nil && alertsExist && !config.Score100Alerts {
+		var retained bool
+		err = publisher.QueryRow(guard, `SELECT EXISTS(SELECT 1 FROM sandbox.score100_alerts)`).Scan(&retained)
+		if err == nil && retained {
+			err = errors.New("retained score100 alerts require an alert-aware worker")
+		}
+	}
+	if err == nil && config.Score100Alerts {
+		var allowed bool
+		err = sink.QueryRow(guard, `SELECT has_function_privilege(current_user,
+		 'sandbox.receive_score100_alert(text,jsonb,text)','EXECUTE')`).Scan(&allowed)
+		if err == nil && (!alertsExist || !allowed) {
+			err = errors.New("score100 worker requires the alert migration and receipt permission")
+		}
+	}
+	cancelGuard()
+	if err != nil {
+		return errors.New("score100 worker storage unavailable or incompatible")
+	}
 	stop, release := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer release()
 	if supervised {
 		go func() { _, _ = io.Copy(io.Discard, os.Stdin); release() }()
 	}
-	probeClient := *client
+	probeClient := http.Client{}
+	if client != nil {
+		probeClient = *client
+	}
 	probeClient.Timeout = 3 * time.Second
 	caseReady := func(ctx context.Context) bool {
+		if config.CaseNotifications == nil {
+			return true
+		}
 		request, err := http.NewRequestWithContext(ctx, "GET", strings.TrimRight(config.CaseNotifications.URL, "/")+"/api/readyz", nil)
 		if err != nil {
 			return false
@@ -163,6 +210,17 @@ func runOutbox(path string, supervised bool) error {
 		defer response.Body.Close()
 		_, err = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
 		return err == nil && response.StatusCode == http.StatusNoContent
+	}
+	alertReady := func(ctx context.Context) bool {
+		if !config.Score100Alerts {
+			return true
+		}
+		var sourceAllowed, receiptAllowed bool
+		sourceErr := publisher.QueryRow(ctx, `SELECT has_table_privilege(current_user,'sandbox.score100_alerts','SELECT')
+		 AND has_table_privilege(current_user,'sandbox.score100_alert_receipts','SELECT')`).Scan(&sourceAllowed)
+		receiptErr := sink.QueryRow(ctx, `SELECT has_function_privilege(current_user,
+		 'sandbox.receive_score100_alert(text,jsonb,text)','EXECUTE')`).Scan(&receiptAllowed)
+		return sourceErr == nil && receiptErr == nil && sourceAllowed && receiptAllowed
 	}
 	// Recovered notices must not consume retries during a cold case-service boot.
 	startup, cancelStartup := context.WithTimeout(stop, 30*time.Second)
@@ -176,23 +234,38 @@ func runOutbox(path string, supervised bool) error {
 	}
 	workerContext, cancelWorker := context.WithCancel(context.Background())
 	store := sandbox.NewStore(publisher)
+	store.Score100Alerts = config.Score100Alerts
 	done := make(chan struct{})
+	analysisDone := make(chan struct{})
+	if analytics != nil {
+		analysisStore := store
+		analysisStore.Pool = analytics
+		go func() { defer close(analysisDone); analysisStore.RunAnalysis(workerContext) }()
+	} else {
+		close(analysisDone)
+	}
 	go func() {
 		defer close(done)
 		store.RunOutbox(workerContext, publisher, sink, deliver)
 	}()
-	defer func() { cancelWorker(); <-done }()
+	defer func() { cancelWorker(); <-done; <-analysisDone }()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
 		defer cancel()
+		if analytics != nil {
+			if sandbox.NewStore(analytics).CheckAnalysisStorage(ctx, config.BehaviorMembers) != nil {
+				http.Error(w, "Analysis dependency unavailable or expired", 503)
+				return
+			}
+		}
 		var publishAllowed, receiveAllowed bool
 		publishErr := publisher.QueryRow(ctx, `SELECT has_column_privilege(current_user,'sandbox.mock_outbox','published_at','UPDATE') AND has_table_privilege(current_user,'sandbox.mock_outbox','SELECT')`).Scan(&publishAllowed)
 		receiveErr := sink.QueryRow(ctx, `SELECT has_column_privilege(current_user,'sandbox.mock_notifications','consumer','INSERT') AND has_table_privilege(current_user,'sandbox.mock_notifications','SELECT')`).Scan(&receiveAllowed)
 		_, publishReadErr := publisher.Exec(ctx, "SELECT event_id FROM sandbox.mock_outbox LIMIT 0")
 		_, receiveReadErr := sink.Exec(ctx, "SELECT event_id FROM sandbox.mock_notifications LIMIT 0")
-		if stop.Err() != nil || publishErr != nil || receiveErr != nil || publishReadErr != nil || receiveReadErr != nil || !publishAllowed || !receiveAllowed || !caseReady(ctx) {
+		if stop.Err() != nil || publishErr != nil || receiveErr != nil || publishReadErr != nil || receiveReadErr != nil || !publishAllowed || !receiveAllowed || !alertReady(ctx) || !caseReady(ctx) {
 			http.Error(w, "Worker dependency unavailable or draining", 503)
 			return
 		}
@@ -216,6 +289,14 @@ func runOutbox(path string, supervised bool) error {
 		if store.WriteOutboxMetrics(ctx, &output) != nil {
 			http.Error(w, "Worker metrics unavailable", 503)
 			return
+		}
+		if analytics != nil {
+			analysisStore := store
+			analysisStore.Pool = analytics
+			if analysisStore.WriteAnalysisMetrics(ctx, &output) != nil {
+				http.Error(w, "Worker analysis metrics unavailable", 503)
+				return
+			}
 		}
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 		_, _ = w.Write(output.Bytes())

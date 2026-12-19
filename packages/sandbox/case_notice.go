@@ -36,6 +36,7 @@ func NewCaseDelivery(endpoint, pin string, client *http.Client, identities map[s
 		}
 	}
 	return func(ctx context.Context, notice Notice) error {
+		notice.Alert = nil // The case transport keeps its existing signed contract.
 		if notice.Kind != "DECISION" && notice.State != "UNKNOWN" {
 			return nil
 		}

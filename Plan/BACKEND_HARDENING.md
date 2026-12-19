@@ -37,3 +37,27 @@ Owner authorized sequential implementation on 19 December 2026. Use synthetic da
 Check only implemented and verified engineering scope. Record each result and the exact next task in both HANDOFF copies. Original accepted progress stays 6/147 tasks and core milestones 14/20; CR15-CR19 and all actual named owner/contract/data/model/UAT/shadow/launch-stop approvals remain BLOCKED. Enforcement stays OFF and apps/fraud-web/ remains owner-managed.
 
 BH11-BH15 are implemented and locally verified (5/5; BH01-BH15 total 15/15 engineering increments). Read HANDOFF for final clean-source delivery evidence and the blocked approval-dependent next task. Original P00-P11 acceptance and CR15-CR19 remain open.
+
+## BH16-BH20 core implementation continuation
+
+Owner authorized implementation on 19 December 2026 with build/compile verification only. Implementation exists; all five acceptance items remain unchecked. This does not alter original P00-P11 acceptance, CR15-CR19 gates or earlier BH01-BH15 evidence.
+
+- [ ] **BH16 - Durable high-volume counters** (P05/P07): transactional normalized attempts and second aggregates, exact inclusive fractional boundaries, unchanged idempotency, count ceiling and amount-overflow failure. Compiled; migration/backfill/parity/concurrency/capacity remain unverified.
+- [ ] **BH17 - Known-success flow features** (P05.02): incoming/outgoing 5/60/1440-minute local SUCCESS windows, exact projected turnover, knowledge-time exclusion and explicit source-limit/zero-denominator handling. Connected to opt-in signed candidate rules and immutable evidence; runtime remains unverified.
+- [ ] **BH18 - Richer behavioral profiles** (P05.01/P05.03): separately authorized leased worker, completed-UTC-day 7/30/90-day median/P90/P99, observed days/hours/recipient counts and explicit short-history/staleness/source limits. Frozen context and candidate replay are wired; runtime remains unverified.
+- [ ] **BH19 - Account relationship analysis** (P05.02): bounded local known-success neighborhood fan-in/out, reciprocity and directed three-edge cycles; no raw neighboring identities in decision summaries. Same scoped worker/snapshot/candidate path; runtime remains unverified.
+- [ ] **BH20 - Detection quality and drift monitoring** (P06/P08): existing scoped READER CLI, equal bounded baseline/current periods, cutoff-aware corrected/withdrawn/conflicted labels, requested-delay eligibility, explicit missing/unknown denominators, cohort histograms and descriptive drift. No automatic selection/retraining/activation; runtime and real quality remain unverified.
+
+Build evidence and exact prerequisites are in the latest HANDOFF. No new tests, fixtures, mocks or dependencies; no test suite/runtime/migration execution. Default flags remain false; live routing and enforcement remain disabled.
+
+## BH21-BH25 operations and analysis continuation
+
+Owner authorized recommendations and implementation of these next five increments. They now have implementation and build/compile evidence only. All acceptance remains open; preserve original production gates and alert-first direction.
+
+- [ ] **BH21 - Owned analytics configuration**: reuse offline rotation locking/staging/journaling for designated credentials, explicit finite registered scopes, immutable operation audit, recovery and precommit abort. No configuration operation was executed.
+- [ ] **BH22 - Generation-fenced scheduling**: dirty-only analysis, successful-flow sender/receiver invalidation, in-flight generation retention and owner-bound duplicate publication receipts. SQL/runtime behavior remains unverified.
+- [ ] **BH23 - Reviewed analysis recovery**: scoped bounded offline status and idempotent revision/reason-protected requeue of quarantined jobs with expired leases and immutable receipts. No payment mutation/dispatch or worker review privilege. Runtime remains unverified.
+- [ ] **BH24 - Server-side flow aggregation**: three exact database aggregate windows, behavior-context-v2 with explicit larger count bound, historical v1 compatibility, frozen replay parity wiring and safe unavailable/deadline handling. Capacity and runtime parity remain unverified.
+- [ ] **BH25 - Storage and scope readiness**: actual restricted reads, enabled projection/serialization/scheduler triggers, function-grant and review-denial checks, explicit worker/principal/registered member agreement, capability and retained-data guards. Runtime permission/degradation behavior remains unverified.
+
+Final builds passed; no tests, fixtures, mocks, dependencies, database/migration execution or frontend changes. See the latest HANDOFF. These unchecked independent increments do not change CR/P acceptance or authorize production activation.
