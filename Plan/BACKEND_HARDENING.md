@@ -22,4 +22,4 @@ Owner authorized sequential implementation on 19 December 2026. All scope remain
 - [x] **BH09 - Runtime health and shutdown** (P02.04/P07.03): dependency readiness, independent worker health, bounded draining and sanitized operational diagnostics. Verify dependency/child failures and shutdown without uncertain-payment resend.
 - [x] **BH10 - Portable dispatch audit export** (P07.04.3/P02.03): bounded signed control-history export reusing existing signing/export patterns. Verify scope, tamper rejection, pagination completeness and privacy. Export signatures do not establish production authority.
 
-BH06-BH10 implementation and local verification are complete (5/5). Original acceptance and all actual approval gates remain unchanged; follow the current HANDOFF for final source/hosted evidence and exact resume steps.
+BH06-BH10 implementation and local verification are complete (5/5). Original acceptance and all actual approval gates remain unchanged; follow the current HANDOFF for verified source/hosted evidence and exact resume steps.
