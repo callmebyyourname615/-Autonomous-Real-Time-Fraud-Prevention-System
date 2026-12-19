@@ -1,5 +1,7 @@
 # Synthetic core API and operation
 
+Optional riskContext:true adds scoped [retained account activity](../data/activity.md) under evidence.riskContext. It requires explicit migration 012 and a compatible release; no request fields, financial-state meanings or effective OFF decisions change.
+
 Optional signed [point-in-time profiles](../data/profiles.md) add profileCatalog/profileSignature/profileKey startup configuration and additive evidence.profile metadata. Payment request fields and existing error/status contracts are unchanged; unavailable configured primary history returns sanitized 503 before a new decision is committed.
 
 Optional `externalOutbox: true` delegates notification publishing to the [independent worker](../operations/notification-worker.md). Payment endpoints and signed responses are unchanged. The gateway then requires no publisher/sink database credentials and rejects embedded `caseNotifications`; legacy configurations retain embedded publishing.

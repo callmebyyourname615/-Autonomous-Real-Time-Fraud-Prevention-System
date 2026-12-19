@@ -128,9 +128,41 @@ def feature_row(row, transaction):
             profile = evidence['profile']
             validate_profile(profile, observed, int(values['medianLak']))
             result['context'] = {'schemaVersion': 'synthetic-risk-context-v1', 'profile': profile}
+        if 'riskContext' in evidence:
+            activity = evidence['riskContext']
+            validate_activity(activity, observed)
+            result.setdefault('context', {'schemaVersion': 'synthetic-risk-context-v1'})['activity'] = activity
         return result
     except (KeyError, TypeError, ValueError, OverflowError) as error:
         raise OutcomeError('DATASET_FEATURE_EVIDENCE_UNAVAILABLE') from error
+
+
+def validate_activity(activity, observed):
+    if (not isinstance(activity, dict) or set(activity) != {'schemaVersion', 'asOf', 'basis', 'windowStart',
+            'windowEnd', 'priorAttempts24h', 'recipient', 'unresolved'}
+            or activity['schemaVersion'] != 'synthetic-risk-context-v1'
+            or activity['basis'] != 'AUTHENTICATED_RETAINED_LOCAL_ACTIVITY'
+            or timestamp(activity['asOf']) != observed or timestamp(activity['windowEnd']) != observed
+            or timestamp(activity['windowStart']) != observed - timedelta(hours=24)
+            or type(activity['priorAttempts24h']) is not int or not 0 <= activity['priorAttempts24h'] <= 10000):
+        raise ValueError('Invalid retained activity')
+    recipient, unresolved = activity['recipient'], activity['unresolved']
+    if (not isinstance(recipient, dict) or set(recipient) != {'status', 'priorAttempts', 'lastSeenAt'}
+            or type(recipient['priorAttempts']) is not int or not 0 <= recipient['priorAttempts'] <= activity['priorAttempts24h']
+            or (recipient['priorAttempts'] == 0 and (recipient['status'] != 'NOT_OBSERVED_IN_RETAINED_WINDOW' or recipient['lastSeenAt'] is not None))
+            or (recipient['priorAttempts'] > 0 and (recipient['status'] != 'OBSERVED'
+                or not observed - timedelta(hours=24) <= timestamp(recipient['lastSeenAt']) <= observed))):
+        raise ValueError('Invalid retained recipient activity')
+    if (not isinstance(unresolved, dict) or set(unresolved) != {'status', 'reason', 'scanLimit', 'ready', 'sending', 'unknown'}
+            or type(unresolved['scanLimit']) is not int or unresolved['scanLimit'] != 10000):
+        raise ValueError('Invalid retained unresolved activity')
+    counts = [unresolved[name] for name in ('ready', 'sending', 'unknown')]
+    if unresolved['status'] == 'AVAILABLE':
+        if (unresolved['reason'] != 'COMPLETE_RETAINED_STATE' or not all(type(n) is int and 0 <= n <= 10000 for n in counts)
+                or sum(counts) > 10000):
+            raise ValueError('Invalid available state counts')
+    elif unresolved['status'] != 'UNAVAILABLE' or unresolved['reason'] != 'STATE_LIMIT' or any(n is not None for n in counts):
+        raise ValueError('Invalid unavailable state counts')
 
 
 class DatasetCatalog:

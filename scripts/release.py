@@ -29,6 +29,8 @@ DISPATCH_CAPABILITY = "synthetic-durable-dispatch-v1"
 WORKER_CAPABILITY = "synthetic-independent-outbox-v1"
 HEALTH_CAPABILITY = "synthetic-owned-health-v1"
 PROFILE_CAPABILITY = "synthetic-point-in-time-profiles-v1"
+ACTIVITY_CAPABILITY = "synthetic-account-activity-v1"
+ACTIVITY_FILES = ("database/migrations/012_account_activity.sql", "docs/data/activity.md")
 PROFILE_FILES = ("infra/profiles.example.json", "docs/data/profiles.md")
 HEALTH_FILES = ("docs/operations/runtime-health.md",)
 AUDIT_FILES = ("scripts/dispatch_audit.py", "docs/operations/dispatch-audit.md")
@@ -127,6 +129,7 @@ def copy_core_inventory(bundle):
     names += list(WORKER_FILES)
     names += list(HEALTH_FILES)
     names += list(PROFILE_FILES)
+    names += [name for name in ACTIVITY_FILES if not name.startswith('database/migrations/')]
     names += list(AUDIT_FILES)
     names += ["docs/operations/credential-rotation.md", "docs/operations/database-upgrade.md"]
     names += [name for name in DISPATCH_FILES if not name.startswith("database/migrations/")]
@@ -202,7 +205,7 @@ def check_core_inventory(bundle, manifest):
     capabilities = manifest.get('core_capabilities', [])
     if (not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities)
             or len(capabilities) != len(set(capabilities))
-            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY}):
+            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY}):
         raise RuntimeError('Unsupported core release capability')
     dispatch_files = set(DISPATCH_FILES)
     if dispatch_files & set(manifest['files']) or DISPATCH_CAPABILITY in capabilities:
@@ -218,6 +221,9 @@ def check_core_inventory(bundle, manifest):
     if set(PROFILE_FILES) & set(manifest['files']) or PROFILE_CAPABILITY in capabilities:
         if not set(PROFILE_FILES) <= set(manifest['files']) or PROFILE_CAPABILITY not in capabilities:
             raise RuntimeError('Incomplete point-in-time profile capability')
+    if set(ACTIVITY_FILES) & set(manifest['files']) or ACTIVITY_CAPABILITY in capabilities:
+        if not set(ACTIVITY_FILES) <= set(manifest['files']) or ACTIVITY_CAPABILITY not in capabilities:
+            raise RuntimeError('Incomplete account activity capability')
     verified_sources(bundle / "database/migrations")
     sbom = json.loads((bundle / "python-sbom.json").read_text(encoding="utf-8"))
     if (sbom.get("bomFormat") != "CycloneDX" or sbom.get("metadata", {}).get("runtime") != (bundle / ".python-version").read_text().strip()
@@ -268,7 +274,7 @@ def create(bundle, key, expected_commit=None):
     if source_state() != state:
         raise RuntimeError("Source changed during release build; bundle remains unsigned")
     manifest = {"schema_version": 3, **VERSIONS, "core_versions": CORE_VERSIONS,
-                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY], **state,
+                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY], **state,
                 "files": {path.relative_to(bundle).as_posix(): digest(path)
                           for path in sorted(bundle.rglob("*")) if path.is_file()}}
     check_provenance(bundle, manifest)

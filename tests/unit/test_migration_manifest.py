@@ -34,7 +34,7 @@ class MigrationManifestTest(unittest.TestCase):
     def test_normalized_snapshot_and_current_inventory(self):
         current = verified_sources(ROOT / "database/migrations")
         self.assertEqual(list(current), ["001_shadow.sql", "002_mock_requests.sql",
-                                         "003_mock_outbox.sql", "004_mock_access.sql", "005_mock_reconciliation.sql", "006_recovery_index.sql", "007_case_notice_context.sql", "008_verified_outcomes.sql", "009_frozen_datasets.sql", "010_dispatch_control.sql", "011_dispatch_status.sql"])
+                                         "003_mock_outbox.sql", "004_mock_access.sql", "005_mock_reconciliation.sql", "006_recovery_index.sql", "007_case_notice_context.sql", "008_verified_outcomes.sql", "009_frozen_datasets.sql", "010_dispatch_control.sql", "011_dispatch_status.sql", "012_account_activity.sql"])
         path = self.directory / "001_first.sql"
         path.write_bytes(self.sources[path.name].replace("\n", "\r\n").encode("utf-8"))
         snapshot = verified_sources(self.directory)

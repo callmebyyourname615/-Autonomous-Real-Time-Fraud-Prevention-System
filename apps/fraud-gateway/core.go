@@ -36,6 +36,7 @@ type reconciliationConfiguration struct {
 type noticeConfiguration = sandbox.NoticeConfiguration
 
 type coreConfiguration struct {
+	RiskContext       bool   `json:"riskContext"`
 	ProfileCatalog    string `json:"profileCatalog"`
 	ProfileSignature  string `json:"profileSignature"`
 	ProfileKey        string `json:"profileKey"`
@@ -199,6 +200,16 @@ func serveCore(configPath string, supervised bool) error {
 		return errors.New("core runtime requires the current durable dispatch-control migration")
 	}
 	store.DurableDispatch = true
+	if config.RiskContext {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		var ready bool
+		err := pool.QueryRow(ctx, `SELECT to_regprocedure('sandbox.serialize_account_activity()') IS NOT NULL`).Scan(&ready)
+		cancel()
+		if err != nil || !ready {
+			return errors.New("risk context requires the account-activity migration")
+		}
+		store.RiskContext = true
+	}
 	if config.ProfileCatalog != "" || config.ProfileSignature != "" || config.ProfileKey != "" {
 		body, err := read(config.ProfileCatalog)
 		if err != nil {

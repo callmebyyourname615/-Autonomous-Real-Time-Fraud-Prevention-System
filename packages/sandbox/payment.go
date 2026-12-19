@@ -93,6 +93,7 @@ func (p Payment) fingerprint() string {
 }
 
 type DecisionEvidence struct {
+	RiskContext     *RiskContextEvidence       `json:"riskContext,omitempty"`
 	Profile         *ProfileEvidence           `json:"profile,omitempty"`
 	Amount          int64                      `json:"amountLak"`
 	Median          int64                      `json:"medianLak"`
@@ -129,6 +130,7 @@ type Record struct {
 }
 
 type Store struct {
+	RiskContext     bool
 	Profiles        *ProfileCatalog
 	Pool            *pgxpool.Pool
 	Policy          *Policy
@@ -222,7 +224,7 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 	if median <= 0 {
 		return Record{}, errors.New("synthetic profile unavailable")
 	}
-	signals, attempts, err := runtimeFeatures(ctx, tx, p, now)
+	signals, attempts, activity, err := runtimeActivity(ctx, tx, p, now, s.RiskContext)
 	if err != nil {
 		return Record{}, err
 	}
@@ -243,7 +245,7 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 		state = "BLOCKED"
 	}
 	evidence := &DecisionEvidence{Amount: p.Amount, Median: median, Signals: signals, AmountPoints: decision.AmountPoints,
-		FrequencyPoints: decision.FrequencyPoints, Reasons: reasons, Profile: profile}
+		FrequencyPoints: decision.FrequencyPoints, Reasons: reasons, Profile: profile, RiskContext: activity}
 	version := "synthetic-points-v1"
 	if s.Policy != nil {
 		version = s.Policy.Version
