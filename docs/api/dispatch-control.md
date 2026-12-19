@@ -1,5 +1,7 @@
 # Synthetic dispatch-control API
 
+The [portable history exporter](../operations/dispatch-audit.md) reuses READ-authorized status pages, retains their exact signed exchanges and verifies complete bounded revision history offline. It adds no HTTP route or production authority.
+
 These backend endpoints extend the existing HTTPS core on `127.0.0.1:18081`. They operate only synthetic member/service dispatch claims and cannot set policy mode, dispatch a payment, alter a financial result or authorize production. Real launch/stop appointments and acceptance remain pending. See [state and claim semantics](../operations/dispatch-control.md).
 
 ## Authentication and configuration

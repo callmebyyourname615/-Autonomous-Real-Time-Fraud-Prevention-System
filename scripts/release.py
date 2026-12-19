@@ -29,6 +29,7 @@ DISPATCH_CAPABILITY = "synthetic-durable-dispatch-v1"
 WORKER_CAPABILITY = "synthetic-independent-outbox-v1"
 HEALTH_CAPABILITY = "synthetic-owned-health-v1"
 HEALTH_FILES = ("docs/operations/runtime-health.md",)
+AUDIT_FILES = ("scripts/dispatch_audit.py", "docs/operations/dispatch-audit.md")
 WORKER_FILES = ("infra/worker.example.json", "docs/operations/notification-worker.md")
 DISPATCH_FILES = ("database/migrations/010_dispatch_control.sql", "database/migrations/011_dispatch_status.sql",
                   "docs/api/dispatch-control.md", "docs/operations/dispatch-control.md")
@@ -123,6 +124,7 @@ def copy_core_inventory(bundle):
     names += list(REVIEW_FILES)
     names += list(WORKER_FILES)
     names += list(HEALTH_FILES)
+    names += list(AUDIT_FILES)
     names += ["docs/operations/credential-rotation.md", "docs/operations/database-upgrade.md"]
     names += [name for name in DISPATCH_FILES if not name.startswith("database/migrations/")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "apps/fraud-ai").glob("*.py") if not path.name.startswith("test_")]
@@ -192,6 +194,8 @@ def check_core_inventory(bundle, manifest):
     review_files = set(REVIEW_FILES)
     if review_files & set(manifest['files']) and not review_files <= set(manifest['files']):
         raise RuntimeError('Incomplete core review inventory')
+    if set(AUDIT_FILES) & set(manifest['files']) and not set(AUDIT_FILES) <= set(manifest['files']):
+        raise RuntimeError('Incomplete dispatch audit inventory')
     capabilities = manifest.get('core_capabilities', [])
     if (not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities)
             or len(capabilities) != len(set(capabilities))

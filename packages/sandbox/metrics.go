@@ -87,6 +87,9 @@ func (s Store) WriteMetrics(ctx context.Context, w io.Writer) error {
 
 // WriteOutboxMetrics uses publisher-readable metadata; it cannot read financial requests.
 func (s Store) WriteOutboxMetrics(ctx context.Context, w io.Writer) error {
+	if s.Pool == nil || s.metrics == nil {
+		return errors.New("mock outbox metrics store is not configured")
+	}
 	var pending, quarantined int64
 	var oldest float64
 	if err := s.Pool.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE o.quarantined_at IS NOT NULL),

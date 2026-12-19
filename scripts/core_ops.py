@@ -750,7 +750,7 @@ def run(root, bundle, public, witness, configuration_sha256):
 
 
 def dispatch(root, configuration_sha256, actor, member, action, *, operation_id=None,
-             expected_revision=None, reason=None, after_revision=0, through_revision=None):
+             expected_revision=None, reason=None, after_revision=0, through_revision=None, _evidence=False):
     root = owned(root)
     value = profile(root)
     if (not re.fullmatch('[0-9a-f]{64}', configuration_sha256 or '')
@@ -859,6 +859,9 @@ def dispatch(root, configuration_sha256, actor, member, action, *, operation_id=
             raise OperationError('CORE_CONTROL_RESPONSE_BINDING_INVALID')
         if configuration_witness(root) != configuration_sha256:
             raise OperationError('CORE_CONFIGURATION_WITNESS_MISMATCH')
+        if _evidence:
+            return result, {'request': base64.b64encode(raw).decode(), 'requestSignature': base64.b64encode(signed).decode(),
+                            'response': base64.b64encode(data).decode(), 'responseSignature': base64.b64encode(signature).decode()}
         return result
 
 
