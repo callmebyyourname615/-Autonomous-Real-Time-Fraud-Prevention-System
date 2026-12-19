@@ -33,6 +33,8 @@ ACTIVITY_CAPABILITY = "synthetic-account-activity-v1"
 ACTIVITY_FILES = ("database/migrations/012_account_activity.sql", "docs/data/activity.md")
 RULE_CAPABILITY = "synthetic-candidate-rules-v1"
 RULE_FILES = ("infra/rules.example.json", "docs/data/rules.md")
+EVALUATION_CAPABILITY = "synthetic-rule-evaluation-v1"
+EVALUATION_FILES = ("apps/fraud-ai/evaluation.py", "docs/data/evaluation.md")
 PROFILE_FILES = ("infra/profiles.example.json", "docs/data/profiles.md")
 HEALTH_FILES = ("docs/operations/runtime-health.md",)
 AUDIT_FILES = ("scripts/dispatch_audit.py", "docs/operations/dispatch-audit.md")
@@ -132,6 +134,7 @@ def copy_core_inventory(bundle):
     names += list(HEALTH_FILES)
     names += list(PROFILE_FILES)
     names += list(RULE_FILES)
+    names += [name for name in EVALUATION_FILES if not name.startswith('apps/fraud-ai/')]
     names += [name for name in ACTIVITY_FILES if not name.startswith('database/migrations/')]
     names += list(AUDIT_FILES)
     names += ["docs/operations/credential-rotation.md", "docs/operations/database-upgrade.md"]
@@ -208,7 +211,7 @@ def check_core_inventory(bundle, manifest):
     capabilities = manifest.get('core_capabilities', [])
     if (not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities)
             or len(capabilities) != len(set(capabilities))
-            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY, RULE_CAPABILITY}):
+            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY, RULE_CAPABILITY, EVALUATION_CAPABILITY}):
         raise RuntimeError('Unsupported core release capability')
     dispatch_files = set(DISPATCH_FILES)
     if dispatch_files & set(manifest['files']) or DISPATCH_CAPABILITY in capabilities:
@@ -230,6 +233,9 @@ def check_core_inventory(bundle, manifest):
     if set(RULE_FILES) & set(manifest['files']) or RULE_CAPABILITY in capabilities:
         if not set(RULE_FILES) <= set(manifest['files']) or RULE_CAPABILITY not in capabilities:
             raise RuntimeError('Incomplete candidate rules capability')
+    if set(EVALUATION_FILES) & set(manifest['files']) or EVALUATION_CAPABILITY in capabilities:
+        if not set(EVALUATION_FILES) <= set(manifest['files']) or EVALUATION_CAPABILITY not in capabilities:
+            raise RuntimeError('Incomplete rule evaluation capability')
     verified_sources(bundle / "database/migrations")
     sbom = json.loads((bundle / "python-sbom.json").read_text(encoding="utf-8"))
     if (sbom.get("bomFormat") != "CycloneDX" or sbom.get("metadata", {}).get("runtime") != (bundle / ".python-version").read_text().strip()
@@ -280,7 +286,7 @@ def create(bundle, key, expected_commit=None):
     if source_state() != state:
         raise RuntimeError("Source changed during release build; bundle remains unsigned")
     manifest = {"schema_version": 3, **VERSIONS, "core_versions": CORE_VERSIONS,
-                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY, RULE_CAPABILITY], **state,
+                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY, PROFILE_CAPABILITY, ACTIVITY_CAPABILITY, RULE_CAPABILITY, EVALUATION_CAPABILITY], **state,
                 "files": {path.relative_to(bundle).as_posix(): digest(path)
                           for path in sorted(bundle.rglob("*")) if path.is_file()}}
     check_provenance(bundle, manifest)

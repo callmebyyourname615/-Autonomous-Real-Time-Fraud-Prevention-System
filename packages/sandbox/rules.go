@@ -282,7 +282,7 @@ func (c *RuleCatalog) EvaluateBatch(body []byte, now time.Time) ([]*CandidateEvi
 	var request struct {
 		Rows []RuleInput `json:"rows"`
 	}
-	if len(body) > 1<<20 || decodeControl(body, &request) != nil || len(request.Rows) < 1 || len(request.Rows) > 256 {
+	if len(body) > 1<<20 || decodeControl(body, &request) != nil || request.Rows == nil || len(request.Rows) > 256 {
 		return nil, errors.New("invalid or oversized synthetic rule replay")
 	}
 	result := make([]*CandidateEvidence, 0, len(request.Rows))

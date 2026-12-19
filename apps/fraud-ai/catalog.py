@@ -38,8 +38,9 @@ def key_file(path):
 
 def signature(mode, data, key, signed=None):
     key = key_file(key)
-    (ROOT / 'artifacts').mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='dataset-sign-', dir=ROOT / 'artifacts') as directory:
+    workspace = Path.cwd() / 'artifacts'
+    workspace.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='dataset-sign-', dir=workspace) as directory:
         folder = Path(directory)
         manifest, sig = folder / 'manifest.json', folder / 'manifest.sig'
         manifest.write_bytes(data)
