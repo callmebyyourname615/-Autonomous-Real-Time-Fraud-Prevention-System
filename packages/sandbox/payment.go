@@ -93,6 +93,7 @@ func (p Payment) fingerprint() string {
 }
 
 type DecisionEvidence struct {
+	Candidate       *CandidateEvidence         `json:"candidate,omitempty"`
 	RiskContext     *RiskContextEvidence       `json:"riskContext,omitempty"`
 	Profile         *ProfileEvidence           `json:"profile,omitempty"`
 	Amount          int64                      `json:"amountLak"`
@@ -130,6 +131,7 @@ type Record struct {
 }
 
 type Store struct {
+	Rules           *RuleCatalog
 	RiskContext     bool
 	Profiles        *ProfileCatalog
 	Pool            *pgxpool.Pool
@@ -246,6 +248,12 @@ func (s Store) Decide(ctx context.Context, p Payment, body, signature []byte, me
 	}
 	evidence := &DecisionEvidence{Amount: p.Amount, Median: median, Signals: signals, AmountPoints: decision.AmountPoints,
 		FrequencyPoints: decision.FrequencyPoints, Reasons: reasons, Profile: profile, RiskContext: activity}
+	if s.Rules != nil {
+		evidence.Candidate, err = s.Rules.Evaluate(CandidateInput(p, now, attempts, evidence), now)
+		if err != nil {
+			return Record{}, err
+		}
+	}
 	version := "synthetic-points-v1"
 	if s.Policy != nil {
 		version = s.Policy.Version

@@ -644,6 +644,12 @@ def run(root, bundle, public, witness, configuration_sha256):
     if value.get("dispatch_control_required", False) and release.DISPATCH_CAPABILITY not in manifest.get("core_capabilities", []):
         raise OperationError("DURABLE_DISPATCH_RELEASE_REQUIRED")
     config = json.loads((root / "private/core.json").read_bytes())
+    if any(config.get(name) for name in ('ruleCatalog', 'ruleSignature', 'ruleKey')):
+        if release.RULE_CAPABILITY not in manifest.get('core_capabilities', []):
+            raise OperationError('CANDIDATE_RULE_RELEASE_REQUIRED')
+        if any(not isinstance(config.get(name), str) or not re.fullmatch('[a-z0-9_.-]{1,100}', config[name])
+               or config[name] in ('.', '..') for name in ('ruleCatalog', 'ruleSignature', 'ruleKey')):
+            raise OperationError('INVALID_CANDIDATE_RULE_CONFIGURATION')
     if config.get('riskContext', False) and release.ACTIVITY_CAPABILITY not in manifest.get('core_capabilities', []):
         raise OperationError('ACCOUNT_ACTIVITY_RELEASE_REQUIRED')
     if any(config.get(name) for name in ("profileCatalog", "profileSignature", "profileKey")):
@@ -678,6 +684,10 @@ def run(root, bundle, public, witness, configuration_sha256):
             enriched = connection.execute("SELECT EXISTS(SELECT 1 FROM sandbox.mock_requests WHERE (decision->'evidence') ? 'riskContext')").fetchone()[0]
         if enriched and release.ACTIVITY_CAPABILITY not in manifest.get('core_capabilities', []):
             raise OperationError('ACCOUNT_ACTIVITY_RELEASE_REQUIRED')
+        with admin(value, 'fraud_sandbox') as connection:
+            evaluated = connection.execute("SELECT EXISTS(SELECT 1 FROM sandbox.mock_requests WHERE (decision->'evidence') ? 'candidate')").fetchone()[0]
+        if evaluated and release.RULE_CAPABILITY not in manifest.get('core_capabilities', []):
+            raise OperationError('CANDIDATE_RULE_RELEASE_REQUIRED')
         environment = {
             key: val
             for key, val in os.environ.items()

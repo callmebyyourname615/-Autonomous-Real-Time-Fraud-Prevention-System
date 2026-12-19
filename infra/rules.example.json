@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "synthetic-candidate-rules-v1",
+  "mode": "SYNTHETIC",
+  "version": "SIM-CANDIDATE-EXAMPLE",
+  "issuedAt": "2026-12-19T00:00:00Z",
+  "expiresAt": "2026-12-20T00:00:00Z",
+  "members": {"SIM-BANK-A": "SIM-TRANSFER", "SIM-BANK-B": "SIM-TRANSFER"},
+  "monitorThreshold": 40,
+  "blockThreshold": 80,
+  "rules": [
+    {"id": "SIM-AMOUNT", "feature": "AMOUNT_MEDIAN_BPS", "threshold": 100000, "points": 60},
+    {"id": "SIM-BURST", "feature": "ATTEMPTS_5M", "threshold": 4, "points": 40},
+    {"id": "SIM-RECIPIENT", "feature": "RECIPIENT_UNSEEN_24H", "threshold": 1, "points": 20},
+    {"id": "SIM-UNCERTAIN", "feature": "UNKNOWN_COUNT", "threshold": 1, "points": 40}
+  ]
+}

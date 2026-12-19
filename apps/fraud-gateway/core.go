@@ -36,6 +36,9 @@ type reconciliationConfiguration struct {
 type noticeConfiguration = sandbox.NoticeConfiguration
 
 type coreConfiguration struct {
+	RuleCatalog       string `json:"ruleCatalog"`
+	RuleSignature     string `json:"ruleSignature"`
+	RuleKey           string `json:"ruleKey"`
 	RiskContext       bool   `json:"riskContext"`
 	ProfileCatalog    string `json:"profileCatalog"`
 	ProfileSignature  string `json:"profileSignature"`
@@ -238,6 +241,35 @@ func serveCore(configPath string, supervised bool) error {
 			}
 		}
 		store.Profiles = catalog
+	}
+	if config.RuleCatalog != "" || config.RuleSignature != "" || config.RuleKey != "" {
+		body, err := read(config.RuleCatalog)
+		if err != nil {
+			return err
+		}
+		signature, err := read(config.RuleSignature)
+		if err != nil {
+			return err
+		}
+		der, err := keyDER(config.RuleKey)
+		if err != nil {
+			return err
+		}
+		parsed, err := x509.ParsePKIXPublicKey(der)
+		public, ok := parsed.(ed25519.PublicKey)
+		if err != nil || !ok {
+			return errors.New("candidate rule identity must be an Ed25519 public key")
+		}
+		catalog, err := sandbox.VerifyRules(body, signature, public, time.Now())
+		if err != nil {
+			return err
+		}
+		for member := range keys {
+			if catalog.Scope(member, "SIM-TRANSFER", time.Now()) != nil {
+				return errors.New("candidate rules must cover registered members")
+			}
+		}
+		store.Rules = catalog
 	}
 	store.Policy = &sandbox.Policy{Version: "synthetic-off-v1"}
 	if config.Policy != "" || config.PolicySignature != "" || config.PolicyKey != "" {

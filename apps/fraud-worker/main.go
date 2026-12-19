@@ -62,7 +62,19 @@ func main() {
 	}
 	config := flag.String("outbox-config", "", "run the synthetic notification worker using this configuration")
 	supervised := flag.Bool("supervised-stdin", false, "drain the owned worker when its supervisor closes stdin")
+	rules := flag.String("candidate-rules", "", "replay a signed synthetic candidate without database or dispatch access")
+	ruleSignature := flag.String("candidate-signature", "", "candidate artifact signature")
+	rulePublic := flag.String("candidate-public", "", "externally trusted Ed25519 public key")
 	flag.Parse()
+	if *rules != "" || *ruleSignature != "" || *rulePublic != "" {
+		if *config != "" || *supervised || *rules == "" || *ruleSignature == "" || *rulePublic == "" {
+			log.Fatal("candidate replay requires three files and no outbox/supervisor mode")
+		}
+		if err := replayRules(*rules, *ruleSignature, *rulePublic); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *config != "" {
 		if err := runOutbox(*config, *supervised); err != nil {
 			log.Fatal(err)

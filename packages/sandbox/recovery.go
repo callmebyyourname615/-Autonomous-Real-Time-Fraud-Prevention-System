@@ -16,6 +16,9 @@ func (h *MockHandler) Ready(ctx context.Context) bool {
 		return false
 	}
 	for member := range h.keys {
+		if h.store.Rules != nil && h.store.Rules.Scope(member, "SIM-TRANSFER", h.now()) != nil {
+			return false
+		}
 		if _, err := h.store.Policy.scope(member, "SIM-TRANSFER", h.now()); err != nil {
 			return false
 		}
