@@ -287,8 +287,8 @@ func (s Store) Claim(ctx context.Context, id string) (claimed bool, resultErr er
 		return false, err
 	}
 	defer rollback(tx)
-	var member, service, state string
-	err = tx.QueryRow(ctx, `SELECT member,service,state FROM sandbox.mock_requests WHERE request_id=$1 FOR UPDATE`, id).Scan(&member, &service, &state)
+	var member, service, state, sender, currency string
+	err = tx.QueryRow(ctx, `SELECT member,service,state,sender,currency FROM sandbox.mock_requests WHERE request_id=$1 FOR UPDATE`, id).Scan(&member, &service, &state, &sender, &currency)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -307,7 +307,11 @@ func (s Store) Claim(ctx context.Context, id string) (claimed bool, resultErr er
 			return false, tx.Commit(ctx)
 		}
 	}
-	// Check expiry after locking; a blocked claimant cannot retain an expired permit.
+	account, _ := json.Marshal([]string{"account", member, sender, currency})
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, string(account)); err != nil {
+		return false, err
+	}
+	// Check expiry after every lock; the state trigger must not introduce a later wait.
 	result, err := tx.Exec(ctx, `UPDATE sandbox.mock_requests SET state='SENDING' WHERE request_id=$1 AND state='READY'
 		AND (decision->'evidence'->>'policySha256' IS NULL OR
 		(decision->'evidence'->>'policyExpiresAt')::timestamptz>clock_timestamp())`, id)
