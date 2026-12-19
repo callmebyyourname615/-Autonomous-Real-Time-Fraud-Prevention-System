@@ -206,7 +206,12 @@ def check_upgrade(sql, env, temporary, migrations, race):
         elif name.startswith("008"):
             assert sql("SELECT to_regnamespace('outcome_store') IS NULL;") == "t"
         else:
-            assert sql("SELECT to_regclass('outcome_store.dataset_builds') IS NULL;") == "t"
+            rollback_sentinel = {
+                "009_frozen_datasets.sql": "SELECT to_regclass('outcome_store.dataset_builds') IS NULL;",
+                "010_dispatch_control.sql": "SELECT to_regnamespace('dispatch_control') IS NULL;",
+                "011_dispatch_status.sql": "SELECT to_regprocedure('dispatch_control.status(text,text,text,bigint,bigint,timestamp with time zone)') IS NULL;",
+            }
+            assert sql(rollback_sentinel[name]) == "t"
         sql(source)
         assert snapshot() == original
     assert sql("SELECT count(*) FROM sandbox.mock_outbox WHERE next_attempt_at IS NOT NULL "
