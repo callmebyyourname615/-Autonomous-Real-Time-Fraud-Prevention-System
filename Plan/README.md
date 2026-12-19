@@ -41,6 +41,9 @@ Start with the Current fraud capability BH11-BH15 section at the top of [HANDOFF
 
 ## Core implementation sequence
 
+**BH11-BH15 are complete and verified (5/5); BH01-BH15 total 15/15 independent engineering increments.** The completed task list is in [BACKEND_HARDENING.md](BACKEND_HARDENING.md), with clean-source/runtime/CI evidence and the exact next gated task in [HANDOFF.md](HANDOFF.md). P00-P11 retain their original approval prerequisites; accepted progress remains 6/147 tasks and core closure remains 14/20. Live routing and enforcement stay disabled.
+
+
 The owner-directed [20-step core roadmap](CORE_ROADMAP.md) tracks runnable engineering increments separately from the phase acceptance checklist. CR01–CR11 are locally verified and have undergone the [cross-phase implementation review](../docs/evidence/core-review-2026-12-18.md). CR12 durable outcomes, CR13 frozen datasets and CR14 complete local core operation are verified. CR15 (approved member/environment contract) and CR16 (authorized historical data) remain blocked; read the current handoff before resuming. These checks do not close production prerequisites.
 
 ## Reference documents
