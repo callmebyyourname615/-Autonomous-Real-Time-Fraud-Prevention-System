@@ -119,7 +119,9 @@ def port():
         return probe.getsockname()[1]
 
 
-def profile(root):
+def profile(root, maintenance=False):
+    if (root / ".rotation.json").exists() and not maintenance:
+        raise OperationError("CORE_ROTATION_PENDING")
     check_directories(root)
     path = root / "private" / "profile.json"
     if path.is_symlink() or path.stat().st_size > 1048576:
@@ -154,8 +156,14 @@ def check_directories(root):
 
 
 def configuration_witness(root):
+    return configuration_digest(root / "private")
+
+
+def configuration_digest(directory):
     files = {}
-    for path in sorted((root / "private").iterdir()):
+    if directory.is_symlink() or directory.is_junction():
+        raise OperationError("INVALID_CORE_CONFIGURATION")
+    for path in sorted(directory.iterdir()):
         if path.is_symlink() or path.is_junction() or not path.is_file():
             raise OperationError("INVALID_CORE_CONFIGURATION")
         files[path.name] = release.digest(path)
@@ -811,6 +819,124 @@ def dispatch(root, configuration_sha256, actor, member, action, *, operation_id=
         return result
 
 
+def rotate(root, expected_configuration, recover=False):
+    """Explicit offline replacement; a retained journal fences incomplete publication."""
+    root = owned(root)
+    if not re.fullmatch("[0-9a-f]{64}", expected_configuration or ""):
+        raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
+    journal = root / ".rotation.json"
+    with operation(root):
+        if recover:
+            packet = case_audit.decode(case_audit.read(journal, 4096))
+            if (set(packet) != {"schemaVersion", "old", "new", "token"} or packet["schemaVersion"] != 1
+                    or packet["old"] != expected_configuration
+                    or not re.fullmatch("[0-9a-f]{64}", packet["new"])
+                    or not re.fullmatch("[0-9a-f]{16}", packet["token"])):
+                raise OperationError("INVALID_CORE_ROTATION")
+        else:
+            value = profile(root)
+            if value["restored"]:
+                raise OperationError("RESTORED_CORE_IS_READ_ONLY")
+            if configuration_witness(root) != expected_configuration:
+                raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
+            core_config = case_audit.decode(case_audit.read(root / "private/core.json", 1048576))
+            if any(core_config.get(name) for name in ("policy", "policySignature", "policyKey")):
+                raise OperationError("CORE_POLICY_MUST_REMAIN_OFF")
+            # Fail before replacing any key if another owner already runs the cluster.
+            with database(root, value), admin(value) as connection:
+                if connection.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()").fetchone()[0]:
+                    raise OperationError("CORE_DATABASE_HAS_ACTIVE_CLIENTS")
+            token = secrets.token_hex(8)
+            stage = root / ("rotation-" + token)
+            shutil.copytree(root / "private", stage)
+            stage.chmod(0o700)
+            try:
+                keys = list(stage.glob("*.key"))
+                if not 1 <= len(keys) <= 64:
+                    raise OperationError("INVALID_CORE_ROTATION")
+                for key in keys:
+                    if not re.fullmatch("[a-z0-9_]{1,80}[.]key", key.name) or not key.with_suffix(".pub").is_file():
+                        raise OperationError("INVALID_CORE_ROTATION")
+                    rsa(stage, key.stem, key.with_suffix(".crt").is_file())
+                updated = json.loads((stage / "profile.json").read_bytes())
+                for name, url in updated["environment"].items():
+                    endpoint = urlsplit(url)
+                    if not re.fullmatch("lmps_[a-z0-9_]{1,60}", endpoint.username or "") or endpoint.username == "lmps_local_admin":
+                        raise OperationError("INVALID_CORE_ROTATION")
+                    updated["environment"][name] = urlunsplit(endpoint._replace(
+                        netloc=endpoint.username + ":" + secrets.token_hex(24) + "@127.0.0.1:" + str(updated["port"])))
+                (stage / "profile.json").write_bytes(case_audit.encode(updated))
+                for item in stage.iterdir():
+                    item.chmod(0o600)
+                    with item.open("r+b") as handle:
+                        os.fsync(handle.fileno())
+                if configuration_witness(root) != expected_configuration:
+                    raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
+                packet = {"schemaVersion": 1, "old": expected_configuration,
+                          "new": configuration_digest(stage), "token": token}
+                write_new(journal, case_audit.encode(packet))
+            except BaseException:
+                # Before the journal exists the database and authoritative private tree are unchanged.
+                if not journal.exists() and stage.resolve().parent == root:
+                    shutil.rmtree(stage)
+                raise
+        stage = root / ("rotation-" + packet["token"])
+        previous = root / ("rotation-previous-" + packet["token"])
+        private = root / "private"
+        for candidate in (stage, previous, private):
+            if candidate.is_symlink() or candidate.is_junction() or candidate.resolve().parent != root:
+                raise OperationError("INVALID_CORE_ROTATION")
+        if not private.exists():
+            if not previous.is_dir() or configuration_digest(previous) != packet["old"]:
+                raise OperationError("INVALID_CORE_ROTATION")
+            previous.rename(private)
+        current = configuration_digest(private)
+        if current not in (packet["old"], packet["new"]):
+            raise OperationError("INVALID_CORE_ROTATION")
+        source = stage if current == packet["old"] else private
+        if configuration_digest(source) != packet["new"]:
+            raise OperationError("INVALID_CORE_ROTATION")
+        value = profile(root, maintenance=True)
+        if value["restored"]:
+            raise OperationError("RESTORED_CORE_IS_READ_ONLY")
+        updated = case_audit.decode(case_audit.read(source / "profile.json", 1048576))
+        if (updated["system_identifier"] != value["system_identifier"] or updated["port"] != value["port"]
+                or updated["instance_id"] != value["instance_id"] or set(updated["environment"]) != set(value["environment"])):
+            raise OperationError("INVALID_CORE_ROTATION")
+        with database(root, value), admin(value) as connection:
+            if connection.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()").fetchone()[0]:
+                raise OperationError("CORE_DATABASE_HAS_ACTIVE_CLIENTS")
+            with connection.transaction():
+                for name, url in updated["environment"].items():
+                    endpoint = urlsplit(url)
+                    original = urlsplit(value["environment"][name])
+                    if (endpoint._replace(netloc=original.netloc) != original or endpoint.username != original.username
+                            or not re.fullmatch("[0-9a-f]{48}", endpoint.password or "")
+                            or endpoint.username == "lmps_local_admin"
+                            or not re.fullmatch("lmps_[a-z0-9_]{1,60}", endpoint.username or "")):
+                        raise OperationError("INVALID_CORE_ROTATION")
+                    role = connection.execute("SELECT NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) FROM pg_roles WHERE rolname=%s", (endpoint.username,)).fetchone()
+                    if role != (True,):
+                        raise OperationError("INVALID_CORE_ROTATION")
+                    connection.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(endpoint.username), sql.Literal(endpoint.password)))
+        # Both publication gaps are recoverable; every ordinary operation rejects the pending journal.
+        if current == packet["old"]:
+            if previous.exists():
+                raise OperationError("INVALID_CORE_ROTATION")
+            private.rename(previous)
+            stage.rename(private)
+        if configuration_witness(root) != packet["new"]:
+            raise OperationError("INVALID_CORE_ROTATION")
+        for candidate in (previous, stage):
+            if candidate.exists():
+                if candidate.resolve().parent != root or candidate.is_symlink() or candidate.is_junction():
+                    raise OperationError("INVALID_CORE_ROTATION")
+                shutil.rmtree(candidate)
+        journal.unlink()
+    return {"mode": "SYNTHETIC", "state": "ROTATED", "old_configuration_sha256": packet["old"],
+            "configuration_sha256": packet["new"], "policy_mode": "OFF"}
+
+
 def backup(root, output, key):
     root = owned(root)
     value = profile(root)
@@ -1004,7 +1130,7 @@ def restore(root, encrypted, key, witness, pg_bin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch")
+        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch", "rotate")
     )
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--pg-bin", type=Path)
@@ -1023,6 +1149,7 @@ def main():
     parser.add_argument("--operation-id")
     parser.add_argument("--expected-revision", type=int)
     parser.add_argument("--reason")
+    parser.add_argument("--recover", action="store_true", help="Resume the retained pending rotation using its original configuration witness")
     parser.add_argument("--after-revision", type=int, default=0)
     parser.add_argument("--through-revision", type=int)
     args = parser.parse_args()
@@ -1048,6 +1175,8 @@ def main():
             result = dispatch(args.root, args.configuration_sha256, args.actor, args.member, args.action,
                               operation_id=args.operation_id, expected_revision=args.expected_revision,
                               reason=args.reason, after_revision=args.after_revision, through_revision=args.through_revision)
+        elif args.command == "rotate":
+            result = rotate(args.root, args.configuration_sha256, args.recover)
         elif args.command == "backup":
             result = backup(args.root, args.output, args.key)
         elif args.command == "restore":
