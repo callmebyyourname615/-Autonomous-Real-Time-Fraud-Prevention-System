@@ -26,10 +26,13 @@ type ReconciliationActor struct {
 }
 
 type ControlHandler struct {
-	payment     *MockHandler
-	reconciler  Store
-	authorities map[string]ReconciliationActor
-	operators   map[string]*rsa.PublicKey
+	payment                 *MockHandler
+	reconciler              Store
+	authorities             map[string]ReconciliationActor
+	operators               map[string]*rsa.PublicKey
+	dispatchOperators       map[string]DispatchOperator
+	dispatchAdmission       chan struct{}
+	dispatchStatusAdmission chan struct{}
 }
 
 func NewControlHandler(payment *MockHandler, reconciler Store, authorities map[string]ReconciliationActor,
@@ -73,7 +76,8 @@ func NewControlHandler(payment *MockHandler, reconciler Store, authorities map[s
 			}
 		}
 	}
-	return &ControlHandler{payment: payment, reconciler: reconciler, authorities: authorities, operators: operators}, nil
+	return &ControlHandler{payment: payment, reconciler: reconciler, authorities: authorities, operators: operators,
+		dispatchAdmission: make(chan struct{}, 8), dispatchStatusAdmission: make(chan struct{}, 4)}, nil
 }
 
 func verifiedSignature(key *rsa.PublicKey, body []byte, encoded string) ([]byte, bool) {
@@ -304,7 +308,7 @@ func (s Store) Reconcile(ctx context.Context, proof Reconciliation, body, signat
 
 func (h *ControlHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if r.Method != http.MethodPost || (r.URL.Path != "/sandbox/inquiry" && r.URL.Path != "/sandbox/reconcile" && r.URL.Path != "/sandbox/recovery") || r.URL.RawQuery != "" {
+	if r.Method != http.MethodPost || (r.URL.Path != "/sandbox/inquiry" && r.URL.Path != "/sandbox/reconcile" && r.URL.Path != "/sandbox/recovery" && r.URL.Path != "/sandbox/dispatch/command" && r.URL.Path != "/sandbox/dispatch/status") || r.URL.RawQuery != "" {
 		http.NotFound(w, r)
 		return
 	}
@@ -317,9 +321,15 @@ func (h *ControlHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Control deadline unavailable", 503)
 		return
 	}
+	admission := h.payment.admission
+	if r.URL.Path == "/sandbox/dispatch/command" {
+		admission = h.dispatchAdmission
+	} else if r.URL.Path == "/sandbox/dispatch/status" {
+		admission = h.dispatchStatusAdmission
+	}
 	select {
-	case h.payment.admission <- struct{}{}:
-		defer func() { <-h.payment.admission }()
+	case admission <- struct{}{}:
+		defer func() { <-admission }()
 	default:
 		_ = controller.SetReadDeadline(time.Now())
 		http.Error(w, "Synthetic handler busy", 503)
@@ -344,6 +354,14 @@ func (h *ControlHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
+	if r.URL.Path == "/sandbox/dispatch/command" {
+		h.dispatchCommand(w, r, ctx, body)
+		return
+	}
+	if r.URL.Path == "/sandbox/dispatch/status" {
+		h.dispatchStatus(w, r, ctx, body)
+		return
+	}
 	if r.URL.Path == "/sandbox/inquiry" {
 		var q Inquiry
 		if decodeControl(body, &q) != nil || !validRequestTime(q.RequestedAt, h.payment.now()) ||

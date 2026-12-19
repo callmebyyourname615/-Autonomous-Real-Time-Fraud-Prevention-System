@@ -1,6 +1,7 @@
 """Operate an owned, loopback-only synthetic core; never adopt an existing database."""
 
 import argparse
+import base64
 import contextlib
 import hashlib
 import http.client
@@ -16,6 +17,7 @@ import sys
 import tarfile
 import tempfile
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic, sleep
 from urllib.parse import urlsplit, urlunsplit
@@ -25,7 +27,7 @@ from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts import release  # noqa: E402
+from scripts import case_audit, release  # noqa: E402
 from scripts.migrations import verified_sources  # noqa: E402
 
 ARTIFACTS = ROOT / "artifacts"
@@ -130,6 +132,7 @@ def profile(root):
         or type(value.get("port")) is not int
         or not 1 <= value["port"] <= 65535
         or not re.fullmatch("[0-9]{1,20}", value.get("system_identifier", ""))
+        or type(value.get("dispatch_control_required", False)) is not bool
     ):
         raise OperationError("INVALID_CORE_PROFILE")
     for name, url in value["environment"].items():
@@ -346,6 +349,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
             "admin_password": password,
             "environment": {},
             "restored": False,
+            "dispatch_control_required": True,
         }
         # Read the identifier offline before a server can accept a connection.
         value["system_identifier"] = re.search(
@@ -455,6 +459,21 @@ def provision(root, pg_bin, mock_url, mock_certificate):
                         subject
                     ] = {"publicKey": name + ".pub", "databaseEnv": variable}
             config["members"]["SIM-BANK-B"] = "other.pub"
+            config["dispatchOperators"] = {}
+            for suffix, member in [("a", "SIM-BANK-A"), ("b", "SIM-BANK-B")]:
+                for action in ("stop", "resume"):
+                    name = "dispatch_" + action + "_" + suffix
+                    variable = "LMPS_SANDBOX_DISPATCH_" + action.upper() + "_" + suffix.upper() + "_DATABASE_URL"
+                    subject = "SIM-DISPATCH-" + action.upper() + "-" + suffix.upper()
+                    user = "lmps_" + name
+                    rsa(private, name)
+                    login(value, user, "lmps_dispatch_client", variable, "fraud_sandbox")
+                    with admin(value, "fraud_sandbox") as connection:
+                        connection.execute(
+                            "INSERT INTO dispatch_control.principals VALUES(%s,%s,%s,%s,clock_timestamp()+interval '1 day',true)",
+                            (user, subject, [member], ["PAUSE" if action == "stop" else "RESUME", "READ"]),
+                        )
+                    config["dispatchOperators"][subject] = {"publicKey": name + ".pub", "databaseEnv": variable}
             config["coreURL"] = mock_url
             config["caseNotifications"] = {
                 "url": "https://127.0.0.1:13000",
@@ -577,6 +596,8 @@ def run(root, bundle, public, witness, configuration_sha256):
         raise OperationError("COMPLETE_CORE_RELEASE_REQUIRED")
     if value["restored"]:
         raise OperationError("RESTORED_CORE_IS_READ_ONLY")
+    if value.get("dispatch_control_required", False) and release.DISPATCH_CAPABILITY not in manifest.get("core_capabilities", []):
+        raise OperationError("DURABLE_DISPATCH_RELEASE_REQUIRED")
     config = json.loads((root / "private/core.json").read_bytes())
     if any(config.get(name) for name in ("policy", "policySignature", "policyKey")):
         raise OperationError("CORE_POLICY_MUST_REMAIN_OFF")
@@ -587,32 +608,38 @@ def run(root, bundle, public, witness, configuration_sha256):
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", listener))
     with operation(root), runtime(root, bundle) as staged, database(root, value):
+        with admin(value, "fraud_sandbox") as connection:
+            controlled = connection.execute("SELECT to_regnamespace('dispatch_control') IS NOT NULL").fetchone()[0]
+        if controlled and release.DISPATCH_CAPABILITY not in manifest.get("core_capabilities", []):
+            raise OperationError("DURABLE_DISPATCH_RELEASE_REQUIRED")
         environment = {
             key: val
             for key, val in os.environ.items()
             if key.upper() in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG")
         }
-        environment.update(
-            value["environment"],
-            LMPS_ENV="local",
-            LMPS_CASE_CONFIG=str(root / "private/cases.json"),
-        )
+        environment["LMPS_ENV"] = "local"
+        case_environment = {**environment, "LMPS_CASE_CONFIG": str(root / "private/cases.json"),
+                            **{name: url for name, url in value["environment"].items() if name.startswith("LMPS_CASE_")}}
+        gateway_variables = {"LMPS_SANDBOX_DATABASE_URL", "LMPS_SANDBOX_PUBLISHER_DATABASE_URL",
+                             "LMPS_SANDBOX_SINK_DATABASE_URL", "LMPS_SANDBOX_RECONCILER_DATABASE_URL"}
+        gateway_environment = {**environment, **{name: url for name, url in value["environment"].items()
+                               if name in gateway_variables or name.startswith("LMPS_SANDBOX_DISPATCH_")}}
         processes = []
         with (root / "runtime.log").open("ab") as log:
             try:
-                for command in [
-                    ["node", str(staged / "apps/fraud-api/dist/main.js")],
-                    [
+                for command, child_environment in [
+                    (["node", str(staged / "apps/fraud-api/dist/main.js")], case_environment),
+                    ([
                         str(bundle / "bin" / ("gateway" + SUFFIX)),
                         "-core-config",
                         str(root / "private/core.json"),
-                    ],
+                    ], gateway_environment),
                 ]:
                     processes.append(
                         subprocess.Popen(
                             command,
                             cwd=bundle,
-                            env=environment,
+                            env=child_environment,
                             stdout=log,
                             stderr=log,
                             creationflags=NO_WINDOW,
@@ -643,6 +670,119 @@ def run(root, bundle, public, witness, configuration_sha256):
             finally:
                 for process in reversed(processes):
                     stop(process)
+
+
+def dispatch(root, configuration_sha256, actor, member, action, *, operation_id=None,
+             expected_revision=None, reason=None, after_revision=0, through_revision=None):
+    root = owned(root)
+    value = profile(root)
+    if (not re.fullmatch('[0-9a-f]{64}', configuration_sha256 or '')
+            or configuration_witness(root) != configuration_sha256):
+        raise OperationError('CORE_CONFIGURATION_WITNESS_MISMATCH')
+    if value.get('restored'):
+        raise OperationError('RESTORED_CORE_IS_READ_ONLY')
+    if (not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', actor or '')
+            or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', member or '') or action not in ('PAUSE', 'RESUME', 'STATUS')):
+        raise OperationError('CORE_CONTROL_INVALID')
+    config = case_audit.decode((root / 'private/core.json').read_bytes())
+    identities = config.get('dispatchOperators', {})
+    identity = identities.get(actor) if isinstance(identities, dict) else None
+    if (not isinstance(identity, dict) or set(identity) != {'publicKey', 'databaseEnv'}
+            or not isinstance(identity['publicKey'], str)
+            or not re.fullmatch(r'dispatch_[a-z0-9_]{1,60}[.]pub', identity['publicKey'])):
+        raise OperationError('CORE_CONTROL_IDENTITY_INVALID')
+    body = {'actor': actor, 'member': member, 'service': 'SIM-TRANSFER',
+            'requestedAt': datetime.now(timezone.utc).isoformat()}
+    if action == 'STATUS':
+        if (operation_id is not None or expected_revision is not None or reason is not None
+                or type(after_revision) is not int or not 0 <= after_revision < 2**63
+                or (through_revision is not None and (type(through_revision) is not int
+                    or not after_revision <= through_revision < 2**63))):
+            raise OperationError('CORE_CONTROL_INVALID')
+        body.update(afterRevision=after_revision, throughRevision=through_revision)
+        endpoint = '/sandbox/dispatch/status'
+    else:
+        if (not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', operation_id or '')
+                or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', reason or '')
+                or type(expected_revision) is not int or not 0 <= expected_revision < 2**63
+                or after_revision != 0 or through_revision is not None):
+            raise OperationError('CORE_CONTROL_INVALID')
+        body.update(operationId=operation_id, command=action, expectedRevision=expected_revision, reason=reason)
+        endpoint = '/sandbox/dispatch/command'
+    raw = json.dumps(body, separators=(',', ':'), allow_nan=False).encode()
+    context = ssl.create_default_context(cafile=str(root / 'private/gateway.crt'))
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    connection = http.client.HTTPSConnection('127.0.0.1', 18081, context=context, timeout=5)
+    # The supervisor owns the operation lock; this command only reads its witnessed identities.
+    with tempfile.TemporaryDirectory(prefix='dispatch-', dir=root) as directory:
+        stage = Path(directory)
+        if stage.resolve().parent != root:
+            raise OperationError('INVALID_CORE_ROOT')
+        request_file, response_file = stage / 'request.json', stage / 'response.json'
+        write_new(request_file, raw)
+        key = root / 'private' / Path(identity['publicKey']).with_suffix('.key')
+        signed = execute(['openssl', 'dgst', '-sha256', '-sign', key, '-sigopt', 'rsa_padding_mode:pss',
+                          '-sigopt', 'rsa_pss_saltlen:digest', request_file], timeout=30)
+        try:
+            connection.request('POST', endpoint, raw, {'Content-Type': 'application/json',
+                               'X-SIM-Signature': base64.b64encode(signed).decode()})
+            response = connection.getresponse()
+            data = response.read(131073)
+            if len(data) > 131072:
+                raise OperationError('CORE_CONTROL_RESPONSE_LIMIT')
+            if response.status != 200:
+                try:
+                    error = case_audit.decode(data)
+                except ValueError:
+                    error = None
+                code = error.get('code') if isinstance(error, dict) else None
+                raise OperationError(code if code in ('DISPATCH_INVALID', 'DISPATCH_SIGNATURE_REQUIRED',
+                    'DISPATCH_ACCESS_DENIED', 'DISPATCH_CONFLICT', 'DISPATCH_UNAVAILABLE') else 'CORE_CONTROL_UNAVAILABLE')
+            encoded = response.getheader('X-SIM-Signature', '')
+            if len(encoded) > 1400:
+                raise OperationError('CORE_CONTROL_SIGNATURE_INVALID')
+            try:
+                signature = base64.b64decode(encoded, validate=True)
+            except (ValueError, TypeError):
+                raise OperationError('CORE_CONTROL_SIGNATURE_INVALID') from None
+        finally:
+            connection.close()
+        write_new(response_file, data)
+        signature_file = stage / 'response.sig'
+        write_new(signature_file, signature)
+        try:
+            execute(['openssl', 'dgst', '-sha256', '-verify', root / 'private/response.pub',
+                     '-signature', signature_file, '-sigopt', 'rsa_padding_mode:pss',
+                     '-sigopt', 'rsa_pss_saltlen:digest', response_file], timeout=30)
+        except OperationError:
+            raise OperationError('CORE_CONTROL_SIGNATURE_INVALID') from None
+        result = case_audit.decode(data)
+        if (not isinstance(result, dict) or result.get('mode') != 'SYNTHETIC'
+                or result.get('requestSha256') != hashlib.sha256(raw).hexdigest()
+                or not isinstance(result.get('control'), dict)
+                or result['control'].get('member') != member or result['control'].get('service') != 'SIM-TRANSFER'
+                or type(result['control'].get('revision')) is not int or result['control']['revision'] < 0
+                or type(result['control'].get('paused')) is not bool):
+            raise OperationError('CORE_CONTROL_RESPONSE_BINDING_INVALID')
+        if action != 'STATUS':
+            receipt = result.get('receipt')
+            if (not isinstance(receipt, dict) or any(type(receipt.get(name)) is not type(body[name])
+                    or receipt[name] != body[name] for name in ('actor', 'member', 'service', 'operationId',
+                                                             'command', 'expectedRevision', 'reason'))
+                    or type(receipt.get('revision')) is not int or receipt['revision'] != expected_revision + 1
+                    or result['control']['revision'] < receipt['revision']
+                    or (result['control']['revision'] == receipt['revision']
+                        and result['control']['paused'] != (action == 'PAUSE'))):
+                raise OperationError('CORE_CONTROL_RESPONSE_BINDING_INVALID')
+        elif (type(result.get('historyThroughRevision')) is not int
+              or not after_revision <= result['historyThroughRevision'] <= result['control']['revision']
+              or (through_revision is not None and result['historyThroughRevision'] != through_revision)
+              or type(result.get('nextRevision')) is not int
+              or not after_revision <= result['nextRevision'] <= result['historyThroughRevision']):
+            raise OperationError('CORE_CONTROL_RESPONSE_BINDING_INVALID')
+        if configuration_witness(root) != configuration_sha256:
+            raise OperationError('CORE_CONFIGURATION_WITNESS_MISMATCH')
+        return result
 
 
 def backup(root, output, key):
@@ -838,7 +978,7 @@ def restore(root, encrypted, key, witness, pg_bin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("provision", "run", "backup", "restore", "inspect")
+        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch")
     )
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--pg-bin", type=Path)
@@ -851,6 +991,14 @@ def main():
     parser.add_argument("--encrypted", type=Path)
     parser.add_argument("--sha256")
     parser.add_argument("--configuration-sha256")
+    parser.add_argument("--actor")
+    parser.add_argument("--member")
+    parser.add_argument("--action", choices=("PAUSE", "RESUME", "STATUS"))
+    parser.add_argument("--operation-id")
+    parser.add_argument("--expected-revision", type=int)
+    parser.add_argument("--reason")
+    parser.add_argument("--after-revision", type=int, default=0)
+    parser.add_argument("--through-revision", type=int)
     args = parser.parse_args()
     if os.environ.get("LMPS_ENV", "local") not in ("local", "ci"):
         parser.error("Synthetic operations require a local/ci environment")
@@ -870,6 +1018,10 @@ def main():
                 args.sha256,
                 args.configuration_sha256,
             )
+        elif args.command == "dispatch":
+            result = dispatch(args.root, args.configuration_sha256, args.actor, args.member, args.action,
+                              operation_id=args.operation_id, expected_revision=args.expected_revision,
+                              reason=args.reason, after_revision=args.after_revision, through_revision=args.through_revision)
         elif args.command == "backup":
             result = backup(args.root, args.output, args.key)
         elif args.command == "restore":

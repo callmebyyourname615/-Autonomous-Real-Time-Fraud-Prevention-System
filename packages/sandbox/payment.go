@@ -128,9 +128,10 @@ type Record struct {
 }
 
 type Store struct {
-	Pool    *pgxpool.Pool
-	Policy  *Policy
-	metrics *stageMetrics
+	Pool            *pgxpool.Pool
+	Policy          *Policy
+	DurableDispatch bool
+	metrics         *stageMetrics
 }
 
 func scan(row pgx.Row) (Record, error) {
@@ -265,13 +266,25 @@ func (s Store) Claim(ctx context.Context, id string) (claimed bool, resultErr er
 		return false, err
 	}
 	defer rollback(tx)
-	var retained string
-	err = tx.QueryRow(ctx, `SELECT request_id FROM sandbox.mock_requests WHERE request_id=$1 FOR UPDATE`, id).Scan(&retained)
+	var member, service, state string
+	err = tx.QueryRow(ctx, `SELECT member,service,state FROM sandbox.mock_requests WHERE request_id=$1 FOR UPDATE`, id).Scan(&member, &service, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
+	}
+	if state != "READY" {
+		return false, tx.Commit(ctx)
+	}
+	if s.DurableDispatch {
+		var allowed bool
+		if err := tx.QueryRow(ctx, `SELECT dispatch_control.allowed($1,$2)`, member, service).Scan(&allowed); err != nil {
+			return false, err
+		}
+		if !allowed {
+			return false, tx.Commit(ctx)
+		}
 	}
 	// Check expiry after locking; a blocked claimant cannot retain an expired permit.
 	result, err := tx.Exec(ctx, `UPDATE sandbox.mock_requests SET state='SENDING' WHERE request_id=$1 AND state='READY'
@@ -340,7 +353,7 @@ type MockHandler struct {
 const mockBodyTimeout = 2 * time.Second // Synthetic budget; actual member stage budgets remain pending.
 
 // SetMockDispatchPaused is a test-process control, never an HTTP or production control API.
-// shortcut: pauses reset per handler restart; fleet control awaits signed operator policy.
+// Core runtime also checks its durable database barrier; this helper retains fixture-only scope.
 func (h *MockHandler) SetMockDispatchPaused(member string, paused bool) error {
 	if !syntheticID.MatchString(member) || h.keys[member] == nil {
 		return errors.New("registered synthetic member required")

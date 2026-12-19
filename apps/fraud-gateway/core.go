@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"syscall"
 	"time"
 
@@ -42,6 +43,10 @@ type noticeConfiguration struct {
 }
 
 type coreConfiguration struct {
+	DispatchOperators map[string]struct {
+		PublicKey   string `json:"publicKey"`
+		DatabaseEnv string `json:"databaseEnv"`
+	} `json:"dispatchOperators"`
 	CaseNotifications *noticeConfiguration                   `json:"caseNotifications"`
 	Policy            string                                 `json:"policy"`
 	PolicySignature   string                                 `json:"policySignature"`
@@ -211,6 +216,14 @@ func serveCore(configPath string) error {
 	}
 	defer reconciliation.Close()
 	store := sandbox.NewStore(pool)
+	guardContext, guardCancel := context.WithTimeout(context.Background(), 3*time.Second)
+	var dispatchAllowed bool
+	err = pool.QueryRow(guardContext, `SELECT dispatch_control.allowed('SIM-STARTUP','SIM-TRANSFER')`).Scan(&dispatchAllowed)
+	guardCancel()
+	if err != nil {
+		return errors.New("core runtime requires the current durable dispatch-control migration")
+	}
+	store.DurableDispatch = true
 	store.Policy = &sandbox.Policy{Version: "synthetic-off-v1"}
 	if config.Policy != "" || config.PolicySignature != "" || config.PolicyKey != "" {
 		body, err := read(config.Policy)
@@ -248,6 +261,42 @@ func serveCore(configPath string) error {
 		config.CoreURL, hex.EncodeToString(pin[:]), client)
 	if err != nil {
 		return err
+	}
+	controls, err := sandbox.NewControlHandler(handler, sandbox.NewStore(reconciliation), authorities, operators)
+	if err != nil {
+		return err
+	}
+	if len(config.DispatchOperators) > 16 {
+		return errors.New("too many synthetic dispatch operators")
+	}
+	dispatchKeys := map[string]*rsa.PublicKey{}
+	for actor, identity := range config.DispatchOperators {
+		if !regexp.MustCompile(`^LMPS_SANDBOX_DISPATCH_[A-Z0-9_]{1,80}_DATABASE_URL$`).MatchString(identity.DatabaseEnv) {
+			return errors.New("dispatch requires a dedicated database environment binding")
+		}
+		endpoint, err := url.Parse(os.Getenv(identity.DatabaseEnv))
+		if err != nil || endpoint.User == nil || !regexp.MustCompile(`^lmps_dispatch_[a-z0-9_]{1,48}$`).MatchString(endpoint.User.Username()) {
+			return errors.New("dispatch requires a dedicated database login")
+		}
+		user := endpoint.User.Username()
+		connection, err := sandboxPoolConfig(os.Getenv(identity.DatabaseEnv), user)
+		if err != nil {
+			return err
+		}
+		connection.MaxConns = 2
+		pool, err := restrictedSandboxPool(connection, user, "lmps_dispatch_client")
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		key, err := readPublic(identity.PublicKey)
+		if err != nil {
+			return err
+		}
+		if err := controls.AddDispatchOperator(actor, sandbox.DispatchOperator{Key: key, Store: sandbox.NewStore(pool)}); err != nil {
+			return err
+		}
+		dispatchKeys[actor] = key
 	}
 	var caseDelivery func(context.Context, sandbox.Notice) error
 	if config.CaseNotifications != nil {
@@ -287,6 +336,11 @@ func serveCore(configPath string) error {
 					return errors.New("case delivery cannot reuse an operator key")
 				}
 			}
+			for _, operator := range dispatchKeys {
+				if private.PublicKey.Equal(operator) {
+					return errors.New("case delivery cannot reuse a dispatch signing key")
+				}
+			}
 			for _, existing := range identities {
 				if existing.Actor == identity.Actor || private.PublicKey.Equal(&existing.Key.PublicKey) {
 					return errors.New("case delivery members require separate identities")
@@ -312,15 +366,13 @@ func serveCore(configPath string) error {
 			return err
 		}
 	}
-	controls, err := sandbox.NewControlHandler(handler, sandbox.NewStore(reconciliation), authorities, operators)
-	if err != nil {
-		return err
-	}
 	mux := http.NewServeMux()
 	mux.Handle("/sandbox/transfers", handler)
 	mux.Handle("POST /sandbox/inquiry", controls)
 	mux.Handle("POST /sandbox/reconcile", controls)
 	mux.Handle("POST /sandbox/recovery", controls)
+	mux.Handle("POST /sandbox/dispatch/command", controls)
+	mux.Handle("POST /sandbox/dispatch/status", controls)
 	stats := newTelemetry(slog.Default())
 	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
 		if !controls.AuthorizeMetrics(w, r) {
@@ -389,6 +441,10 @@ func openSandboxPool(dsn, user, role string) (*pgxpool.Pool, error) {
 	if err != nil {
 		return nil, err
 	}
+	return restrictedSandboxPool(config, user, role)
+}
+
+func restrictedSandboxPool(config *pgxpool.Config, user, role string) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.NewWithConfig(context.Background(), config)
 	if err != nil {
 		return nil, errors.New("cannot initialize synthetic runtime database pool")

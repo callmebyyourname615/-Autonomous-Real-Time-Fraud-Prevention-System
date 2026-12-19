@@ -161,7 +161,7 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
 
 
 def check_upgrade(sql, env, temporary, migrations, race):
-    if list(migrations) != ["001_shadow.sql", "002_mock_requests.sql", "003_mock_outbox.sql", "004_mock_access.sql", "005_mock_reconciliation.sql", "006_recovery_index.sql", "007_case_notice_context.sql", "008_verified_outcomes.sql", "009_frozen_datasets.sql"]:
+    if list(migrations) != ["001_shadow.sql", "002_mock_requests.sql", "003_mock_outbox.sql", "004_mock_access.sql", "005_mock_reconciliation.sql", "006_recovery_index.sql", "007_case_notice_context.sql", "008_verified_outcomes.sql", "009_frozen_datasets.sql", "010_dispatch_control.sql", "011_dispatch_status.sql"]:
         raise AssertionError("Review the compatibility sequence when adding a migration")
     binary = temporary / ("schema002.exe" if os.name == "nt" else "schema002")
     subprocess.run(["go", "build", "-trimpath", "-o", str(binary), "./tests/fixtures/schema002"],

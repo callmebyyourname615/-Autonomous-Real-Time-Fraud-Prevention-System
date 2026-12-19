@@ -1,0 +1,13 @@
+# Independent backend hardening
+
+Owner-directed continuation, 19 December 2026. These five synthetic engineering increments address the existing per-process dispatch-pause limitation in P07.04.3. They do not replace CR15-CR19, appoint production authorities or close original acceptance gates. Use existing domains, authentication, database ownership and operator tools. Keep enforcement OFF, use loopback mocks and leave the frontend to the owner.
+
+- [x] **BH01 - Durable scoped control storage** (P07.04.3/P02.02.2): append a migration for member/service pause state, immutable command evidence, revision/idempotency checks and separate expiring, scoped database principals. Verify transaction rollback, authorization, conflicts and restart persistence using a fresh owned database.
+- [x] **BH02 - Dispatch claim barrier** (P07.03/P07.04.3): serialize scoped pauses against runtime claims in PostgreSQL. New claims stop after acknowledged pause; prior claims drain. READY, SENDING and UNKNOWN must retain their meanings. Verify two instances, blocked claims, expiry and non-resend without changing old request/response contracts.
+- [x] **BH03 - Signed control commands** (P07.04.3/P02.02): add bounded authenticated pause/resume backend commands using separate keys and database logins. Check member/action scope, freshness, expiry/revocation, replay, revisions and atomic signed receipts. A resume command cannot dispatch or activate a policy.
+- [x] **BH04 - Scoped operational visibility** (P02.04/P07.04.3): provide signed control status, bounded immutable history and explicitly capped READY/SENDING/UNKNOWN counts. No raw payment, account, signature or credential content. Verify unauthorized reads and consistent pagination/snapshots.
+- [x] **BH05 - Owned operation and recovery integration** (P02.03/P03.04/P07.04.3): provision disposable separate control identities, package the capability, reject unsafe older runtimes for control-enabled roots and provide operator commands. Verify pause retention through restart/backup/standby restore, graceful cleanup and complete existing backend checks.
+
+Only check an increment after runnable behavior and focused verification pass. Record results and exact next steps in both HANDOFF copies after each increment. Keep original phase counts at their independently verified values. Do not add committed test suites or fixtures; use existing checks and ignored direct runtime traces under the core-first project instructions.
+
+Full CR15-CR19 remain BLOCKED on named owners/contracts, authorized history, independent model evaluation, target UAT and shadow/launch permissions. All representatives and launch/stop authorities remain pending; no production approval is granted. Follow-up: 20 December 2026.

@@ -25,6 +25,9 @@ CORE_VERSIONS = {"feature_version": "synthetic-velocity-v1", "model_version": "s
 REVIEW_FILES = ("scripts/readiness.py", "scripts/core_review.py", "scripts/case_audit.py",
                 "infra/review.example.json", "docs/operations/core-review.md",
                 *(f"docs/contracts/CR{number}.md" for number in range(15, 20)))
+DISPATCH_CAPABILITY = "synthetic-durable-dispatch-v1"
+DISPATCH_FILES = ("database/migrations/010_dispatch_control.sql", "database/migrations/011_dispatch_status.sql",
+                  "docs/api/dispatch-control.md", "docs/operations/dispatch-control.md")
 
 
 def digest(path):
@@ -114,6 +117,7 @@ def copy_core_inventory(bundle):
              "scripts/release.py", "scripts/dev.py", "scripts/backup_crypto.cjs", "docs/operations/local-core.md",
              "docs/data/outcomes.md", "docs/data/catalog.md", "docs/api/core.md"]
     names += list(REVIEW_FILES)
+    names += [name for name in DISPATCH_FILES if not name.startswith("database/migrations/")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "apps/fraud-ai").glob("*.py") if not path.name.startswith("test_")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "database/migrations").iterdir() if path.suffix in (".sql", ".json")]
     for name in names:
@@ -181,6 +185,13 @@ def check_core_inventory(bundle, manifest):
     review_files = set(REVIEW_FILES)
     if review_files & set(manifest['files']) and not review_files <= set(manifest['files']):
         raise RuntimeError('Incomplete core review inventory')
+    capabilities = manifest.get('core_capabilities', [])
+    if capabilities not in ([], [DISPATCH_CAPABILITY]):
+        raise RuntimeError('Unsupported core release capability')
+    dispatch_files = set(DISPATCH_FILES)
+    if dispatch_files & set(manifest['files']) or DISPATCH_CAPABILITY in capabilities:
+        if not dispatch_files <= set(manifest['files']) or capabilities != [DISPATCH_CAPABILITY]:
+            raise RuntimeError('Incomplete durable dispatch capability')
     verified_sources(bundle / "database/migrations")
     sbom = json.loads((bundle / "python-sbom.json").read_text(encoding="utf-8"))
     if (sbom.get("bomFormat") != "CycloneDX" or sbom.get("metadata", {}).get("runtime") != (bundle / ".python-version").read_text().strip()
@@ -230,7 +241,8 @@ def create(bundle, key, expected_commit=None):
         (bundle / (binary.stem + "-sbom.json")).write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
     if source_state() != state:
         raise RuntimeError("Source changed during release build; bundle remains unsigned")
-    manifest = {"schema_version": 3, **VERSIONS, "core_versions": CORE_VERSIONS, **state,
+    manifest = {"schema_version": 3, **VERSIONS, "core_versions": CORE_VERSIONS,
+                "core_capabilities": [DISPATCH_CAPABILITY], **state,
                 "files": {path.relative_to(bundle).as_posix(): digest(path)
                           for path in sorted(bundle.rglob("*")) if path.is_file()}}
     check_provenance(bundle, manifest)

@@ -1,5 +1,6 @@
 {
   "mode": "SYNTHETIC",
+  "dispatchOperators": {},
   "certificate": "gateway.crt",
   "privateKey": "gateway.key",
   "responseKey": "response.key",

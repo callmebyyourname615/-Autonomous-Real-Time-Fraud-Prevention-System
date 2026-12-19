@@ -71,7 +71,7 @@ func (t *telemetry) wrap(next http.Handler) http.Handler {
 		// Route labels come only from registered patterns, never raw URLs or IDs.
 		route := "unmatched"
 		switch r.Pattern {
-		case "GET /healthz", "GET /readyz", "GET /metrics", "GET /v1/replay", "/sandbox/transfers", "POST /sandbox/inquiry", "POST /sandbox/reconcile", "POST /sandbox/recovery":
+		case "GET /healthz", "GET /readyz", "GET /metrics", "GET /v1/replay", "/sandbox/transfers", "POST /sandbox/inquiry", "POST /sandbox/reconcile", "POST /sandbox/recovery", "POST /sandbox/dispatch/command", "POST /sandbox/dispatch/status":
 			route = r.Pattern
 		}
 		method := "OTHER"

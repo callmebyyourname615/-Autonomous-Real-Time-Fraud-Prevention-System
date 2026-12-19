@@ -38,3 +38,9 @@ These independent preparation tasks do not close the approved CR15–CR19 milest
 - [x] CR17.PREP01 — Prepare the phase review requirements and bind declared evidence; actual acceptance remains blocked.
 - [x] CR18.PREP01 — Prepare the phase review requirements and bind declared evidence; actual acceptance remains blocked.
 - [x] CR19.PREP01 — Prepare the phase review requirements and bind declared evidence; actual acceptance remains blocked.
+
+## Independent backend hardening
+
+Follow [BH01-BH05](BACKEND_HARDENING.md) while external prerequisites remain pending. These scoped synthetic engineering increments do not change the 14/20 core milestone count or close CR15-CR19.
+
+BH01-BH05 verified synthetic engineering: **5/5** independent increments. See the current HANDOFF for evidence, measured limits and exact blocked next task. Core milestone/production acceptance denominators above remain unchanged.
