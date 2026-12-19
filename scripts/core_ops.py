@@ -139,6 +139,7 @@ def profile(root, maintenance=False):
         or type(value.get("dispatch_control_required", False)) is not bool
         or type(value.get("worker_required", False)) is not bool
         or type(value.get("migration_tracking", False)) is not bool
+        or type(value.get("health_required", False)) is not bool
     ):
         raise OperationError("INVALID_CORE_PROFILE")
     for name, url in value["environment"].items():
@@ -364,6 +365,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
             "dispatch_control_required": True,
             "worker_required": True,
             "migration_tracking": True,
+            "health_required": True,
         }
         # Read the identifier offline before a server can accept a connection.
         value["system_identifier"] = re.search(
@@ -508,6 +510,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
             }
             write_new(private / "core.crt", mock_certificate.read_bytes())
             worker_config = {"mode": "SYNTHETIC", "certificate": "worker.crt", "privateKey": "worker.key",
+                             "operators": config["operators"],
                              "caseNotifications": config.pop("caseNotifications"),
                              "forbiddenKeys": [path.name for path in sorted(private.glob("*.pub"))
                                                if not path.name.startswith("notice_")]}
@@ -543,6 +546,16 @@ def login(value, name, group, variable, database_name):
 
 def stop(process):
     if process.poll() is None:
+        if process.stdin is not None:
+            try:
+                process.stdin.close()
+            except OSError:
+                pass
+            try:
+                process.wait(timeout=12)
+                return
+            except subprocess.TimeoutExpired:
+                pass
         process.terminate()
         try:
             process.wait(timeout=10)
@@ -625,6 +638,9 @@ def run(root, bundle, public, witness, configuration_sha256):
         raise OperationError("COMPLETE_CORE_RELEASE_REQUIRED")
     if value["restored"]:
         raise OperationError("RESTORED_CORE_IS_READ_ONLY")
+    monitored = release.HEALTH_CAPABILITY in manifest.get("core_capabilities", [])
+    if value.get("health_required", False) and not monitored:
+        raise OperationError("OWNED_HEALTH_RELEASE_REQUIRED")
     if value.get("dispatch_control_required", False) and release.DISPATCH_CAPABILITY not in manifest.get("core_capabilities", []):
         raise OperationError("DURABLE_DISPATCH_RELEASE_REQUIRED")
     config = json.loads((root / "private/core.json").read_bytes())
@@ -678,6 +694,9 @@ def run(root, bundle, public, witness, configuration_sha256):
                     commands.append(([str(bundle / "bin" / ("worker" + SUFFIX)), "-outbox-config",
                                       str(root / "private/worker.json")], worker_environment))
                 for command, child_environment in commands:
+                    supervised = monitored and ("-core-config" in command or "-outbox-config" in command)
+                    if supervised:
+                        command.append("-supervised-stdin")
                     processes.append(
                         subprocess.Popen(
                             command,
@@ -686,6 +705,7 @@ def run(root, bundle, public, witness, configuration_sha256):
                             stdout=log,
                             stderr=log,
                             creationflags=NO_WINDOW,
+                            stdin=subprocess.PIPE if supervised else None,
                         )
                     )
                 print(
@@ -707,7 +727,21 @@ def run(root, bundle, public, witness, configuration_sha256):
                     ),
                     flush=True,
                 )
+                next_probe, failures = monotonic(), 0
                 while all(process.poll() is None for process in processes):
+                    if monitored and monotonic() >= next_probe:
+                        if configuration_witness(root) != configuration_sha256:
+                            raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
+                        if healthy(root):
+                            if failures:
+                                print(json.dumps({"mode": "SYNTHETIC", "state": "READY", "policy_mode": "OFF"}), flush=True)
+                            failures = 0
+                        else:
+                            failures += 1
+                            print(json.dumps({"mode": "SYNTHETIC", "state": "DEGRADED", "failed_probes": failures, "policy_mode": "OFF"}), flush=True)
+                            if failures >= 3:
+                                raise OperationError("CORE_RUNTIME_UNAVAILABLE")
+                        next_probe = monotonic() + 5
                     sleep(0.2)
                 raise OperationError("CORE_PROCESS_EXITED")
             finally:

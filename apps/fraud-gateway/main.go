@@ -62,9 +62,10 @@ func main() {
 		log.Fatal("Only local and CI synthetic environments are supported")
 	}
 	coreConfig := flag.String("core-config", "", "run the synthetic payment core using this configuration")
+	supervised := flag.Bool("supervised-stdin", false, "drain the owned core when its supervisor closes stdin")
 	flag.Parse()
 	if *coreConfig != "" {
-		if err := serveCore(*coreConfig); err != nil {
+		if err := serveCore(*coreConfig, *supervised); err != nil {
 			log.Fatal(err)
 		}
 		return

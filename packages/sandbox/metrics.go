@@ -81,6 +81,30 @@ func (s Store) WriteMetrics(ctx context.Context, w io.Writer) error {
 	fmt.Fprintf(w, "lmps_mock_outbox_quarantined %d\n", quarantined)
 	fmt.Fprintln(w, "# TYPE lmps_mock_outbox_oldest_seconds gauge")
 	fmt.Fprintf(w, "lmps_mock_outbox_oldest_seconds %g\n", oldest)
+	s.writeStages(w)
+	return nil
+}
+
+// WriteOutboxMetrics uses publisher-readable metadata; it cannot read financial requests.
+func (s Store) WriteOutboxMetrics(ctx context.Context, w io.Writer) error {
+	var pending, quarantined int64
+	var oldest float64
+	if err := s.Pool.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE o.quarantined_at IS NOT NULL),
+ COALESCE(greatest(extract(epoch FROM clock_timestamp()-min(e.known_at)),0),0)
+ FROM sandbox.mock_outbox o JOIN sandbox.mock_events e USING(event_id) WHERE o.published_at IS NULL`).Scan(&pending, &quarantined, &oldest); err != nil {
+		return err
+	}
+	fmt.Fprintln(w, "# TYPE lmps_mock_outbox_pending gauge")
+	fmt.Fprintf(w, "lmps_mock_outbox_pending %d\n", pending)
+	fmt.Fprintln(w, "# TYPE lmps_mock_outbox_quarantined gauge")
+	fmt.Fprintf(w, "lmps_mock_outbox_quarantined %d\n", quarantined)
+	fmt.Fprintln(w, "# TYPE lmps_mock_outbox_oldest_seconds gauge")
+	fmt.Fprintf(w, "lmps_mock_outbox_oldest_seconds %g\n", oldest)
+	s.writeStages(w)
+	return nil
+}
+
+func (s Store) writeStages(w io.Writer) {
 	s.metrics.mu.Lock()
 	defer s.metrics.mu.Unlock()
 	fmt.Fprintln(w, "# TYPE lmps_mock_stage_duration_seconds histogram")
@@ -94,5 +118,4 @@ func (s Store) WriteMetrics(ctx context.Context, w io.Writer) error {
 		fmt.Fprintf(w, "lmps_mock_stage_duration_seconds_count{stage=%q} %d\n", stage, c.count)
 		fmt.Fprintf(w, "lmps_mock_stage_duration_seconds_sum{stage=%q} %g\n", stage, c.seconds)
 	}
-	return nil
 }

@@ -27,6 +27,8 @@ REVIEW_FILES = ("scripts/readiness.py", "scripts/core_review.py", "scripts/case_
                 *(f"docs/contracts/CR{number}.md" for number in range(15, 20)))
 DISPATCH_CAPABILITY = "synthetic-durable-dispatch-v1"
 WORKER_CAPABILITY = "synthetic-independent-outbox-v1"
+HEALTH_CAPABILITY = "synthetic-owned-health-v1"
+HEALTH_FILES = ("docs/operations/runtime-health.md",)
 WORKER_FILES = ("infra/worker.example.json", "docs/operations/notification-worker.md")
 DISPATCH_FILES = ("database/migrations/010_dispatch_control.sql", "database/migrations/011_dispatch_status.sql",
                   "docs/api/dispatch-control.md", "docs/operations/dispatch-control.md")
@@ -120,6 +122,7 @@ def copy_core_inventory(bundle):
              "docs/data/outcomes.md", "docs/data/catalog.md", "docs/api/core.md"]
     names += list(REVIEW_FILES)
     names += list(WORKER_FILES)
+    names += list(HEALTH_FILES)
     names += ["docs/operations/credential-rotation.md", "docs/operations/database-upgrade.md"]
     names += [name for name in DISPATCH_FILES if not name.startswith("database/migrations/")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "apps/fraud-ai").glob("*.py") if not path.name.startswith("test_")]
@@ -192,7 +195,7 @@ def check_core_inventory(bundle, manifest):
     capabilities = manifest.get('core_capabilities', [])
     if (not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities)
             or len(capabilities) != len(set(capabilities))
-            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY}):
+            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY}):
         raise RuntimeError('Unsupported core release capability')
     dispatch_files = set(DISPATCH_FILES)
     if dispatch_files & set(manifest['files']) or DISPATCH_CAPABILITY in capabilities:
@@ -202,6 +205,9 @@ def check_core_inventory(bundle, manifest):
     if worker_files & set(manifest['files']) or WORKER_CAPABILITY in capabilities:
         if not worker_files <= set(manifest['files']) or WORKER_CAPABILITY not in capabilities:
             raise RuntimeError('Incomplete independent outbox capability')
+    if set(HEALTH_FILES) & set(manifest['files']) or HEALTH_CAPABILITY in capabilities:
+        if not set(HEALTH_FILES) <= set(manifest['files']) or HEALTH_CAPABILITY not in capabilities:
+            raise RuntimeError('Incomplete owned health capability')
     verified_sources(bundle / "database/migrations")
     sbom = json.loads((bundle / "python-sbom.json").read_text(encoding="utf-8"))
     if (sbom.get("bomFormat") != "CycloneDX" or sbom.get("metadata", {}).get("runtime") != (bundle / ".python-version").read_text().strip()
@@ -252,7 +258,7 @@ def create(bundle, key, expected_commit=None):
     if source_state() != state:
         raise RuntimeError("Source changed during release build; bundle remains unsigned")
     manifest = {"schema_version": 3, **VERSIONS, "core_versions": CORE_VERSIONS,
-                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY], **state,
+                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY, HEALTH_CAPABILITY], **state,
                 "files": {path.relative_to(bundle).as_posix(): digest(path)
                           for path in sorted(bundle.rglob("*")) if path.is_file()}}
     check_provenance(bundle, manifest)

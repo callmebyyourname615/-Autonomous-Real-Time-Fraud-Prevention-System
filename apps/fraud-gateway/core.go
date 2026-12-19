@@ -57,7 +57,7 @@ type coreConfiguration struct {
 	CoreCertificate   string                                 `json:"coreCertificate"`
 }
 
-func serveCore(configPath string) error {
+func serveCore(configPath string, supervised bool) error {
 	file, err := os.Open(configPath)
 	if err != nil {
 		return errors.New("cannot read core configuration")
@@ -332,6 +332,9 @@ func serveCore(configPath string) error {
 		WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16 << 10, ErrorLog: log.New(serverErrorLog{slog.Default()}, "", 0)}
 	stop, release := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer release()
+	if supervised {
+		go func() { _, _ = io.Copy(io.Discard, os.Stdin); release() }()
+	}
 	workerContext, stopWorker := context.WithCancel(context.Background())
 	workerDone := make(chan struct{})
 	go func() {

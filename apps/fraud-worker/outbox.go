@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rsa"
 	"crypto/tls"
@@ -24,6 +25,7 @@ import (
 )
 
 type workerConfiguration struct {
+	Operators         map[string]string            `json:"operators"`
 	Mode              string                       `json:"mode"`
 	Certificate       string                       `json:"certificate"`
 	PrivateKey        string                       `json:"privateKey"`
@@ -31,7 +33,7 @@ type workerConfiguration struct {
 	CaseNotifications *sandbox.NoticeConfiguration `json:"caseNotifications"`
 }
 
-func runOutbox(path string) error {
+func runOutbox(path string, supervised bool) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return errors.New("cannot read worker configuration")
@@ -78,6 +80,35 @@ func runOutbox(path string) error {
 		}
 		forbidden = append(forbidden, key)
 	}
+	operators := map[string]*rsa.PublicKey{}
+	if len(config.Operators) > 16 {
+		return errors.New("too many worker metrics operators")
+	}
+	for actor, name := range config.Operators {
+		data, err := read(name)
+		if err != nil {
+			return err
+		}
+		block, rest := pem.Decode(data)
+		if block == nil || len(rest) != 0 {
+			return errors.New("invalid worker metrics key")
+		}
+		parsed, err := x509.ParsePKIXPublicKey(block.Bytes)
+		key, ok := parsed.(*rsa.PublicKey)
+		if err != nil || !ok || key.N.BitLen() < 2048 || key.N.BitLen() > 8192 {
+			return errors.New("invalid worker metrics key")
+		}
+		found := false
+		for _, other := range forbidden {
+			if key.Equal(other) {
+				found = true
+			}
+		}
+		if !found {
+			return errors.New("worker metrics identity must be excluded from notice signing")
+		}
+		operators[actor] = key
+	}
 	deliver, client, err := sandbox.RuntimeCaseDelivery(config.CaseNotifications, read, forbidden, nil)
 	if err != nil {
 		return err
@@ -115,20 +146,28 @@ func runOutbox(path string) error {
 	defer sink.Close()
 	stop, release := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer release()
+	if supervised {
+		go func() { _, _ = io.Copy(io.Discard, os.Stdin); release() }()
+	}
+	probeClient := *client
+	probeClient.Timeout = 3 * time.Second
+	caseReady := func(ctx context.Context) bool {
+		request, err := http.NewRequestWithContext(ctx, "GET", strings.TrimRight(config.CaseNotifications.URL, "/")+"/api/readyz", nil)
+		if err != nil {
+			return false
+		}
+		response, err := probeClient.Do(request)
+		if err != nil {
+			return false
+		}
+		defer response.Body.Close()
+		_, err = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
+		return err == nil && response.StatusCode == http.StatusNoContent
+	}
 	// Recovered notices must not consume retries during a cold case-service boot.
 	startup, cancelStartup := context.WithTimeout(stop, 30*time.Second)
 	defer cancelStartup()
-	for {
-		request, _ := http.NewRequestWithContext(startup, "GET", strings.TrimRight(config.CaseNotifications.URL, "/")+"/api/readyz", nil)
-		response, readyErr := client.Do(request)
-		ready := readyErr == nil && response.StatusCode == http.StatusNoContent
-		if response != nil {
-			_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
-			response.Body.Close()
-		}
-		if ready {
-			break
-		}
+	for !caseReady(startup) {
 		select {
 		case <-startup.Done():
 			return errors.New("case dependency unavailable during worker startup")
@@ -136,24 +175,52 @@ func runOutbox(path string) error {
 		}
 	}
 	workerContext, cancelWorker := context.WithCancel(context.Background())
+	store := sandbox.NewStore(publisher)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		sandbox.NewStore(publisher).RunOutbox(workerContext, publisher, sink, deliver)
+		store.RunOutbox(workerContext, publisher, sink, deliver)
 	}()
 	defer func() { cancelWorker(); <-done }()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
 		defer cancel()
-		if stop.Err() != nil || publisher.Ping(ctx) != nil || sink.Ping(ctx) != nil {
+		var publishAllowed, receiveAllowed bool
+		publishErr := publisher.QueryRow(ctx, `SELECT has_column_privilege(current_user,'sandbox.mock_outbox','published_at','UPDATE') AND has_table_privilege(current_user,'sandbox.mock_outbox','SELECT')`).Scan(&publishAllowed)
+		receiveErr := sink.QueryRow(ctx, `SELECT has_column_privilege(current_user,'sandbox.mock_notifications','consumer','INSERT') AND has_table_privilege(current_user,'sandbox.mock_notifications','SELECT')`).Scan(&receiveAllowed)
+		_, publishReadErr := publisher.Exec(ctx, "SELECT event_id FROM sandbox.mock_outbox LIMIT 0")
+		_, receiveReadErr := sink.Exec(ctx, "SELECT event_id FROM sandbox.mock_notifications LIMIT 0")
+		if stop.Err() != nil || publishErr != nil || receiveErr != nil || publishReadErr != nil || receiveReadErr != nil || !publishAllowed || !receiveAllowed || !caseReady(ctx) {
 			http.Error(w, "Worker dependency unavailable or draining", 503)
 			return
 		}
 		w.WriteHeader(204)
 	})
-	server := &http.Server{Addr: "127.0.0.1:18082", Handler: mux, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{certificate}}, ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 3 * time.Second, WriteTimeout: 3 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 8192, ErrorLog: log.New(io.Discard, "", 0)}
+	metricAdmission := make(chan struct{}, 1)
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		if !sandbox.AuthorizeMetrics(w, r, operators, time.Now()) {
+			return
+		}
+		select {
+		case metricAdmission <- struct{}{}:
+			defer func() { <-metricAdmission }()
+		default:
+			http.Error(w, "Worker metrics unavailable", 503)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		var output bytes.Buffer
+		if store.WriteOutboxMetrics(ctx, &output) != nil {
+			http.Error(w, "Worker metrics unavailable", 503)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+		_, _ = w.Write(output.Bytes())
+	})
+	server := &http.Server{Addr: "127.0.0.1:18082", Handler: mux, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{certificate}}, ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 3 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 10 * time.Second, MaxHeaderBytes: 8192, ErrorLog: log.New(io.Discard, "", 0)}
 	finished := make(chan struct{})
 	shutdownDone := make(chan struct{})
 	go func() {

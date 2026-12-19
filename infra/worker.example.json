@@ -2,6 +2,7 @@
   "mode": "SYNTHETIC",
   "certificate": "worker.crt",
   "privateKey": "worker.key",
+  "operators": {"SIM-OPERATOR": "operator.pub"},
   "forbiddenKeys": ["member.pub", "response.pub", "reconciler.pub", "operator.pub"],
   "caseNotifications": {
     "url": "https://127.0.0.1:13000",

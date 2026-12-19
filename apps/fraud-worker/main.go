@@ -61,9 +61,10 @@ func main() {
 		log.Fatal("Only local and CI synthetic environments are supported")
 	}
 	config := flag.String("outbox-config", "", "run the synthetic notification worker using this configuration")
+	supervised := flag.Bool("supervised-stdin", false, "drain the owned worker when its supervisor closes stdin")
 	flag.Parse()
 	if *config != "" {
-		if err := runOutbox(*config); err != nil {
+		if err := runOutbox(*config, *supervised); err != nil {
 			log.Fatal(err)
 		}
 		return

@@ -4,6 +4,8 @@ Explicit [credential/certificate rotation](credential-rotation.md) operates on s
 
 [Controlled database upgrades](database-upgrade.md) use the admin-only ledger created for fresh owned roots, a verified signed target and a fresh encrypted backup. Earlier roots without a recorded baseline are refused. Pending upgrade journals also fence ordinary operations.
 
+[Runtime health and shutdown](runtime-health.md) continuously checks capable owned processes, reports dependency degradation and uses supervised stdin for bounded Go draining on Windows and POSIX. Three failed health passes stop the runtime; they never trigger payment retry or automatic restart.
+
 CR14 synthetic engineering verification is complete; see the [retained evidence](../evidence/core-cr12-14-2026-12-18.md) and current Plan handoff for exact scope and remaining production gates. These commands operate synthetic loopback services only. They do not authorize real data, target environments, deployment, enforcement or recovery promotion.
 
 `scripts/core_ops.py` reuses the existing Go core, Nest case backend, SQL domains, outcome/catalog CLIs, migration checksum preflight, signed release implementation and authenticated encryption helper. It never adopts or migrates an existing cluster. An operator root must be a new `artifacts/core-*` directory without symlink/junction ancestors. Later operations validate its saved system identifier and PostgreSQL data directory. An operating-system file lock prevents overlapping managed operations and releases automatically when the process exits. A running cluster is refused rather than stopped or reused.

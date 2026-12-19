@@ -441,12 +441,16 @@ func (h *ControlHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // Metrics signs the exact method/path/actor/time, binding a fresh operator identity to this endpoint.
 func (h *ControlHandler) AuthorizeMetrics(w http.ResponseWriter, r *http.Request) bool {
+	return AuthorizeMetrics(w, r, h.operators, h.payment.now())
+}
+
+func AuthorizeMetrics(w http.ResponseWriter, r *http.Request, operators map[string]*rsa.PublicKey, now time.Time) bool {
 	actor, timestamp := r.Header.Get("X-SIM-Actor"), r.Header.Get("X-SIM-Requested-At")
 	instant, err := time.Parse(time.RFC3339Nano, timestamp)
 	message := []byte("GET\n/metrics\n" + actor + "\n" + timestamp)
-	_, ok := verifiedSignature(h.operators[actor], message, r.Header.Get("X-SIM-Signature"))
+	_, ok := verifiedSignature(operators[actor], message, r.Header.Get("X-SIM-Signature"))
 	if r.Method != "GET" || r.URL.Path != "/metrics" || r.URL.RawQuery != "" || err != nil ||
-		!syntheticID.MatchString(actor) || !validRequestTime(instant, h.payment.now()) || !ok {
+		!syntheticID.MatchString(actor) || !validRequestTime(instant, now) || !ok {
 		http.Error(w, "Metrics signature required", 401)
 		return false
 	}
