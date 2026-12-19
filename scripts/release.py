@@ -26,6 +26,8 @@ REVIEW_FILES = ("scripts/readiness.py", "scripts/core_review.py", "scripts/case_
                 "infra/review.example.json", "docs/operations/core-review.md",
                 *(f"docs/contracts/CR{number}.md" for number in range(15, 20)))
 DISPATCH_CAPABILITY = "synthetic-durable-dispatch-v1"
+WORKER_CAPABILITY = "synthetic-independent-outbox-v1"
+WORKER_FILES = ("infra/worker.example.json", "docs/operations/notification-worker.md")
 DISPATCH_FILES = ("database/migrations/010_dispatch_control.sql", "database/migrations/011_dispatch_status.sql",
                   "docs/api/dispatch-control.md", "docs/operations/dispatch-control.md")
 
@@ -117,6 +119,7 @@ def copy_core_inventory(bundle):
              "scripts/release.py", "scripts/dev.py", "scripts/backup_crypto.cjs", "docs/operations/local-core.md",
              "docs/data/outcomes.md", "docs/data/catalog.md", "docs/api/core.md"]
     names += list(REVIEW_FILES)
+    names += list(WORKER_FILES)
     names += [name for name in DISPATCH_FILES if not name.startswith("database/migrations/")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "apps/fraud-ai").glob("*.py") if not path.name.startswith("test_")]
     names += [path.relative_to(ROOT).as_posix() for path in (ROOT / "database/migrations").iterdir() if path.suffix in (".sql", ".json")]
@@ -186,12 +189,18 @@ def check_core_inventory(bundle, manifest):
     if review_files & set(manifest['files']) and not review_files <= set(manifest['files']):
         raise RuntimeError('Incomplete core review inventory')
     capabilities = manifest.get('core_capabilities', [])
-    if capabilities not in ([], [DISPATCH_CAPABILITY]):
+    if (not isinstance(capabilities, list) or any(not isinstance(item, str) for item in capabilities)
+            or len(capabilities) != len(set(capabilities))
+            or not set(capabilities) <= {DISPATCH_CAPABILITY, WORKER_CAPABILITY}):
         raise RuntimeError('Unsupported core release capability')
     dispatch_files = set(DISPATCH_FILES)
     if dispatch_files & set(manifest['files']) or DISPATCH_CAPABILITY in capabilities:
-        if not dispatch_files <= set(manifest['files']) or capabilities != [DISPATCH_CAPABILITY]:
+        if not dispatch_files <= set(manifest['files']) or DISPATCH_CAPABILITY not in capabilities:
             raise RuntimeError('Incomplete durable dispatch capability')
+    worker_files = set(WORKER_FILES)
+    if worker_files & set(manifest['files']) or WORKER_CAPABILITY in capabilities:
+        if not worker_files <= set(manifest['files']) or WORKER_CAPABILITY not in capabilities:
+            raise RuntimeError('Incomplete independent outbox capability')
     verified_sources(bundle / "database/migrations")
     sbom = json.loads((bundle / "python-sbom.json").read_text(encoding="utf-8"))
     if (sbom.get("bomFormat") != "CycloneDX" or sbom.get("metadata", {}).get("runtime") != (bundle / ".python-version").read_text().strip()
@@ -242,7 +251,7 @@ def create(bundle, key, expected_commit=None):
     if source_state() != state:
         raise RuntimeError("Source changed during release build; bundle remains unsigned")
     manifest = {"schema_version": 3, **VERSIONS, "core_versions": CORE_VERSIONS,
-                "core_capabilities": [DISPATCH_CAPABILITY], **state,
+                "core_capabilities": [DISPATCH_CAPABILITY, WORKER_CAPABILITY], **state,
                 "files": {path.relative_to(bundle).as_posix(): digest(path)
                           for path in sorted(bundle.rglob("*")) if path.is_file()}}
     check_provenance(bundle, manifest)

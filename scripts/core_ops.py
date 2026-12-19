@@ -133,6 +133,7 @@ def profile(root):
         or not 1 <= value["port"] <= 65535
         or not re.fullmatch("[0-9]{1,20}", value.get("system_identifier", ""))
         or type(value.get("dispatch_control_required", False)) is not bool
+        or type(value.get("worker_required", False)) is not bool
     ):
         raise OperationError("INVALID_CORE_PROFILE")
     for name, url in value["environment"].items():
@@ -350,6 +351,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
             "environment": {},
             "restored": False,
             "dispatch_control_required": True,
+            "worker_required": True,
         }
         # Read the identifier offline before a server can accept a connection.
         value["system_identifier"] = re.search(
@@ -420,6 +422,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
             config = json.loads((ROOT / "infra/core.example.json").read_bytes())
             for name in (
                 "gateway",
+                "worker",
                 "case",
                 "member",
                 "other",
@@ -431,7 +434,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
                 "analyst_a",
                 "analyst_b",
             ):
-                rsa(private, name, name in ("gateway", "case"))
+                rsa(private, name, name in ("gateway", "case", "worker"))
             case_config = {
                 "mode": "SYNTHETIC",
                 "psql": str(tools / ("psql" + SUFFIX)),
@@ -487,6 +490,12 @@ def provision(root, pg_bin, mock_url, mock_certificate):
                 },
             }
             write_new(private / "core.crt", mock_certificate.read_bytes())
+            worker_config = {"mode": "SYNTHETIC", "certificate": "worker.crt", "privateKey": "worker.key",
+                             "caseNotifications": config.pop("caseNotifications"),
+                             "forbiddenKeys": [path.name for path in sorted(private.glob("*.pub"))
+                                               if not path.name.startswith("notice_")]}
+            config["externalOutbox"] = True
+            write_new(private / "worker.json", json.dumps(worker_config, indent=2).encode())
             write_new(private / "core.json", json.dumps(config, indent=2).encode())
             write_new(
                 private / "cases.json", json.dumps(case_config, indent=2).encode()
@@ -526,10 +535,13 @@ def stop(process):
 
 
 def healthy(root):
-    for listener, name, path in (
+    listeners = [
         (13000, "case", "/api/readyz"),
         (18081, "gateway", "/readyz"),
-    ):
+    ]
+    if json.loads((root / "private/core.json").read_bytes()).get("externalOutbox", False):
+        listeners.append((18082, "worker", "/readyz"))
+    for listener, name, path in listeners:
         context = ssl.create_default_context(
             cafile=str(root / "private" / (name + ".crt"))
         )
@@ -599,12 +611,17 @@ def run(root, bundle, public, witness, configuration_sha256):
     if value.get("dispatch_control_required", False) and release.DISPATCH_CAPABILITY not in manifest.get("core_capabilities", []):
         raise OperationError("DURABLE_DISPATCH_RELEASE_REQUIRED")
     config = json.loads((root / "private/core.json").read_bytes())
+    external_outbox = config.get("externalOutbox", False)
+    if type(external_outbox) is not bool or (value.get("worker_required", False) and not external_outbox):
+        raise OperationError("INDEPENDENT_OUTBOX_REQUIRED")
+    if external_outbox and release.WORKER_CAPABILITY not in manifest.get("core_capabilities", []):
+        raise OperationError("INDEPENDENT_OUTBOX_RELEASE_REQUIRED")
     if any(config.get(name) for name in ("policy", "policySignature", "policyKey")):
         raise OperationError("CORE_POLICY_MUST_REMAIN_OFF")
     expected = "v" + (bundle / ".nvmrc").read_text().strip()
     if execute(["node", "--version"]).decode().strip() != expected:
         raise OperationError("PINNED_NODE_REQUIRED")
-    for listener in (13000, 18081):
+    for listener in ((13000, 18081, 18082) if external_outbox else (13000, 18081)):
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", listener))
     with operation(root), runtime(root, bundle) as staged, database(root, value):
@@ -622,19 +639,28 @@ def run(root, bundle, public, witness, configuration_sha256):
                             **{name: url for name, url in value["environment"].items() if name.startswith("LMPS_CASE_")}}
         gateway_variables = {"LMPS_SANDBOX_DATABASE_URL", "LMPS_SANDBOX_PUBLISHER_DATABASE_URL",
                              "LMPS_SANDBOX_SINK_DATABASE_URL", "LMPS_SANDBOX_RECONCILER_DATABASE_URL"}
+        worker_variables = {"LMPS_SANDBOX_PUBLISHER_DATABASE_URL", "LMPS_SANDBOX_SINK_DATABASE_URL"}
+        if external_outbox:
+            gateway_variables -= worker_variables
+        worker_environment = {**environment, **{name: url for name, url in value["environment"].items()
+                                               if name in worker_variables}}
         gateway_environment = {**environment, **{name: url for name, url in value["environment"].items()
                                if name in gateway_variables or name.startswith("LMPS_SANDBOX_DISPATCH_")}}
         processes = []
         with (root / "runtime.log").open("ab") as log:
             try:
-                for command, child_environment in [
+                commands = [
                     (["node", str(staged / "apps/fraud-api/dist/main.js")], case_environment),
                     ([
                         str(bundle / "bin" / ("gateway" + SUFFIX)),
                         "-core-config",
                         str(root / "private/core.json"),
                     ], gateway_environment),
-                ]:
+                ]
+                if external_outbox:
+                    commands.append(([str(bundle / "bin" / ("worker" + SUFFIX)), "-outbox-config",
+                                      str(root / "private/worker.json")], worker_environment))
+                for command, child_environment in commands:
                     processes.append(
                         subprocess.Popen(
                             command,

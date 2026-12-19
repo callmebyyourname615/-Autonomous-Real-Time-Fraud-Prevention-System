@@ -33,16 +33,10 @@ type reconciliationConfiguration struct {
 	Members   []string `json:"members"`
 }
 
-type noticeConfiguration struct {
-	URL         string `json:"url"`
-	Certificate string `json:"certificate"`
-	Members     map[string]struct {
-		Actor      string `json:"actor"`
-		PrivateKey string `json:"privateKey"`
-	} `json:"members"`
-}
+type noticeConfiguration = sandbox.NoticeConfiguration
 
 type coreConfiguration struct {
+	ExternalOutbox    bool `json:"externalOutbox"`
 	DispatchOperators map[string]struct {
 		PublicKey   string `json:"publicKey"`
 		DatabaseEnv string `json:"databaseEnv"`
@@ -61,31 +55,6 @@ type coreConfiguration struct {
 	Profiles          map[string]int64                       `json:"profiles"`
 	CoreURL           string                                 `json:"coreURL"`
 	CoreCertificate   string                                 `json:"coreCertificate"`
-}
-
-func sandboxPoolConfig(dsn, user string) (*pgxpool.Config, error) {
-	endpoint, err := url.Parse(dsn)
-	if err != nil || (endpoint.Scheme != "postgresql" && endpoint.Scheme != "postgres") ||
-		endpoint.Hostname() != "127.0.0.1" || endpoint.User.Username() != user || endpoint.Path != "/fraud_sandbox" {
-		return nil, errors.New("core database must be the loopback fraud_sandbox database with the designated runtime user")
-	}
-	config, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		return nil, errors.New("invalid core database configuration")
-	}
-	c := config.ConnConfig
-	if c.Host != "127.0.0.1" || c.User != user || c.Database != "fraud_sandbox" {
-		return nil, errors.New("core database connection override rejected")
-	}
-	for _, fallback := range c.Fallbacks {
-		if fallback.Host != "127.0.0.1" {
-			return nil, errors.New("core database fallback must use loopback")
-		}
-	}
-	config.MaxConns = 16
-	c.ConnectTimeout = 3 * time.Second
-	c.RuntimeParams["timezone"] = "UTC"
-	return config, nil
 }
 
 func serveCore(configPath string) error {
@@ -200,16 +169,19 @@ func serveCore(configPath string) error {
 		return err
 	}
 	defer pool.Close()
-	publisher, err := openSandboxPool(os.Getenv("LMPS_SANDBOX_PUBLISHER_DATABASE_URL"), "lmps_publisher", "lmps_sandbox_publisher")
-	if err != nil {
-		return err
+	var publisher, sink *pgxpool.Pool
+	if !config.ExternalOutbox {
+		publisher, err = openSandboxPool(os.Getenv("LMPS_SANDBOX_PUBLISHER_DATABASE_URL"), "lmps_publisher", "lmps_sandbox_publisher")
+		if err != nil {
+			return err
+		}
+		defer publisher.Close()
+		sink, err = openSandboxPool(os.Getenv("LMPS_SANDBOX_SINK_DATABASE_URL"), "lmps_sink", "lmps_sandbox_sink")
+		if err != nil {
+			return err
+		}
+		defer sink.Close()
 	}
-	defer publisher.Close()
-	sink, err := openSandboxPool(os.Getenv("LMPS_SANDBOX_SINK_DATABASE_URL"), "lmps_sink", "lmps_sandbox_sink")
-	if err != nil {
-		return err
-	}
-	defer sink.Close()
 	reconciliation, err := openSandboxPool(os.Getenv("LMPS_SANDBOX_RECONCILER_DATABASE_URL"), "lmps_reconciler", "lmps_sandbox_reconciler")
 	if err != nil {
 		return err
@@ -298,73 +270,29 @@ func serveCore(configPath string) error {
 		}
 		dispatchKeys[actor] = key
 	}
-	var caseDelivery func(context.Context, sandbox.Notice) error
-	if config.CaseNotifications != nil {
-		noticeConfig := config.CaseNotifications
-		if len(noticeConfig.Members) != len(keys) {
-			return errors.New("case notification scope must cover registered members")
-		}
-		identities := map[string]sandbox.NoticeIdentity{}
-		for member, identity := range noticeConfig.Members {
-			if keys[member] == nil {
-				return errors.New("unknown case notification member")
-			}
-			der, err := keyDER(identity.PrivateKey)
-			if err != nil {
-				return err
-			}
-			parsed, err := x509.ParsePKCS8PrivateKey(der)
-			private, ok := parsed.(*rsa.PrivateKey)
-			if err != nil || !ok {
-				return errors.New("case notification key must be PKCS8 RSA")
-			}
-			if private.PublicKey.Equal(&signer.PublicKey) {
-				return errors.New("case delivery requires a separate signing identity")
-			}
-			for _, memberKey := range keys {
-				if private.PublicKey.Equal(memberKey) {
-					return errors.New("case delivery cannot reuse a payment key")
-				}
-			}
-			for _, authority := range authorities {
-				if private.PublicKey.Equal(authority.Key) {
-					return errors.New("case delivery cannot reuse a reconciliation key")
-				}
-			}
-			for _, operator := range operators {
-				if private.PublicKey.Equal(operator) {
-					return errors.New("case delivery cannot reuse an operator key")
-				}
-			}
-			for _, operator := range dispatchKeys {
-				if private.PublicKey.Equal(operator) {
-					return errors.New("case delivery cannot reuse a dispatch signing key")
-				}
-			}
-			for _, existing := range identities {
-				if existing.Actor == identity.Actor || private.PublicKey.Equal(&existing.Key.PublicKey) {
-					return errors.New("case delivery members require separate identities")
-				}
-			}
-			identities[member] = sandbox.NoticeIdentity{Actor: identity.Actor, Key: private}
-		}
-		der, err := keyDER(noticeConfig.Certificate)
-		if err != nil {
-			return err
-		}
-		certificate, err := x509.ParseCertificate(der)
-		if err != nil {
-			return errors.New("invalid case notification certificate")
-		}
-		roots := x509.NewCertPool()
-		roots.AddCert(certificate)
-		digest := sha256.Sum256(der)
-		noticeClient := &http.Client{Timeout: time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, RootCAs: roots}}}
+	var forbidden []*rsa.PublicKey
+	forbidden = append(forbidden, &signer.PublicKey)
+	for _, key := range keys {
+		forbidden = append(forbidden, key)
+	}
+	for _, actor := range authorities {
+		forbidden = append(forbidden, actor.Key)
+	}
+	for _, key := range operators {
+		forbidden = append(forbidden, key)
+	}
+	for _, key := range dispatchKeys {
+		forbidden = append(forbidden, key)
+	}
+	if config.ExternalOutbox && config.CaseNotifications != nil {
+		return errors.New("external outbox requires separate worker configuration")
+	}
+	caseDelivery, noticeClient, err := sandbox.RuntimeCaseDelivery(config.CaseNotifications, read, forbidden, keys)
+	if err != nil {
+		return err
+	}
+	if noticeClient != nil {
 		defer noticeClient.CloseIdleConnections()
-		caseDelivery, err = sandbox.NewCaseDelivery(noticeConfig.URL, hex.EncodeToString(digest[:]), noticeClient, identities)
-		if err != nil {
-			return err
-		}
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/sandbox/transfers", handler)
@@ -408,7 +336,9 @@ func serveCore(configPath string) error {
 	workerDone := make(chan struct{})
 	go func() {
 		defer close(workerDone)
-		store.RunOutbox(workerContext, publisher, sink, caseDelivery)
+		if !config.ExternalOutbox {
+			store.RunOutbox(workerContext, publisher, sink, caseDelivery)
+		}
 	}()
 	defer func() { stopWorker(); <-workerDone }()
 	finished := make(chan struct{})
@@ -444,23 +374,9 @@ func openSandboxPool(dsn, user, role string) (*pgxpool.Pool, error) {
 	return restrictedSandboxPool(config, user, role)
 }
 
+func sandboxPoolConfig(dsn, user string) (*pgxpool.Config, error) {
+	return sandbox.PoolConfig(dsn, user)
+}
 func restrictedSandboxPool(config *pgxpool.Config, user, role string) (*pgxpool.Pool, error) {
-	pool, err := pgxpool.NewWithConfig(context.Background(), config)
-	if err != nil {
-		return nil, errors.New("cannot initialize synthetic runtime database pool")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	var permitted bool
-	err = pool.QueryRow(ctx, `SELECT current_user=$1 AND session_user=$1
-  AND pg_has_role(current_user,$2,'USAGE')
-  AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)
-  AND NOT EXISTS (SELECT 1 FROM pg_roles other WHERE other.rolname<>$1
-   AND other.rolname<>$2 AND pg_has_role(current_user,other.oid,'MEMBER'))
-  FROM pg_roles WHERE rolname=current_user`, user, role).Scan(&permitted)
-	if err != nil || !permitted {
-		pool.Close()
-		return nil, errors.New("runtime requires available separate restricted sandbox logins and current migrations")
-	}
-	return pool, nil
+	return sandbox.RestrictedPool(config, user, role)
 }

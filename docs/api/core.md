@@ -1,5 +1,7 @@
 # Synthetic core API and operation
 
+Optional `externalOutbox: true` delegates notification publishing to the [independent worker](../operations/notification-worker.md). Payment endpoints and signed responses are unchanged. The gateway then requires no publisher/sink database credentials and rejects embedded `caseNotifications`; legacy configurations retain embedded publishing.
+
 The existing TLS core also provides [durable signed dispatch control](dispatch-control.md) through separately scoped operator identities. Optional `dispatchOperators` configuration preserves the existing payment contract; current migrations are required and no production authority is granted. See [owned operation](../operations/local-core.md#dispatch-control) for witnessed CLI, release compatibility and recovery boundaries.
 
 <a id="core-runtime"></a>

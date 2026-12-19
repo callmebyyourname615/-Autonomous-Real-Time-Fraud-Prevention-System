@@ -4,6 +4,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"flag"
 	"io"
 	"log"
 	"os"
@@ -56,6 +57,17 @@ func features(b batch) ([]contracts.Observation, error) {
 	return result, nil
 }
 func main() {
+	if environment := os.Getenv("LMPS_ENV"); environment != "" && environment != "local" && environment != "ci" {
+		log.Fatal("Only local and CI synthetic environments are supported")
+	}
+	config := flag.String("outbox-config", "", "run the synthetic notification worker using this configuration")
+	flag.Parse()
+	if *config != "" {
+		if err := runOutbox(*config); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	var b batch
 	decoder := json.NewDecoder(os.Stdin)
 	decoder.DisallowUnknownFields()

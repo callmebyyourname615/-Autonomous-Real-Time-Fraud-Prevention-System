@@ -1,0 +1,13 @@
+{
+  "mode": "SYNTHETIC",
+  "certificate": "worker.crt",
+  "privateKey": "worker.key",
+  "forbiddenKeys": ["member.pub", "response.pub", "reconciler.pub", "operator.pub"],
+  "caseNotifications": {
+    "url": "https://127.0.0.1:13000",
+    "certificate": "case.crt",
+    "members": {
+      "SIM-BANK-A": {"actor": "SIM-NOTICE-A", "privateKey": "notice_a.key"}
+    }
+  }
+}

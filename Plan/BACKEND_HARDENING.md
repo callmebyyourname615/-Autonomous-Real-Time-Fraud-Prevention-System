@@ -11,3 +11,13 @@ Owner-directed continuation, 19 December 2026. These five synthetic engineering 
 Only check an increment after runnable behavior and focused verification pass. Record results and exact next steps in both HANDOFF copies after each increment. Keep original phase counts at their independently verified values. Do not add committed test suites or fixtures; use existing checks and ignored direct runtime traces under the core-first project instructions.
 
 Full CR15-CR19 remain BLOCKED on named owners/contracts, authorized history, independent model evaluation, target UAT and shadow/launch permissions. All representatives and launch/stop authorities remain pending; no production approval is granted. Follow-up: 20 December 2026.
+
+## BH06-BH10 continuation
+
+Owner authorized sequential implementation on 19 December 2026. All scope remains synthetic, loopback-bound and backend-only. These increments do not close CR15-CR19 or any original acceptance gate.
+
+- [x] **BH06 - Independent notification worker** (P07.04.2/P02.02): run the existing outbox publisher in fraud-worker with separate credentials, bounded work and existing batch compatibility. Verify duplicate delivery, lease recovery, outage/restart and no payment resend.
+- [ ] **BH07 - Credential and certificate rotation** (P02.02/P02.03): witnessed explicit replacement/revocation of disposable local identities without recreating the database. Verify expired/revoked identity denial and preservation of pauses, decisions and history.
+- [ ] **BH08 - Controlled database upgrades** (P03.01/P02.03): forward-only upgrades of stopped owned roots with checksum verification, exclusive maintenance locking and retained backup evidence. Verify rollback on failure and retained compatibility/data.
+- [ ] **BH09 - Runtime health and shutdown** (P02.04/P07.03): dependency readiness, independent worker health, bounded draining and sanitized operational diagnostics. Verify dependency/child failures and shutdown without uncertain-payment resend.
+- [ ] **BH10 - Portable dispatch audit export** (P07.04.3/P02.03): bounded signed control-history export reusing existing signing/export patterns. Verify scope, tamper rejection, pagination completeness and privacy. Export signatures do not establish production authority.

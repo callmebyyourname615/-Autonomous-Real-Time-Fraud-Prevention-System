@@ -1,0 +1,15 @@
+# Independent synthetic notification worker
+
+`worker -outbox-config <private/worker.json>` runs the existing durable publisher independently of payment intake. With no flag the existing chronological feature-batch interface is unchanged. Only local/CI synthetic environments are accepted. The worker cannot claim, dispatch or reconcile payments.
+
+The configuration follows [the example](../../infra/worker.example.json). Separate RSA notice identities, pinned case TLS and all member mappings are mandatory. `forbiddenKeys` lists public payment, response, reconciliation, operator and dispatch identities; notice keys cannot reuse them or another member's actor/key. Configuration is trusted operator input. No private payment or reconciliation key is required.
+
+Only `LMPS_SANDBOX_PUBLISHER_DATABASE_URL` (lmps_publisher / lmps_sandbox_publisher) and `LMPS_SANDBOX_SINK_DATABASE_URL` (lmps_sink / lmps_sandbox_sink) are used. Both must target literal loopback fraud_sandbox with exactly the designated restricted role and no elevated/additional role memberships. Each pool is capped at two connections. No writer, reconciliation, case SQL, outcome, training or evaluator credentials are needed. SQL permissions remain authoritative.
+
+The worker waits up to thirty seconds for verified, pinned case readiness before its first claim, so a cold case boot cannot consume recovered-notice retries. The unchanged publisher then runs one delivery at a time, at most 32 per 250-ms pass, with bounded operation/delivery timeouts, five-second leases, existing backoff, five-attempt quarantine and unique consumer receipts. Publisher claims use SKIP LOCKED. Delivery is at least once: after a crash or lost acknowledgment a notice can be delivered again; case/receipt deduplication preserves one logical result. A notification replay never resends a payment. No automatic quarantine replay or staff delivery is introduced.
+
+TLS 1.3 health endpoints bind only `127.0.0.1:18082`: GET /healthz returns 204 for a live listener; GET /readyz checks publisher/sink connectivity and draining with a one-second budget, returning sanitized 503 on failure. These endpoints disclose no business payload. Shutdown cancels bounded work; unacknowledged claims recover after lease expiry.
+
+Gateway configuration optionally accepts `externalOutbox: true`; it then requires no publisher/sink credentials and rejects embedded case-delivery configuration. Legacy configurations retain the embedded publisher. Fresh owned roots select external mode, provision an independent worker TLS identity/configuration, isolate process environments and supervise three processes. Schema-3 releases declare `synthetic-independent-outbox-v1` and include this guide/example; older archives remain verifiable but cannot run new worker-required roots.
+
+All keys/logins remain disposable local identities. This does not establish managed OS/key isolation, real staff-channel delivery, operational SLA or production acceptance. Enforcement remains OFF.
