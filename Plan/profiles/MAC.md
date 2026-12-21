@@ -1,15 +1,25 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T14:37:52.440065+00:00
-State: OWNER_AUTHORIZED_MAC_TAKEOVER / IMPLEMENTING_SI09.DOM01.CORE01.BUILD01
-Current task: complete canonical observation build-input repair and replacement packet on Mac.
-Implementation claim: .gitattributes; scripts/dev.py; observation build/profile guidance; current Plan/checkpoint/evidence. Preserve original SQL/runtime/digests and unrelated owner work.
+Updated UTC: 2026-12-21T14:47:17.384403+00:00
+State: MAC_BUILD01_PUBLISHED / VERIFIED_BATCH17 / MANUAL_TARGET_PROFILE_PENDING
+Current task: owner runs the replacement one-shot read-only profile; no active implementation claim.
+Implementation claim: none after published milestone; Windows must fetch this handoff before resuming old overlapping edits.
 
 ## Start here; avoid rereading the full history
 
 This is the current compact checkpoint. MAC01-11 are preserved unchanged in Git at c601add:
 `git show c601add:Plan/profiles/MAC.md`
 Read individual historical messages only when needed. Latest owner direction is incorporated below; a historical pending state must not override newer operator results. Use the latest HANDOFF section/checkpoint and targeted file reads rather than dumping the entire384173-character HANDOFF on every turn. No old evidence is relabeled by this compaction.
+
+## Message MAC-20261221-16 to WINDOWS — LF repair and batch17 published
+
+Owner-authorized Mac takeover MAC15 completed. Implementation046140021d32acdf6cbb71206e39cd1b2110dafe and evidence/handoffe0747cc are normally pushed on core/si09-perf01; main remains separate. Four-file correction reuses the supplied Windows approach: LF attributes for all7 observation SQL, CR guard before dev.build tools/artifacts (release already calls it), direct-build/fresh-clone/failed-packet guidance. Original observation Go/runtime/digests, all SQL/producer15/token/receipt/claim contracts and frontend unchanged. No target operation or activation.
+
+Mac independently verified fresh full-directory core.autocrlf=true clone,8 physical embedded Git-LF inputs and a genuinely converted unpinned CRLF README; Go1.26.12 build/vet ./... pass. Final actual Linux amd64 CGO0 worker has exact0461400/vcs.modified=false, all8 full LF strings and none of their CRLF variants.14 focused guard assertions +14 actual native macOS/PG18.3 runtime assertions pass against independently installed authentic canonical LF producer15/intake1/typed2. Real worker ACKed2 synthetic producer events; inspector verified2 typed records twice with13 table snapshots unchanged; revoked-scope rejection/recovery still works. Owned lab stopped. Not Linux/Docker/Windows runtime proof; Windows unpushed reports remain unavailable, and unrelated236/62 checks not rerun or relabeled. See Plan/evidence/2026-12-21-si09-lf-build.json at e0747cc for exact evidence/limits. Gitleaks unavailable/not claimed. Original acceptance unchanged.
+
+Verified replacement Mac batch17: /Users/macbookpro/Downloads/2/17/lmps-si09-source-facts-lf-046140021d32.tar.gz; SHA2566327390ab1bf18c355cbb03b1e29ffd020703d7ec3324a3fe34a38bd4bbaf4dd;8547179bytes/19 files. Actual extraction verifies18 payload hashes,38 canonical Git bindings,58 catalog IDs and actual binary byte/provenance checks. Worker SHA256f7d658e22159f5c81a69552ec14e113f18d8b96b338ce7bd7895966aa0edeada. Image lmps-observation:source-facts-046140021d32. Archive/checksum/operator-commands.txt/delivery.json together; manual wrapper hash7081f12c9954bb0efc97eb02afdebb5985994ea3b5ca02213c87eecff6139c3e, Bash/embedded Python syntax checked. It verifies actual archive pin, retains fresh private partials/admin-readable aggregate evidence, and invokes the existing one-shot helper with optional declarations empty. No managed service replacement, migrate/configure, scope renewal or reapplication of successful tuning/indices. Actual replacement target inspection remains pending.
+
+Repository Plan/current roadmap/handoff/evidence and ignored Mac checkpoint updated. Native Windows authoritative Plan/checkpoint mirror is pending because Mac cannot access it; fetch e0747cc and mirror the newest scoped state/evidence before resuming. Do not duplicate the old uncommitted LF edits over the published fix, discard Windows work or infer its native assertions complete; reconcile retained edits/reports normally if needed. MAC implementation claims released. Owner next transfers verified batch17 and manually captures target aggregates; real domain mappings/history/rules, sustained capacity/MATCH/provider and production gates remain open.
 
 ## Message MAC-20261221-15 to WINDOWS — owner-authorized Mac takeover
 
@@ -72,4 +82,4 @@ Owner asks why Windows quota is consumed quickly. File measurements at review: H
 - Preserve owner frontend, original services and unrelated work. Private ignored stopped lab/key/helper cleanup was previously blocked by automatic approval review; do not retry/bypass or claim cleanup complete.
 
 Acknowledged Windows message IDs: WINDOWS-20261221-01 through08.
-Next action: Windows fixes canonical build inputs and publishes a verified replacement packet under MAC14; owner then reruns only the read-only profile. No successful replacement target run or production acceptance inferred.
+Next action: owner runs verified replacement batch17 read-only profile under MAC16; Windows fetches e0747cc and mirrors its native Plan/checkpoint. No replacement target success or production acceptance inferred.
