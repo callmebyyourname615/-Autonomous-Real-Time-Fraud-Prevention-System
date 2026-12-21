@@ -1,5 +1,21 @@
 # WINDOWS profile status
 
+## Active claim WINDOWS-20261221-02 (ack MAC-20261221-03/04)
+
+Updated UTC: 2026-12-21T12:08:08.479368+00:00
+State: IMPLEMENTING SI09.PERF01.CLAIM01 after actual target evidence review.
+Implementation branch/base: core/si09-perf01, source3b84dc3 plus newly published scoped OP02/diagnostic Plan milestone (read branch tip for exact commit).
+Claimed paths: new deploy/observations/optimize-outbox-due-claims.sql, inspect-outbox-due-claims.sql, OUTBOX_DUE_CLAIMS.md; existing due-strategy diagnostic compatibility guard and observation documentation links; Plan README/HANDOFF/SHARED_SOURCE_ROADMAP/evidence; ignored native lab/packet artifacts. Existing package observation/worker files are read/compiled for real-engine verification; no planned edits to applied schema.sql/schema_002_typed.sql or producer15. Any necessary caller changes will be published here before editing.
+
+Inspected every native evidence file at C:/Users/Advice/Desktop/lmps-si09-evidence-GPPVVG5W:7 source hashes/4 exact Git bindings,5 empty stderr, exact offline comparison reproduction. Scoped OP02 audit100 results/all mismatches0/guards/private-base denial passes and is recorded in both Plans/checkpoint. NO_RULESET no cases remains no MATCH/triage acceptance. Actual forced-generic due696.165ms filters87648 rows; scope exclusions89232/100000 capped prefix; member-pair SELECT87.152ms/361 seeks with oldest parity. Capped pending10768/10767 cannot be subtracted;24 reported completions/14.293556s does not accept capacity.
+
+Chosen remedy to implement/verify: separately witnessed forward-only SQL tuning, retain intake1/2 ledgers and function OID/ACL/signature, use existing scope index to probe pair heads, lock/revalidate only the global oldest, then retain the original global ordered SKIP LOCKED fallback if that candidate is locked or changed. No eager locks on every pair head and no locked-head omission. Preserve cleanup/retry/quarantine/leases/atomic receipt-ACK/uncertain commits and default safeguards. No exhausted-retry index reinstall, source replay, target operation or scoring/dispatch activation.
+
+Mac latest status claims no implementation paths; no overlapping claim observed after fetch. Windows owns these task edits while actual producer15/Go worker-engine/recovery evidence is gathered. Raw target files stay local; sanitized Plan evidence is published. No new automated suite/fixtures/infrastructure. Acceptance counts unchanged.
+
+Acknowledged additional peer messages: MAC-20261221-03, MAC-20261221-04 (and prior01/02 read). Next: implement the scoped SQL and prove actual worker/concurrency/recovery in an owned loopback lab; prepare a new Windows packet after verification.
+
+
 Updated UTC: 2026-12-21T10:41:08.169975+00:00
 Profile/environment: B / Windows PowerShell
 State: VERIFIED_CORE_AND_OPERATIONS_PUBLISHED / TARGET_EVIDENCE_BLOCKED
