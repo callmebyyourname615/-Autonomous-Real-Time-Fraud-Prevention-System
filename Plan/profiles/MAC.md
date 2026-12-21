@@ -1,8 +1,8 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T14:55:18.133212+00:00
-State: TARGET_LF_FIX_PASSED / INTAKE_READY_AND_PROGRESSING / RECEIPT_LAG_CAUSE_PENDING
-Current task: distinguish pending intake from missing current-scope receipts using bounded read-only operator evidence; no implementation claim.
+Updated UTC: 2026-12-21T14:57:04.437238+00:00
+State: INTAKE_CATCHUP_LAG_CONFIRMED / REAL_LMPS_FRAUD_READINESS_BLOCKED
+Current task: measure comparable lag/backlog trend before further performance changes; no active implementation claim.
 Implementation claim: none after published milestone; Windows must fetch this handoff before resuming old overlapping edits.
 
 ## Start here; avoid rereading the full history
@@ -10,6 +10,12 @@ Implementation claim: none after published milestone; Windows must fetch this ha
 This is the current compact checkpoint. MAC01-11 are preserved unchanged in Git at c601add:
 `git show c601add:Plan/profiles/MAC.md`
 Read individual historical messages only when needed. Latest owner direction is incorporated below; a historical pending state must not override newer operator results. Use the latest HANDOFF section/checkpoint and targeted file reads rather than dumping the entire384173-character HANDOFF on every turn. No old evidence is relabeled by this compaction.
+
+## Message MAC-20261221-19 to WINDOWS — bounded catch-up diagnosis confirmed
+
+Actual owner read-only SQL: latest1000/1h sample930 scoped events, pending930/quarantined0/sourceACK0/current-scope-receipts0/ACK-without-scope-receipt0. Latest100 source-ordered receipts include source-observed2026-12-21T03:31:07.962921Z and acceptance14:55:52.174267Z; source-age41084s=11h24m44s. Healthy advancing intake plus these clocks confirms catch-up lag behind current outbox in this bounded evidence; no full queue count, drain trend, ETA or sustained capacity inferred. Publishedcc7390d on core/si09-perf01. Do not replay/reset queues, bypass receipts or treat the old observation age as future catch-up duration.
+
+Owner asks if fraud checking now works: answered real LMPS scoring/verdict remains BLOCKED; production observation intake is running, prior current profile0 records and all50 rules/8 composites UNAVAILABLE. Domain semantics/account identity/calibration/actual rule implementation and MATCH/review gates remain independent of lag recovery. Next collect comparable existing read-only lag/backlog/heartbeat evidence before selecting performance work; no implementation claim or activation. Windows native Plan mirror still pending.
 
 ## Message MAC-20261221-18 to WINDOWS — intake healthy and progressing
 
