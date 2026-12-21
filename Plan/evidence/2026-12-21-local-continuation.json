@@ -1,0 +1,101 @@
+{
+  "asOf": "2026-12-21",
+  "evidenceScope": "Local disposable engineering only; no new operator-confirmed target evidence",
+  "diagnosticSourceCommit": "86b9477117b53a90ca9dab443f4cb226c8a166cd",
+  "completedScopedTaskIds": [
+    "SI09.PERF01.LOCAL01",
+    "SI09.PERF01.LOCAL02",
+    "AF01.LOCAL01"
+  ],
+  "authoritativeWindowsPlanInspected": true,
+  "verification": {
+    "goVersion": "go1.26.12 windows/amd64",
+    "build": "PASS",
+    "vet": "PASS",
+    "diagnosticSchemaModel": {
+      "assertions": 26,
+      "authenticProducer15Applied": false,
+      "actualObservationWorkerOrAckVerified": false
+    },
+    "offlineComparator": {
+      "counterParserAssertions": 24,
+      "completeVersusCappedQueueDeltaAssertions": 6,
+      "measuredWorkerThroughput": false
+    },
+    "af01ExistingSharedCore": {
+      "goAssertions": 44,
+      "databaseAndProcessAssertions": 22,
+      "authenticSyntheticMigrations": "001-016",
+      "lostCallbackAckAndProcessKill": true,
+      "postgresRestartAndUnknownNonResend": true
+    },
+    "af01StandaloneWorker": {
+      "assertions": 14,
+      "sinkPrivilegeOutageAndRecovery": true,
+      "supervisedDrain": true,
+      "providerConfigured": false
+    },
+    "pythonCompile": "PASS",
+    "newTestSuitesOrFixtures": false,
+    "ownedScratchDatabasesProcessesKeysAndExecutablesRemoved": true
+  },
+  "sourceBindings": [
+    {
+      "file": "deploy/observations/inspect-outbox-backlog.sql",
+      "sha256": "4a19ea219cb53f312472d628e9d206043f4659daff182376dfd32e636de17837"
+    },
+    {
+      "file": "deploy/observations/inspect-outbox-due-strategies.sql",
+      "sha256": "ec19436a597df672e7f0c6643dd9c2bd1384a7b6000f9ef353ab847b05e186ba"
+    },
+    {
+      "file": "scripts/observation_backlog.py",
+      "sha256": "cb6affbf8989fe970e7502c03cd0ea6d56e76b2bc00840c2a29584c90448ba01"
+    },
+    {
+      "file": "packages/sandbox/alerts.go",
+      "sha256": "024768765f3be4bee61eaee90b1cd8be205bb7bd21bdcc05f9137483b4380736"
+    },
+    {
+      "file": "packages/sandbox/payment.go",
+      "sha256": "9dc17ae8b0a643f3e564fbc1da41bc34d95f0e8842856c84c52b717994401e91"
+    },
+    {
+      "file": "packages/sandbox/outbox.go",
+      "sha256": "edfb7a6faa3f3d358806b77ae34df06eeb09f0d667bed073dac2a43135687048"
+    },
+    {
+      "file": "apps/fraud-worker/outbox.go",
+      "sha256": "d6048615c4993ca69ace05433f1f61376412920a4eb827c5e147920ef36aaec2"
+    },
+    {
+      "file": "database/migrations/manifest.json",
+      "sha256": "cea816e90bd71d2a27f46b553e4b827a688d01f90c397a038ee2ae6a81f74520"
+    }
+  ],
+  "remaining": {
+    "SI09.OP02": "Positive post-capture operator audit not supplied",
+    "SI09.PERF01": "Target exclusion reasons/strategy evidence and authentic producer15 source absent; actual-path optimization and sustained approved workload remain unverified",
+    "domain": "Real state/reversal/time/currency/account mappings and actual policy remain UNKNOWN/UNMAPPED",
+    "AF01": "Destination/provider semantics, full operator/case path, security/HA/restore/workload and receiving acceptance remain open",
+    "delivery": "Requested macOS delivery parent unavailable; no archive/checksum batch created"
+  },
+  "acceptance": {
+    "originalTasks": {
+      "accepted": 6,
+      "total": 147
+    },
+    "coreScopedEngineering": {
+      "verified": 14,
+      "total": 20
+    },
+    "alertFirst": {
+      "accepted": 0,
+      "total": 25
+    },
+    "productionReady": false,
+    "scoring": false,
+    "dispatch": false
+  },
+  "sourceBindingsHashBasis": "Git index source bytes; Git normalizes configured text line endings. Synthetic migration execution used the existing verified_sources normalized text."
+}

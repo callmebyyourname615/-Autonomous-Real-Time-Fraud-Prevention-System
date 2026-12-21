@@ -4,9 +4,11 @@
 
 SI09 observation case infrastructure is installed, but its NO_RULESET/null-score/disabled-dispatch state does not exercise the complete-score100 alert predicate or WhatsApp delivery. AF01 accepted progress remains 0/25. See [shared-source status](SHARED_SOURCE_ROADMAP.md); preserve this separate workstream and its original prerequisites.
 
-Owner-directed priority, 19 December 2026. Status: IMPLEMENTATION IN PROGRESS / BUILD ONLY; runtime verification is pending. Read [HANDOFF.md](HANDOFF.md) before implementation.
+Owner-directed priority, 19 December 2026. Status: IMPLEMENTATION IN PROGRESS / SCOPED LOCAL RUNTIME VERIFIED; full acceptance remains pending. Read [HANDOFF.md](HANDOFF.md) before implementation.
 
 ## Confirmed scope
+
+Current local checkpoint (21 December 2026): AF01.LOCAL01 passed44 shared-Go plus22 native/process assertions and14 actual standalone-worker assertions with authentic synthetic migrations001-016. Qualification, atomic retention, signed loopback requests, immutable retries, local receipt/process/database recovery and sink-outage/drain behavior have scoped evidence. Per-destination/provider and complete operator/case-path acceptance remain open; all WA acceptance checkboxes and0/25 remain unchanged. See the current HANDOFF and repository `docs/operations/score100-alerts.md`; earlier build-only paragraphs are historical checkpoints.
 
 The owner confirmed automatic WhatsApp alerts only when the complete risk score is exactly 100, with automatic score-based blocking disabled for this delivery. Build and verify the local core first. The owner will create a WhatsApp group after the core succeeds; there is currently no configured group, provider or messaging identity.
 

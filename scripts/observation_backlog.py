@@ -75,6 +75,8 @@ def compare(before, after):
     report = {"contract": "lmps-outbox-throughput-comparison-v1", "status": "UNAVAILABLE",
               "reason": None, "reportedAcceptedPerSecond": None, "reportedRetriedPerSecond": None,
               "acceptedDelta": None, "retriedDelta": None, "heartbeatSeconds": None,
+              "pending": {"status": "INCOMPARABLE_WINDOW", "beforeLowerBound": None,
+                          "afterLowerBound": None, "delta": None},
               "capacityAccepted": False, "productionReady": False}
     for sample in (before, after):
         if timestamp(sample["scopeExpiresAt"]) <= timestamp(sample["checkedAt"]):
@@ -86,6 +88,12 @@ def compare(before, after):
     if timestamp(before["postmasterStartedAt"]) != timestamp(after["postmasterStartedAt"]):
         report["reason"] = "DATABASE_INSTANCE_CHANGED"
         return report
+    pending = report["pending"]
+    pending.update(beforeLowerBound=before["prefix"]["inScopePendingLowerBound"],
+                   afterLowerBound=after["prefix"]["inScopePendingLowerBound"], status="CAPPED_SAMPLES_ONLY")
+    if before["prefix"]["complete"] and after["prefix"]["complete"]:
+        pending.update(status="EXACT_VISIBLE_PENDING_DELTA",
+                       delta=pending["afterLowerBound"] - pending["beforeLowerBound"])
     runtimes = (before["runtime"], after["runtime"])
     for sample, runtime in zip((before, after), runtimes):
         if runtime is None or runtime["configurationMatches"] is not True:

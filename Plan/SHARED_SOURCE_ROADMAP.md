@@ -1,6 +1,6 @@
 # Shared ESlip / fraud observation roadmap
 
-Status snapshot: 21 December 2026. This workstream records the authorized shared-source observation integration separately from the original production acceptance plan. Latest target facts are operator-supplied; they were not collected through a direct agent connection. The authoritative Windows Plan was unavailable during this update.
+Status snapshot: 21 December 2026. This workstream records the authorized shared-source observation integration separately from the original production acceptance plan. Latest target facts are operator-supplied; they were not collected through a direct agent connection. The earlier Mac snapshot could not access the authoritative Windows Plan; the current Windows continuation inspected and updated both Plan copies.
 
 ## Progress denominators
 
@@ -32,6 +32,8 @@ Latest SI09 capture: `2026-12-21T08:13:31.4163Z`. The evaluator was READY at com
 Current runtime remains `OBSERVATION_SHADOW`, `NO_RULESET`, normalization `UNMAPPED`, core status `BLOCKED`, score `null`, with scoring, dispatch, account verification and production readiness disabled. Case infrastructure does not authorize a rule, financial decision or notification.
 
 ## Recovery and measured performance
+
+Follow-up **SI09.PERF01.LOCAL02 / AF01.LOCAL01** adds six verified complete/capped queue-delta checks and44 Go +22 native/process +14 actual standalone-worker assertions for the existing separate synthetic alert path. See the [sanitized continuation evidence](evidence/2026-12-21-local-continuation.json). These do not supply new target cases/plans or accept capacity, destination/provider integration or a production phase.
 
 Local continuation **SI09.PERF01.LOCAL01**: [bounded read-only backlog/due-strategy diagnostics and offline throughput comparison](../deploy/observations/OUTBOX_BACKLOG.md) are implemented. PostgreSQL18.7 diagnostic-model verification passed26 assertions and offline comparison passed24 disposable assertions; Go1.26.12 build/vet passed. The authentic producer15 source was unavailable locally, so modeled guard inputs and SELECT parity do not establish actual-worker/ACK recovery or target optimization. Target prefix reasons, workload/capacity and SI09.OP02 remain unverified; SI09.PERF01 stays unchecked. Both Windows/repository Plans were read and checkpointed in this session.
 

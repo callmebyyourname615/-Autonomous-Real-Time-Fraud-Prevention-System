@@ -318,7 +318,7 @@ Signed `POST /sandbox/alerts` accepts only `member`, `from`, `until`, and `reque
 
 Each item exposes sanitized alert context, local receipt time, queue state (`PENDING`, `LEASED`, `QUARANTINED`, `LOCAL_RECEIPT`), attempts and next-attempt time. `delivery` remains `UNCONFIGURED`; it never describes a local receipt as a WhatsApp delivery. The endpoint cannot dispatch or resolve payments. Authenticated existing metrics add capped pending/quarantine samples, a truncation flag and oldest pending age without account/member labels.
 
-Implementation has been compiled only. Migration application, database permissions, concurrency, recovery and end-to-end behavior have not been exercised in this implementation session.
+Scoped local runtime verification is now recorded in the [alert operation/recovery guide](../operations/score100-alerts.md): authentic synthetic migrations, qualification/atomic retention, signed loopback handler, concurrent immutable retries, local receipt/lease/process/database recovery and actual standalone-worker sink outage/drain passed. Per-destination/provider integration, full operator/case-path acceptance and production gates remain open; this is not complete WA01–WA05 acceptance.
 
 ## Optional durable counters and behavior evidence (BH16-BH20)
 

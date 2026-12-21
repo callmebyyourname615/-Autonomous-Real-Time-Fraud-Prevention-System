@@ -1,6 +1,6 @@
 # Recommended execution order
 
-Current local checkpoint (21 December 2026): SI09.PERF01.LOCAL01 diagnostic implementation/model verification is recorded in HANDOFF. Target prefix causes, actual-path optimization/capacity and SI09.OP02 remain open. The authoritative Windows Plan is available in this session; earlier unavailable notes are historical.
+Current local checkpoint (21 December 2026): SI09.PERF01.LOCAL01/LOCAL02 diagnostics and safe complete-versus-capped pending comparison are implemented/verified; AF01.LOCAL01 existing shared core and actual standalone worker have scoped failure/recovery evidence. Target prefix causes, authentic producer15, actual-path optimization/capacity, SI09.OP02 and full destination/provider/operator acceptance remain open. Both Windows/repository Plans are updated; counts are unchanged.
 
 This is a development queue, not release approval. Use Ponytail before implementation, work one task at a time, verify each result and update both Plan copies. The owner retains apps/fraud-web/ and all UI work. Use synthetic data and disposable loopback environments for local verification. Target work is limited to the existing authorized observation scope; live payment routing/enforcement stays disabled.
 
@@ -29,7 +29,7 @@ Follow [SHARED_SOURCE_ROADMAP](SHARED_SOURCE_ROADMAP.md) and the newest [HANDOFF
 4. **SI09.OP03:** verify actual MATCH/case/owner triage evidence after a reviewed policy supplies a real eligible result. Do not fabricate production events or treat a signal as verified fraud.
 5. Continue the original applicable security, recovery/restore, model/UAT/GO and AF01 runtime/provider prerequisites. Preserve existing accepted evidence and all independent progress denominators.
 
-The shared observation producer/intake/preparation/activity/evaluator and case installation now have the narrow evidence stated in the shared roadmap. This does not close the original full payment adapter, historical-data/model, operator SSO, production HA/restore or launch/handover requirements. The authoritative Windows Plan is unavailable in this workspace; do not claim it was synchronized.
+The shared observation producer/intake/preparation/activity/evaluator and case installation now have the narrow evidence stated in the shared roadmap. This does not close the original full payment adapter, historical-data/model, operator SSO, production HA/restore or launch/handover requirements. The current Windows continuation inspected and updated both Plan copies; earlier Mac sessions could not access the Windows Plan.
 
 ## Historical independent queue and evidence — 18 December 2026
 
