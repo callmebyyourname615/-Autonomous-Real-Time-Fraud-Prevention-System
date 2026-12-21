@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-Current Windows A SI09.PERF01.SCHEDULE01: full healthy intake-batch continuation and bounded scope-aware backlog visibility have52+8 focused native runtime checks PASS; existing worker tests PASS. Clean-source build/packet verification is next. See [CURRENT.md](CURRENT.md), newest HANDOFF and [evidence](evidence/2026-12-21-si09-scheduling.json). No target capacity/ETA/domain gate accepted; all original counts and disabled scoring/dispatch remain. Older next-task notes below are superseded by CURRENT.
+Current Windows A SI09.PERF01.SCHEDULE01 is implemented and normally published at25e057c. Native52+8 and fresh-clone25 verification checks PASS, build/vet and existing worker tests PASS; verified native Windows batch18 exported. See [CURRENT.md](CURRENT.md), newest HANDOFF and [delivery evidence](evidence/2026-12-21-si09-scheduling-delivery.json). Next is owner-manual scoped measurement/separately approved adoption. No target capacity/ETA/domain acceptance; original counts and disabled scoring/dispatch remain. Older next-task notes below are superseded by CURRENT.
 
 Start the owner-authorized Windows profile A continuation at [CURRENT.md](CURRENT.md). It contains the compact verified state, next code task and context budget; read only the latest relevant HANDOFF section, then follow dependency links as needed.
 

@@ -1,7 +1,7 @@
 {
   "taskId": "SI09.PERF01.SCHEDULE01",
-  "verifiedAt": "2026-12-21T15:37:40.866070+00:00",
-  "result": "LOCAL_RUNTIME_PASS_BUILD_PACKET_PENDING",
+  "verifiedAt": "2026-12-21T15:43:43.305560+00:00",
+  "result": "LOCAL_CORE_AND_PACKET_VERIFIED_TARGET_PENDING",
   "profile": "Windows Profile A",
   "coordinationClaim": "ffb868e",
   "preservedMerge": "425cd9b",
@@ -44,7 +44,22 @@
     "leaseExpiryBoundary": "Actual process kill and active-lease denial; expiry advanced only in owned local data, not60s elapsed",
     "nativeRuntimeBoundary": "Exact actual Go source copied into existing package-local native harness with canonical Git SQL/JSON. Only diagnostic database guard changes to owned fraud_observation_lab. Windows private-file rejection unchanged; new Linux/Docker CLI not executed.",
     "traceObservationCorrection": "Initial caller deadline/assertion assumptions corrected; pgx existing connection destruction can wait15s after STOPPED on lost reply, so observer timeout extended only. Failed local attempts/logs retained privately; no worker timeout change.",
-    "ownedPostgresqlStopped": true
+    "ownedPostgresqlStopped": true,
+    "freshCloneBuild": {
+      "result": "PASS",
+      "assertions": 25,
+      "sourceCommit": "25e057cec08e00c9448b1cad29a516e9ea659bf0",
+      "report": "artifacts/si09-scheduling-build-report.json",
+      "reportSha256": "259731566afbec917fffe109b604d3a773fd54ec636eb4745502b6c3aa7e3b09",
+      "fullGitDirectory": true,
+      "coreAutocrlf": true,
+      "embeddedInputs": 8,
+      "build": "go build ./...",
+      "vet": "go vet ./...",
+      "binarySha256": "bcdfd2111339cf6a8c4669635bd58e1d2badb2f8db3cdf6b7cf8d994a492ea5c",
+      "vcsModified": false,
+      "target": "static linux/amd64"
+    }
   },
   "behavior": {
     "fullHealthyIntakeOnly": true,
@@ -73,5 +88,19 @@
     "phases": "0/12",
     "af01": "0/25"
   },
-  "next": "Fresh full-directory autocrlf=true clone build/vet and exact Linux packet byte/provenance verification; only then new native delivery18 or next unused, owner-manual adoption/evidence."
+  "next": "SI09.PERF01.SCHEDULE01.TARGET_MEASURE: owner-manual review of bounded scoped SQL and separately approved service adoption/comparable measurements. No agent target operations; capacity/ETA/domain/production gates remain open.",
+  "implementationCommit": "25e057cec08e00c9448b1cad29a516e9ea659bf0",
+  "delivery": {
+    "batch": 18,
+    "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\18\\lmps-si09-scheduling-25e057cec08e.tar.gz",
+    "sha256": "93cf5f11946e598f3e1913944c2d75cc0f017425eabc379857b5d004c9441faf",
+    "bytes": 8565761,
+    "files": 14,
+    "sourceBindings": 39,
+    "sourceCommit": "25e057cec08e00c9448b1cad29a516e9ea659bf0",
+    "binarySha256": "bcdfd2111339cf6a8c4669635bd58e1d2badb2f8db3cdf6b7cf8d994a492ea5c",
+    "archiveValidation": "PASS: actual safe unique regular extraction, correct14 file set/modes,13 internal hashes,39 exact Git source bindings,8 canonical embedded inputs/CRLF absence, actual extracted ELF clean exact static Linux/amd64 provenance, rechecked external checksum",
+    "plaintextCredentialScan": "PASS/no findings; actual extracted bytes equal scanned staging",
+    "manualCaptureBashSyntax": "PASS on actual extracted guide using Git Bash -n; no command/target execution"
+  }
 }
