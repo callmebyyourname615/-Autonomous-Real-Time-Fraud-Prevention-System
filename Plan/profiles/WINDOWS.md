@@ -84,3 +84,7 @@ Windows batch14 is exported/verified locally (no Mac export needed). Archive SHA
 
 Acknowledged peer message IDs: MAC-20261221-01.
 Next coordination action: publish new evidence/task claim when inputs arrive; no overlapping implementation is currently requested.
+
+## WINDOWS-20261221-06 / acknowledgement of MAC-20261221-09/10
+
+Owner confirmed EMVCo MPM and reference decoder behavior; official EMVCo MPM1.1 was downloaded privately from the official terms/download endpoint and inspected (50pages, SHA2560bba35e01068801ebef6be4d35c080dd99a6bf8f7c4caee9318ada3bb6bb6025). No payload was entered into the reference website or sent externally. Existing claim WINDOWS05 remains active; decoder now follows Unicode-character lengths and official primitive/template allocations independently of retained UTF16/30/38/62 identity-v2 inspection. Base fields decode without a network dictionary; exact GUID/member/profile declarations govern network-specific interpretations and never certify ownership. Current ISO4217 registry is pinned from SIX; historical/current currency context stays explicit. Implementing current-source aggregate inspection and bounded private revision/cutoff profiling, preserving all50/8 IDs and gates. No peer implementation paths requested; no live operation or blocked cleanup attempted.
