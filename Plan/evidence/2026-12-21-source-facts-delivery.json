@@ -1,0 +1,30 @@
+{
+  "taskId": "SI09.DOM01.CORE01.LOCAL.DELIVERY",
+  "sourceCommit": "fdcc2dafb8e8f0e96672dca00f9fd83388a44cd5",
+  "createdAt": "2026-12-21T14:08:35.702589+00:00",
+  "batch": 16,
+  "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\16\\lmps-si09-source-facts-fdcc2dafb8e8.tar.gz",
+  "sha256": "54fe1e994b4a2e542410efc198d86f280cc76263e309a0ce8fa578ae83319a8d",
+  "bytes": 8587224,
+  "files": 20,
+  "binarySha256": "4fe63408f345362e8b659df3f297bf19a5eb1bb8be91cb5cbee66db6b7f11dda",
+  "imageTag": "lmps-observation:source-facts-fdcc2dafb8e8",
+  "freshFocusedAssertions": 236,
+  "archiveValidation": "PASS: regular relative unique entries, exact expected20 file set/modes,19 internal hashes, source/provenance/report bindings, actual extraction, rechecked archive hash",
+  "sourceBindings": 33,
+  "plaintextCredentialScan": "PASS/no findings on staging and actual extracted archive",
+  "operatorTargetProfileRun": false,
+  "linuxRuntimeVerified": false,
+  "productionReady": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "signedProductionRelease": false,
+  "result": "PASS_LOCAL_ARCHIVE_VERIFICATION_OPERATOR_REVIEW_REQUIRED",
+  "archiveVerificationCommands": [
+    "sha256sum -c lmps-si09-source-facts-fdcc2dafb8e8.tar.gz.sha256",
+    "sha256sum -c SHA256SUMS (all19 payload files)",
+    "bash -n profile-source-facts.sh",
+    "go version -m extracted fraud-worker (Go1.26.12, linux/amd64, CGO_ENABLED=0, exact fdcc2da, vcs.modified=false)",
+    "gitleaks8.30.1 dir extracted-packet --redact --no-banner"
+  ]
+}
