@@ -208,15 +208,45 @@
     "operatorCommandsSha256": "7081f12c9954bb0efc97eb02afdebb5985994ea3b5ca02213c87eecff6139c3e"
   },
   "limitations": [
-    "No actual Linux/Docker runtime or replacement target inspection yet",
     "Fresh autocrlf=true clone executed on macOS; actual Windows runtime/clone results not independently accessed",
     "Unchanged QR236 and due-claim62 checks not rerun or relabeled",
     "Windows authoritative Plan/checkpoint mirror unavailable from Mac; repository updated only",
     "Initial disposable trace partition-DDL typo corrected; stopped failed lab retained; interim pre-config clean-clone provenance candidate not exported; final actual binary verified clean",
-    "No gitleaks executable available; no gitleaks scan claimed; packet inventory is explicit source/binary/sanitized reports only"
+    "No gitleaks executable available; no gitleaks scan claimed; packet inventory is explicit source/binary/sanitized reports only",
+    "Replacement Linux/Docker one-shot target action now passed by owner output; positive real source facts remain unverified because currentRecords=0. Managed-worker image replacement/activation not performed."
   ],
   "acceptance": "CR14/20; original6/147; AF01 0/25 unchanged",
   "productionReady": false,
   "scoringEnabled": false,
-  "dispatchEnabled": false
+  "dispatchEnabled": false,
+  "operatorReplacementProfile": {
+    "evidenceKind": "Actual owner-pasted app01 output; raw evidence files not accessed by agent",
+    "result": "SOURCE_FACTS_LF_CAPTURED_NO_ACTIVATION",
+    "exitCode": 0,
+    "evidenceDirectory": "/home/admin/lmps-source-facts-lf-evidence-yjl6CL03",
+    "archiveAndAllPayloadChecksPassed": true,
+    "action": "inspect-source-readiness",
+    "code": "CHECKS_PASSED",
+    "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+    "snapshotAt": "2026-12-21T14:50:28.782574Z",
+    "scopedEvents": 919,
+    "sourceRecords": 878,
+    "currentRecords": 0,
+    "statuses": {
+      "CURRENT_RECEIPT_UNAVAILABLE": 878
+    },
+    "sourceProfileRecords": 0,
+    "readinessStatuses": {
+      "UNAVAILABLE": 58
+    },
+    "readOnly": true,
+    "sourceWrites": false,
+    "coreStatus": "BLOCKED",
+    "score": null,
+    "productionReady": false,
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "interpretation": "Canonical-LF replacement tool passed actual target inspection; no qualifying current typed receipt/ACK input in the bounded sample. No positive real QR/source-fact profile or rule readiness inferred. Diagnose pending versus acknowledged events and current-configuration receipt presence before attributing to backlog.",
+    "rawFilesDownloaded": false
+  }
 }
