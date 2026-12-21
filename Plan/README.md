@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+Latest SI09 target evidence: OP02 bounded post-capture audit passes100 results with zero mismatches; actual scope-prefix bottleneck identified from batch13. Next SI09.PERF01.CLAIM01 implements and locally verifies a forward-only claim remedy. MATCH/triage, sustained capacity and all original acceptance gates remain open; see newest HANDOFF.
+
 Windows profile B continuation: both branches reconciled; AF01 delivery registration, lease/case compatibility, signed inquiry, controlled upgrade recovery and backend-only release build are repaired and locally verified (64 focused assertions). Signed clean-source Windows batch14 is exported and verified; see latest HANDOFF for exact path/checksums and blocked local cleanup. Producer15 is authenticated locally. Actual target diagnostics/audit, claim optimization and all original acceptance gates remain open; counts are unchanged.
 
 Initial edition, 17 December 2026 · [Executive overview](index.html) · [Latest handoff and next steps](HANDOFF.md)

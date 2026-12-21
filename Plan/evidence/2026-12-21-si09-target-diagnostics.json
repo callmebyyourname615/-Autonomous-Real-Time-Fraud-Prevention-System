@@ -1,0 +1,118 @@
+{
+  "taskIds": [
+    "SI09.OP02",
+    "SI09.PERF01.DIAG02"
+  ],
+  "evidenceOrigin": "Owner-supplied app01 read-only capture, copied directly to Windows; no agent target connection",
+  "localEvidenceDirectory": "C:\\Users\\Advice\\Desktop\\lmps-si09-evidence-GPPVVG5W",
+  "sourcePacket": "lmps-si09-readonly-20261221T092935Z",
+  "sourceCommit": "4b428c85af0051f3a3256ede5572651dd08ebb86",
+  "verification": {
+    "sourceInventoryFiles": 7,
+    "exactGitBindings": 4,
+    "emptyStderrFiles": 5,
+    "offlineComparatorReproduced": true,
+    "auditSqlSha256LF": "b501af65e97ff979fff552b0af1581c2e1df20de493349d745990e6edc533484",
+    "reportedSourceArchiveSha256": "beb8aa4711bc303947afef38cf7b9b48670d730ee920cc733956845745dfd374",
+    "sourceArchiveLocallyPresent": false,
+    "commandSuccess": "Owner transcript DIAGNOSTICS_CAPTURED / EXIT_CODE=0; finalized output contracts and empty stderr corroborate, not independent agent execution"
+  },
+  "fileSha256": {
+    "audit-signal-cases.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "audit-signal-cases.txt": "7fa2c0b623b000050bc1d8ce6fe811b36911da7417cb468579a3d62b3b3cd3be",
+    "backlog-after.json": "a1df1ef49c6da6490b509ac985696b2d0e1fcbd213822e1c06a8e0867901aca1",
+    "backlog-after.json.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backlog-before.json": "5a8b4cffe80ceb59c757afbfe86086d5a774844002def5181e3a93abd50345d7",
+    "backlog-before.json.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "due-strategies.txt": "4e411ec9153086fcd8189c4a946892d13cf23fcd574de554218b6033e4841034",
+    "due-strategies.txt.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source/inspect-outbox-backlog.sql": "4a19ea219cb53f312472d628e9d206043f4659daff182376dfd32e636de17837",
+    "source/inspect-outbox-due-strategies.sql": "ec19436a597df672e7f0c6643dd9c2bd1384a7b6000f9ef353ab847b05e186ba",
+    "source/observation_backlog.py": "cb6affbf8989fe970e7502c03cd0ea6d56e76b2bc00840c2a29584c90448ba01",
+    "source/operator-commands.txt": "4e5e54131f558beba7d61216ac7666140d60f1fa65bc8df72efb02bfe14a8b94",
+    "source/OUTBOX_BACKLOG.md": "31c2d1860bc517f51fd6d92d1da6b8b3b0a2035c0832305f9b1c57435aa29fcc",
+    "source/README.md": "6ad18428ef46baaa7469fcdee3a1b532467d07cb84c7f4a83c3fba7b20044420",
+    "source/SHA256SUMS": "69bd1babc8d73841c05c68c935d206a269185cf391a5cf6747cd7f7a699cf782",
+    "source/verification.json": "b6c3b48b72e58ce6e0d9ec07f6c4ca35e2106430830827fccc7ac382ece5d4c3",
+    "throughput-comparison.json": "88df206f7ee0fc601edddf0c3f60dc31f69668396ea10738c36e1a7f031c295a",
+    "throughput-comparison.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "audit": {
+    "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+    "scopeActive": true,
+    "scopeExpiresAt": "2026-12-28T00:46:30.41004+00:00",
+    "caseCaptureStartedAt": "2026-12-21T08:13:31.4163+00:00",
+    "guardsEnabled": true,
+    "privateBaseDenied": true,
+    "checkedResults": 100,
+    "expectedMatchCases": 0,
+    "missingOrWrongCases": 0,
+    "checkedCases": 0,
+    "evidenceMismatch": 0,
+    "policyMismatch": 0,
+    "historyMismatch": 0,
+    "safetyMismatch": 0,
+    "scopedOP02Passed": true,
+    "actualMatchOrTriageVerified": false
+  },
+  "diagnosis": {
+    "beforeCheckedAt": "2026-12-21T12:00:21.978656+00:00",
+    "afterCheckedAt": "2026-12-21T12:00:38.310347+00:00",
+    "sameConfigurationAndInstance": true,
+    "memberCount": 19,
+    "prefixLimit": 100000,
+    "complete": false,
+    "beforeOutsideOrMissingScope": 89232,
+    "afterOutsideOrMissingScope": 89233,
+    "beforeFirstEligiblePosition": 87646,
+    "afterFirstEligiblePosition": 87649,
+    "eligibleLowerBounds": [
+      10768,
+      10767
+    ],
+    "retryLimitActiveLeaseFutureAvailabilityUnavailableMetadataCounts": 0,
+    "oldestEligibleWaitSecondsBefore": 42647.764108,
+    "genericOriginalDueMilliseconds": 696.165,
+    "genericOriginalRowsRemoved": 87648,
+    "genericPairProbeMilliseconds": 87.152,
+    "memberPairSeeks": 361,
+    "sameOldestCandidate": true,
+    "probeLockingVerified": false,
+    "targetChangedClaimVerified": false
+  },
+  "comparison": {
+    "acceptedDelta": 24,
+    "capacityAccepted": false,
+    "contract": "lmps-outbox-throughput-comparison-v1",
+    "heartbeatSeconds": 14.293556,
+    "pending": {
+      "afterLowerBound": 10767,
+      "beforeLowerBound": 10768,
+      "delta": null,
+      "status": "CAPPED_SAMPLES_ONLY"
+    },
+    "productionReady": false,
+    "reason": "HEARTBEAT_COUNTER_WINDOW",
+    "reportedAcceptedPerSecond": 1.6790783203284052,
+    "reportedRetriedPerSecond": 0.0,
+    "retriedDelta": 0,
+    "status": "MEASURED_REPORTED_COMPLETIONS"
+  },
+  "decision": "Use witnessed member-pair heads to avoid repeated out-of-scope prefix scanning; lock only the global oldest candidate, revalidate it, and retain original ordered SKIP LOCKED fallback when it is locked or changed. Separate witnessed tuning lineage; preserve intake1/2 ledgers and all applied SQL, leases, retries, receipts/ACK and function OID/ACL. Implementation and runtime evidence pending.",
+  "limitations": [
+    "Both prefixes capped; pending delta null, no evidence queue shrank or cleared",
+    "Reported24 completions/14.293556s are heartbeat counters, not reconciled economic transaction or accepted capacity",
+    "Recent ACK lower bound0 samples recent arrivals and cannot contradict ACK of old backlog",
+    "Forced generic SELECT-only parity/single timings omit locks, claim updates, commit, receipts and recovery",
+    "NO_RULESET zero cases do not verify real MATCH, ACK/resolve or policy",
+    "Raw source archive not present locally; reported archive digest is owner-transcript provenance only"
+  ],
+  "acceptanceCounts": {
+    "core": "14/20",
+    "original": "6/147",
+    "af01": "0/25"
+  },
+  "productionReady": false,
+  "scoring": false,
+  "dispatch": false
+}

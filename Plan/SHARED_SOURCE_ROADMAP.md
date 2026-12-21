@@ -1,5 +1,7 @@
 # Shared ESlip / fraud observation roadmap
 
+SI09.OP02 bounded post-capture audit is now operator-verified (100 results, all relevant mismatch counters0, guards/private-base denial true). NO_RULESET has no MATCH cases; OP03/capacity/production acceptance remain open. Actual batch13 diagnosis and next claim implementation are in the newest HANDOFF.
+
 Windows continuation update: AF01 integration/operations repairs and signed batch14 now have64 scoped local assertions plus exported-release verification. This does not supply SI09 target diagnostics/audit, actual due optimization, provider integration or acceptance. Read the newest HANDOFF; all existing checkboxes/counts remain unchanged.
 
 Status snapshot: 21 December 2026. This workstream records the authorized shared-source observation integration separately from the original production acceptance plan. Latest target facts are operator-supplied; they were not collected through a direct agent connection. The earlier Mac snapshot could not access the authoritative Windows Plan; the current Windows continuation inspected and updated both Plan copies.
@@ -49,7 +51,7 @@ Do not repeat successful migrations/index creation, reset ACKs/leases/cursors, e
 ## Next execution sequence
 
 - [x] **SI09.OP01** Install case1, register the current capture, retain the existing evaluator image and pass guards/private-base/readiness/list checks. Operator output confirmed the completion marker.
-- [ ] **SI09.OP02** Run the existing packaged read-only case audit after a new automatic result. Require active scope, capture/guards/private-base denial, `checked_results > 0`, and zero missing/evidence/policy/history/safety mismatches. Zero cases is expected under NO_RULESET and is not a MATCH demonstration.
+- [x] **SI09.OP02** Run the existing packaged read-only case audit after a new automatic result. Require active scope, capture/guards/private-base denial, `checked_results > 0`, and zero missing/evidence/policy/history/safety mismatches. Zero cases is expected under NO_RULESET and is not a MATCH demonstration.
 - [ ] **SI09.PERF01** Diagnose the due-candidate filtered prefix, scoped arrival/consumption rate and queue age/backlog using bounded read-only metadata. Optimize the measured cause; verify sustained capacity against an approved workload.
 - [ ] **SI09.DOM01** Obtain confirmed result/reversal, timestamp/timezone, currency/scale and account-identity mappings. Keep unavailable facts UNKNOWN/UNMAPPED; do not use member/fromuser/settlement-account substitutes.
 - [ ] **SI09.POL01** Review real member/direction/window thresholds with suitable source coverage and retained gap/catch-up limits. Select a scoped expiring policy only through the existing reviewed path; no guessed threshold or fake production event.
