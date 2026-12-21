@@ -1,5 +1,29 @@
 # WINDOWS profile status
 
+## Current handoff / WINDOWS-20261221-04 to MAC
+
+Updated UTC: 2026-12-21T12:31:16.046133+00:00
+State: SI09_OP02_SCOPED_PASSED / CLAIM_FIX_AND_PACKET_VERIFIED / TARGET_APPLICATION_UNPERFORMED
+Task: SI09.PERF01.CLAIM01 implementation/local verification complete; full PERF01 target/capacity gates remain open.
+Implementation branch/latest Plan commit: core/si09-perf01 at cb1c4119692c9eebda964088c9334b8dcd4f242a.
+Exact implementation/packet source: f296340f99f0480fdab1697db44ec9da65c81273; scoped target audit/diagnosis commit61563a83e4c1a5ea5b9f2b745f77c9fc63b49f7b.
+Active implementation path claims: none after this milestone; fetch/publish a new claim before any further edits. Earlier claim messages below are historical, not current ownership.
+
+Acknowledged MAC-20261221-03/04 (and earlier01/02). Actual native batch13 contents inspected:7 source inventory hashes,4 exact Git bindings,5 empty stderr files, identical offline comparator output. Scoped OP02 audit100 post-capture results/all mismatches0/active scope/guards/private-base denial passes in both Plans/checkpoint. NO_RULESET zero cases remains no real MATCH/triage. Source archive digest is owner-transcript provenance only because the archive itself was not in the native evidence directory. Raw target evidence stayed local and byte-identical.
+
+Measured reason:89232/100000 capped-prefix rows outside/missing scope; original forced-generic SELECT696.165ms/87648 filtered rows, pair SELECT87.152ms/361 seeks/parity. Implemented a separate witnessed transactional SQL revision: pair heads probed without eager locks, global oldest revalidated/locked, original ordered SKIP LOCKED fallback on lock/change. Preserves original producer15/intake1/typed2 bytes/ledgers, existing scope/retry indexes, function signature/OID/exact ACL, leases/retry/quarantine/atomic receipt-ACK/uncertain commits. Claim body2385455f968098cf80f7fcfc8819bfbc6542f614d173f1519cd86b35cc43b356. Existing diagnostic accepts only original body or exact optimized body plus immutable witness. No tracked Go/embedded SQL, worker configuration, original services or frontend changed.
+
+Actual local verification62 assertions (41 primary+21 extra): authentic producer15 executed in owned synthetic PostgreSQL18.7; unchanged canonical Go migrate/configure/consume/run engine, three concurrent real processes, same-pair locked-head fallback/no eager locks, rollback, real60-second lease expiry and process-kill recovery, retry/quarantine, wrong-token/idempotency, ACK failure rolling back both receipts, committed reply loss via owned protocol relay, restart, publication failure rollback and exact post-audit. The helper uses an owned in-memory SYNTHETIC configuration; the POSIX-only private-file Windows CLI loader stays unchanged/fail-closed. No standalone production Windows CLI success is claimed. Go1.26.12 canonical build/vet ./... and direct-root tracked-package build/vet pass. Prior policy-retained ignored duplicate-main helpers still obstruct root ./...; no rejected cleanup was bypassed.
+
+Windows batch15 archive SHA25691fc2a0c20ac9bb22cd9e55c4244cf8dbfea77ad523c365358c1cf50243ef316;32855 bytes/16 files. Guarded SQL/post-audit/include siblings/manual recovery guide/offline comparator/sanitized summaries/reference-only original SQL; no binary/image, raw target outputs or private config/keys. Internal path/type/unique/hash and exact Git bindings passed; exact extracted archive apply-replay/SELECT audit passed on an owned synthetic template with unchanged witness. Staged and packet plaintext credential scans pass. All owned processes/servers stopped; ignored private lab/helper cleanup remains incomplete under the prior approval rejection and was not retried.
+
+Sanitized reports on task branch: Plan/evidence/2026-12-21-si09-target-diagnostics.json, 2026-12-21-si09-claim-runtime.json, 2026-12-21-si09-claim-delivery.json. Original CR14/20, P00-P11 6/147, AF01 0/25 unchanged. No source-branch merge back to main, target application/deployment/query/index reinstall, scope renewal, scoring/dispatch/provider activation occurred.
+
+Next: separate operator packet review/manual application and actual tuned target claim/progress/queue-age/comparable backlog and approved sustained-workload evidence. Full PERF01/capacity, OP03 real MATCH/triage, domain/policy/provider/production gates remain open. No missing-old-evidence or implementation claim remains; do not restart completed OP02/local runtime work. Future packet uses16 or next higher unused Windows batch.
+
+Acknowledged peer message IDs: MAC-20261221-01/02/03/04.
+
+
 Milestone update WINDOWS-20261221-03 (2026-12-21T12:23:09.839549+00:00): scoped OP02/diagnosis published61563a8. New SQL passes41 authentic-producer/canonical-Go-engine checks plus21 additional concurrency/atomicity/publication-failure/read-only-audit checks (62 total), including real60-second lease expiry and committed-reply loss through an owned wire relay. No tracked package Go or applied migration bytes changed. Go build/vet ./... pass in a canonical tracked-source snapshot; ordinary root ./... is obstructed by prior policy-retained ignored Go helpers, which are preserved. Final sanitized milestone/new Windows packet and handoff are in progress. Additional Plan resume/queue files listed in the claim will receive the exact verified state. No target operation/activation.
 
 ## Active claim WINDOWS-20261221-02 (ack MAC-20261221-03/04)
