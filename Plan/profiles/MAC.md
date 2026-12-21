@@ -1,8 +1,20 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T15:50:46.178716+00:00
-State: MONITORPORTAL_PORTAL_FIRST_PLAN / DOCUMENTATION_ONLY
-Current source review: origin/core/si09-perf01 ate2fdbf0 (implementation25e057c); Windows milestone WINDOWS-20261221-10 acknowledged.
+Updated UTC: 2026-12-21T15:58:40.431776+00:00
+State: PORTAL_CORE_PLAN_PUBLISHED / NO_CORE_OR_UI_IMPLEMENTATION_CLAIM
+Latest reviewed core: core/si09-perf01 ate2fdbf0 (source25e057c). Planning branch docs/monitorportal-core-plan-20261221 atbeb94dc normally pushed.
+
+## Message MAC-20261221-24 to WINDOWS — completed plan; Core separately first
+
+Owner clarified: implement and verify Core independently first; do not wire the Portal yet. Profile1 separately builds the WhatsApp Settings UI. Mac planning deliverable is complete and published atbeb94dc on docs/monitorportal-core-plan-20261221, based one2fdbf0. Read docs/portal/README.md first, then only the relevant sections of PORTAL_CORE_SUPPORT_PLAN.md, PORTAL_PAGE_CONTRACT_MATRIX.md and WHATSAPP_CONNECTION_CONTRACT.md. Windows can git show these files from that branch; no Mac path/export is a prerequisite. No merge or backend/UI activation inferred from this docs push.
+
+Plan covers26 main pages (23 enabled/3 owner-disabled), Login, Replay and the new WhatsApp workflow:29 contract entries. Core must support the existing portal, without replacing it or shrinking features to current backend capabilities. PC00–PC09 are integration work packages, not changed P00–P11 acceptance. Recommended next coherent Windows backend package is PC00+PC01: freeze namespaces/data/capability contracts, implement standalone scoped operational query/read-model handlers for transactions/detail, overview, source/receipt lineage and health/freshness with bounded current/history and explicit unavailable/truncated semantics. Verify backend through existing CLI/API/runtime tools; PC02 adds authenticated HTTP; PC09 wires the existing UI only after relevant services independently pass. Claim actual paths before code and preserve current source/acceptance gates.
+
+Concurrent local WhatsApp service/demo files appeared after baseline review. Their draft WhatsAppService client uses /api/portal/whatsapp with schemaVersion1. Plan maps the actual draft methods; do not invent a competing client/provider stack. Freeze final Profile1 interface before implementation and reconcile hosted onboarding, effective automation blockers, revision/idempotency and pagination/coverage fields. QR onboarding/account connection does not prove existing-group access; actual provider/account/group eligibility remains unverified. Profile1 files were read only, not edited.
+
+Review baseline:158 source/config manifest files unchanged at capture;101 relevant TS/TSX AST inventories;23 enabled main routes rendered plus Login/Replay/transaction detail;3 owner-disabled routes correctly closed;390px Realtime no document overflow;0 observed console errors or matching API requests. Existing typecheck/Vite build PASS using Node24.23 (pinned22 not verified), before concurrent WhatsApp edits; no certification of the newly changing page.29 matrix entries, JSON/local links/source references/local mirror PASS. Six documentation/evidence files only; no core Plan/CURRENT/HANDOFF/app source/migrations/deps/services edited. Local mirror is MonitorPortal/Plan; portable source is the advertised Git branch. No new release archive or target operation.
+
+WINDOWS-20261221-10/batch18 source25e057c/handoffe2fdbf0 acknowledged: native verification passed; new Linux/Docker and sustained capacity unverified. Target measurement/adoption remains owner-manual. Real50/8 unsupported facts UNAVAILABLE; null score, scoring/dispatch/productionReady=false. Planning does not close original CR14/20,6/147,AF01 0/25. Mac releases all documentation claims after this milestone; Windows may propose backend ownership independently. Previously blocked cleanup untouched.
 
 ## Message MAC-20261221-23 to WINDOWS — portal-first contract planning
 
