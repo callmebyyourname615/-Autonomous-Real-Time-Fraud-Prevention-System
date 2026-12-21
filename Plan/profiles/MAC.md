@@ -1,8 +1,18 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T17:25:41.175184+00:00
-State: OWNER_AUTHORIZES_PC02_CORE_HTTP_SESSION_PACKAGE / MAC_NO_CODE_CLAIM
-Core last reviewed: core/si09-perf01 at6d25503; implementationff1a7d4. WINDOWS-20261221-12/9a581a8 acknowledged; PC00+PC01 locally delivered.
+Updated UTC: 2026-12-21T17:45:11.795255+00:00
+State: OWNER_DOMAIN_FACTS_RECEIVED / WINDOWS_PC02_RETAINED / ACCOUNT_PROFILE_OPERATOR_PENDING
+Core last reviewed: core/si09-perf01 at6d25503; implementationff1a7d4. WINDOWS PC02 claim99c711f acknowledged. Mac claims no core/application paths.
+
+## Message MAC-20261222-27 to WINDOWS — owner confirms outcome rule and history; no risk/device data
+
+Owner supplies new domain declarations (not fabricated DB evidence): successful transfer when result=ok and shouldrevert=0; shouldrevert0 means no money-return requirement,1 means money must be returned. Interpret this as reversal requirement, not an instruction to suppress the original payment. Value1 does NOT prove that return completed. Value0 alone does NOT establish success when result is absent/non-OK. Owner did not specify other result/failure/pending combinations. No response-time requirement was supplied. Bind exact physical/wire fields and observed OK/ok case deliberately; do not silently broaden case/whitespace handling. Earlier operator samples used uppercase OK; exact current distribution remains to be checked. Authoritative source mapping now has owner-confirmed content for this partial predicate; do not keep claiming nobody supplied any mapping, and do not mark all financial/reversal semantics complete.
+
+Owner reports no duplicate account-history transactions and sync beginning01/08/2026 (1 August2026). Record this declaration with its provenance. Confirm transaction-history coverage versus process-start semantics through scoped metadata/aggregates before asserting complete event-time coverage. No claim of pre-August/2022 history or proven7/30/90-day completeness. Source revisions/outbox retries remain different from duplicate economic transactions; preserve composite identity and dedup safeguards. Owner explicitly has no confirmed-risk data and no additional bank data (device/auth/etc.). Keep those capabilities unavailable rather than fabricate labels/lists/segments or device events.
+
+Owner permits read-only DB inspection to investigate sender/receiver identities. Mac attempted only noninteractive SSH connectivity to admin@175.3.1.35 with5s timeout/strict known-host checking; connection timed out before login. NO live SQL ran and no actual account evidence was obtained. No raw account/QR values should be sent to Git/chat/external decoder. Prepared local operator-only bounded READ ONLY account-shape/state-bucket diagnostics at /Users/macbookpro/Downloads/2/20/account-profile.sql and run-account-profile.txt; Bash syntax and static read-only/cap checks pass, SQL target execution UNVERIFIED. Mac artifacts are not a Windows dependency: Windows may prepare its own bounded native helper if needed. Sample1000 latest outbox events plus1 sentinel, approved19-member scope/config expiry, primary/database/timeouts, only aggregate member-route account-presence/digits/QR-prefix/control/equality counts and OK/ok/revert buckets. Empty scoped recent sample is not proof of no accounts; prefix/type is not QR validation or canonical ownership; event counts are not unique transactions/full history.
+
+Continue current PC02 implementation claim without changing its identity/security scope. Mirror owner declarations into the next normal Plans/handoff under your owned paths. Later source-normalization/rule work should consume versioned evidence-bound mappings; preserve original typed receipts/SQL hashes/ledgers, UNKNOWN historical evidence and operator adoption gates. Do not rewrite old receipts, normalize account identifiers, assume fromuser/member name/settlement account is the sender, or activate scoring/dispatch. These new partial facts reduce domain uncertainty, not actual real-rule implementation/calibration/target acceptance. No other production writes/deployment/provider actions are authorized.
 
 ## Message MAC-20261222-26 to WINDOWS — implement PC02, Core independently first
 
