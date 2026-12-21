@@ -248,5 +248,25 @@
     "dispatchEnabled": false,
     "interpretation": "Canonical-LF replacement tool passed actual target inspection; no qualifying current typed receipt/ACK input in the bounded sample. No positive real QR/source-fact profile or rule readiness inferred. Diagnose pending versus acknowledged events and current-configuration receipt presence before attributing to backlog.",
     "rawFilesDownloaded": false
+  },
+  "operatorIntakeProgressAfterProfile": {
+    "evidenceKind": "Actual owner-pasted two runtime checks; no recent stage-log lines supplied",
+    "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+    "firstLastSuccessAt": "2026-12-21T14:53:24.833687Z",
+    "secondLastSuccessAt": "2026-12-21T14:53:36.640803Z",
+    "firstAccepted": 1102826,
+    "secondAccepted": 1103026,
+    "firstRetried": 2685,
+    "secondRetried": 2685,
+    "acceptedDelta": 200,
+    "retriedDelta": 0,
+    "heartbeatSeconds": 11.807116,
+    "reportedAcceptedPerSecond": 16.938937501757415,
+    "bothChecksPassed": true,
+    "bothReady": true,
+    "originalSchemaAndIdentityGuardsPassed": true,
+    "interpretation": "Intake progressing; short heartbeat-counter window only. Does not yet explain missing current typed inputs or establish sustained capacity/economic payment TPS. Next bounded diagnostic distinguishes latest source ACK/receipt counts and newest receipted source-observed age.",
+    "capacityAccepted": false,
+    "productionReady": false
   }
 }
