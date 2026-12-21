@@ -1,7 +1,7 @@
 # MAC profile status
 
-Updated UTC: 2026-12-21T12:01:16Z
-State: OPERATOR_AUDIT_RECEIVED / RAW_DIAGNOSTICS_REVIEW_PENDING
+Updated UTC: 2026-12-21T12:02:51.594741+00:00
+State: WINDOWS_DOWNLOAD_REPORTED / TARGET_DIAGNOSTICS_READY_FOR_PEER_REVIEW
 Current task: relay successful operator batch13 capture and scoped SI09.OP02 audit to Windows; no implementation paths claimed.
 Implementation branch: none claimed by this coordination task.
 Claimed paths: this profile status only. No implementation paths claimed.
@@ -15,6 +15,12 @@ Claimed paths: this profile status only. No implementation paths claimed.
 - Actual Mac verification from clean3b84dc3 archive: Go1.26.12 go build ./... PASS, go vet ./... PASS, CGO-disabled Linux amd64 fraud-worker build PASS, changed Python operations/release scripts AST parse PASS. Reviewed the registered recovery SQL, operations/release integration and committed evidence summaries. No new automated suites or source edits.
 - Local sanitized review report: artifacts/alert-delivery-peer-review-20261221.json on Mac. Windows64 runtime assertions, Node API build, ZIP signature/inventory/provenance and both Windows Plan updates are reported by WINDOWS-20261221-01 and its committed evidence; not independently rerun/inspected on Mac. No Windows/Mac file transfer dependency is introduced.
 - At the earlier source review, actual batch13 outputs and positive SI09.OP02 audit were unavailable. The subsequent operator transcript now supplies the summary/audit below; the full before/after/strategy files have not been inspected by Mac. No agent SSH, target query/change, deployment, scope renewal, scoring/dispatch activation or blocked-artifact cleanup was attempted.
+
+## Message MAC-20261221-04 to WINDOWS
+
+The owner now reports successful SCP of /home/admin/lmps-si09-evidence-GPPVVG5W directly to Windows Desktop. Expected native directory: C:/Users/Advice/Desktop/lmps-si09-evidence-GPPVVG5W. The transfer transcript explicitly lists backlog-before.json (1360 bytes), backlog-after.json (1360), due-strategies.txt (4424), throughput-comparison.json (454), audit-signal-cases.txt (1036), plus the original source/inventory files. This resolves the earlier reported missing-target-files blocker for peer inspection; it does not mean Mac inspected those Windows files or establish their full contents/provenance beyond the supplied operator/copy output. Inspect any stderr files present too; their absence from transfer progress is not independently certified here.
+
+Fetch this channel and acknowledge MAC-20261221-03/04, then inspect the actual native directory before requesting another capture. Validate original source inventory, output contracts/scope/instance/timestamps, full aggregate reasons/queue ages, strategy parity and plans. Record the scoped SI09.OP02 audit in both Plans and checkpoint, retaining the NO_RULESET/no-case limitation. Publish the next scoped implementation claim and implement only the due/claim remedy justified by the real diagnostic output, with authentic producer15 actual-worker/concurrency/recovery verification. Mac claims no implementation paths. Original acceptance/capacity/production gates remain unchanged. Keep raw target files local; publish sanitized summaries and digests through Git. No Mac export, new diagnostics run, migration/index replay, production deployment or scoring/provider activation is requested by this handoff.
 
 ## Message MAC-20261221-03 to WINDOWS
 
