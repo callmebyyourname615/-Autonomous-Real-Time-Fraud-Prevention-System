@@ -1,0 +1,151 @@
+{
+  "checkedAt": "2026-12-21T09:15:06.536086+00:00",
+  "scope": "Read-only integrity/static review of owner-supplied 2.zip; no archived application or deployment script executed",
+  "archiveSha256": "d0073396198105dcd868388889b6464fde41c9502ef6e010aedf60627bf7ebe3",
+  "archiveBytes": 72484748,
+  "zipEntries": 77,
+  "zipCrc": "PASS",
+  "outerPathOrLinkIssues": 0,
+  "packages": [
+    {
+      "archive": "2/lmps-observation-typedv2-20261220T123804Z.tar.gz",
+      "sha256": "f22dc5caa8e1fc41a5f55265bd377841949fbe44852993779ab83294141257aa",
+      "companionMatches": true,
+      "regularFiles": 9,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/9/lmps-core-review-20261221T010757Z.tar.gz",
+      "sha256": "f498cccde6efc380f2742af8f1f9663d771ad9c8f78c2d51636971ebf9a899b0",
+      "companionMatches": true,
+      "regularFiles": 22,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/11/lmps-intake-budget-20261221T052957Z.tar.gz",
+      "sha256": "15b478f7ff42f048eb22a2ee10883b9f0bef32dff554c3a4bfd06e6a26cbbf94",
+      "companionMatches": true,
+      "regularFiles": 12,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/7/lmps-durable-volume-evaluation-20261220T174258Z.tar.gz",
+      "sha256": "3d99da01f4f85e48bc5404c2b729e9c82bd3f3d89c826e06402d498156a9effb",
+      "companionMatches": true,
+      "regularFiles": 18,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/6/lmps-member-volume-rules-20261220T164833Z.tar.gz",
+      "sha256": "7d4a444608b60a5fd095694e22822cfcd9522984ef89e691504844a39e973719",
+      "companionMatches": true,
+      "regularFiles": 12,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/1/lmps-source-normalization-20261220T130803Z.tar.gz",
+      "sha256": "a32485fb5f9b802cf948c526c0e673837c670ba86f43114f6e8ff3a8764d3d79",
+      "companionMatches": true,
+      "regularFiles": 11,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/10/lmps-member-signal-cases-20261221T014002Z.tar.gz",
+      "sha256": "7e7ca9399a5b4e524a71c1a29644d10673fe4facecaf974cf51fb2fb95412000",
+      "companionMatches": true,
+      "regularFiles": 18,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/8/lmps-seven-day-renewal-20261221T004147Z.tar.gz",
+      "sha256": "6c5b3742747cef276c7f0a8f29729fff3d93544607f6b0cae89c62f3b694cd05",
+      "companionMatches": true,
+      "regularFiles": 19,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/4/lmps-runtime-normalization-20261220T155631Z.tar.gz",
+      "sha256": "b79449f7413a02ed034ab6b9d7cbb26a42a4ae592babe7b33a45886b912756f1",
+      "companionMatches": true,
+      "regularFiles": 13,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/3/lmps-source-processing-20261220T140119Z.tar.gz",
+      "sha256": "fd3756da255ac259e8b93241b3f817fbf9aa1e8810ba4ffc44cb4ca297c13eb1",
+      "companionMatches": true,
+      "regularFiles": 11,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/12/lmps-outbox-claim-index-20261221T080125Z.tar.gz",
+      "sha256": "8210dcdd65220fe48fc1cb91069191418a4acfba0fa17dcc62fa25976b883b50",
+      "companionMatches": true,
+      "regularFiles": 8,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/2/lmps-current-source-20261220T132955Z.tar.gz",
+      "sha256": "08c2fd06d726dc68cb272bd75629fdf2e5f59dc5ab852dec1618afb9622765b3",
+      "companionMatches": true,
+      "regularFiles": 9,
+      "innerManifestMatches": true
+    },
+    {
+      "archive": "2/5/lmps-member-activity-20261220T162913Z.tar.gz",
+      "sha256": "cd98f057a868846322e076a30cc159d5dd6c857a590f1d8e66e1bba0cd59fbd4",
+      "companionMatches": true,
+      "regularFiles": 12,
+      "innerManifestMatches": true
+    }
+  ],
+  "innerRegularFiles": 174,
+  "innerChecksumManifests": 13,
+  "innerNonManifestFilesVerified": 161,
+  "jsonUniqueKeyValidation": {
+    "passed": 43,
+    "failed": 0
+  },
+  "bashParseOnly": {
+    "passed": 16,
+    "failed": 0
+  },
+  "packagedSqlReviewsMatchingRepository": 17,
+  "goBinaries": {
+    "count": 12,
+    "verificationDigestsAllMatch": true,
+    "metadata": "Go1.26.12 linux/amd64 CGO_ENABLED=0",
+    "vcsRevision": "c12f08104a88b21787b8a2231f65f3641db6fda4",
+    "allVcsModified": true,
+    "executed": false,
+    "cleanReproducibleBuildAccepted": false
+  },
+  "credentialScan": {
+    "tool": "gitleaks8.30.1 dir --redact",
+    "result": "PASS_NO_FINDINGS",
+    "scope": "all150 packaged plaintext review files; binaries were not executed or dynamically audited"
+  },
+  "latestBudgetBinarySourceBindings": {
+    "batch": 11,
+    "matches": 62,
+    "total": 62,
+    "comparedCommit": "698c6e309e766565362bec51bd498040b799b6c0"
+  },
+  "findings": [
+    "All13 archive checksum companions and all13 internal manifests match; every non-manifest package file is covered exactly once.",
+    "No authentic producer15 SQL file matching the pinned digest was found; all17 packaged SQL files match existing observation/intake/processing/evaluation/case/operations sources instead.",
+    "Batch10 audit-report.json is explicitly productionExecution=false:33 local results/64 local cases/zero local mismatches. It cannot close SI09.OP02 or establish a post-capture target result.",
+    "Batch12 includes the older operator-plan-before.json for the exhausted-retry bottleneck; it is not a new due-prefix/backlog/strategy capture.",
+    "All12 binaries report vcs.modified=true. Co-located hashes establish consistency, not independent authenticity or clean-source/reproducible-build acceptance.",
+    "Older source bindings have expected version differences from current code; ignored artifact references absent from Git are not missing packet files. Latest batch11 binds62/62 current binary source files.",
+    "The archive has legacy root typed-v2 plus batches1-12, without batch13 or the newly implemented backlog/strategy/comparator tools. It is input evidence, not an approved Windows mapping for the Mac delivery parent."
+  ],
+  "blockedTaskStatusUnchanged": [
+    "SI09.OP02",
+    "SI09.PERF01 actual-path optimization/target workload",
+    "production acceptance"
+  ],
+  "archiveChanged": false,
+  "deploymentOrRuntimeActivation": false,
+  "originalUnrelatedWorkPreserved": true
+}
