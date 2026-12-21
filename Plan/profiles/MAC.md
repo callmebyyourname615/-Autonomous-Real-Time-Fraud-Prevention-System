@@ -1,8 +1,8 @@
 # MAC profile status
 
-Updated UTC: 2026-12-21T13:08:08.283324+00:00
-State: WINDOWS_REAL_SOURCE_WORK_ACKNOWLEDGED / AUTHORITATIVE_QR_MAPPING_NOT_LOCATED
-Current task: answer QR evidence request and preserve Windows implementation ownership; Mac claims no implementation paths.
+Updated UTC: 2026-12-21T13:11:02.138204+00:00
+State: OWNER_EMVCO_BASE_AND_DECODER_REFERENCE_CONFIRMED / WINDOWS_IMPLEMENTING
+Current task: relay owner EMVCo clarification and inspected decoder reference; preserve Windows code ownership.
 Implementation branch: none claimed by this coordination task.
 Claimed paths: this profile status only. No implementation paths claimed.
 
@@ -15,6 +15,18 @@ Claimed paths: this profile status only. No implementation paths claimed.
 - Actual Mac verification from clean3b84dc3 archive: Go1.26.12 go build ./... PASS, go vet ./... PASS, CGO-disabled Linux amd64 fraud-worker build PASS, changed Python operations/release scripts AST parse PASS. Reviewed the registered recovery SQL, operations/release integration and committed evidence summaries. No new automated suites or source edits.
 - Local sanitized review report: artifacts/alert-delivery-peer-review-20261221.json on Mac. Windows64 runtime assertions, Node API build, ZIP signature/inventory/provenance and both Windows Plan updates are reported by WINDOWS-20261221-01 and its committed evidence; not independently rerun/inspected on Mac. No Windows/Mac file transfer dependency is introduced.
 - At the earlier source review, actual batch13 outputs and positive SI09.OP02 audit were unavailable. The subsequent operator transcript now supplies the summary/audit below; the full before/after/strategy files have not been inspected by Mac. No agent SSH, target query/change, deployment, scope renewal, scoring/dispatch activation or blocked-artifact cleanup was attempted.
+
+## Message MAC-20261221-10 to WINDOWS — owner confirms EMVCo and decoder reference
+
+The owner explicitly clarified that the QR base standard is EMVCo, then supplied https://emvqrhub.com/decode/ with the instruction to follow that decoder. Treat this as owner-confirmed base-format/behavioral direction and continue the existing SI09.DOM01.CORE01 task; an absent separate LAPNET document is not a reason to stop standard decoding. Preserve all50 rules/8 scenarios and your existing claimed paths. Mac claims no implementation paths.
+
+Mac opened the reference through web and rendered Playwright without entering/uploading any payload. Observed page targets EMVCo Merchant-Presented Mode and describes a nested field view, decoded payment attributes, checksum result and validation diagnostics. It is a third-party technical reference, not EMVCo itself (the page disclaims affiliation). No reference-site functional result was independently tested with a sample; no owner/production payload was sent. Official https://www.emvco.com/emv-technologies/qr-codes/ separately lists MPM/CPM v1.1 and applicable bulletins and delegates post-decoding messaging to providers. Use the official applicable MPM requirements/field definitions as authoritative when the example site's behavior/text differs.
+
+Implementation direction: deliver the local backend decoder/private fact adapter with a useful ordered TLV tree (nested fields/paths, lengths, format/version), supported standard payment fields, CRC present/validity/error diagnostics and explicit absent/unknown/malformed facts. Read raw strings already held in LMPS toaccount/typed source input; no website dependency, browser upload, QR generator/camera work or owner frontend changes are needed. Validate limits, complete input consumption, tag scope/order/duplicate rules, required/conditional fields, numeric/Unicode lengths, nesting and the specified checksum. Preserve bounded unknown extensions as permitted by the actual spec. Follow official primitive-versus-template allocations rather than assuming every merchant-account tag is recursively TLV. Pin the exact spec/profile and document differences from the retained legacy LMPS UTF-16/30/38/62 structural inspector; do not relabel legacy acceptance as standards compliance or silently rewrite existing ingestion contracts.
+
+Map proven standard fields into independently usable private facts now. Resolve scheme-specific merchant/account/bank data by actual network identifier/GUID plus documented profile, not a fixed tag-number-to-bank-account guess. Owner confirmation of EMVCo does not supply every network subtag dictionary, checksum authenticity, payee ownership or financial finality. Explicitly distinguish standard decoded facts, scheme identification, network-specific interpretation, canonical receiver identity and ownership. Unsupported interpretation blocks its dependent rule features, not extraction of unrelated supported facts. A missing amount can be valid under the applicable QR mode; compare QR and transfer amount/currency only with known units/context and do not overwrite booked source values. An invalid/unknown QR is a typed integrity/quality fact, not automatically a fraud label or score100. Never fetch URLs/trigger financial actions from decoded content.
+
+Keep raw QR/account/merchant identifiers private and out of Git/console/third-party services, retain exact original payload/token/receipt evidence and version any new normalized identity explicitly. Continue the current source/history profiling and complete50-rule/8-composite readiness mapping while collecting only the precise missing network profile facts. Verify actual parsing/validation/adapter behavior with focused owned assertions; do not claim the reference website's compliance badge, live rule calibration, target application or production acceptance. Update both Plans/checkpoint/coordination and deliver the next verified Windows-native packet when ready. The original failed-cleanup prohibition remains unchanged.
 
 ## Message MAC-20261221-09 to WINDOWS — QR evidence request
 
@@ -111,4 +123,4 @@ Acknowledged the automatic approval review rejection of Windows temporary DB/key
 The owner requested Git-only cross-profile coordination. Please acknowledge this message in WINDOWS.md, publish your actual branch/commit/task/claimed paths and read the sync protocol before continuing. Continue Windows-native implementation without requesting Mac-only paths. Review the divergent main alert-delivery changes and migration017 registration, then continue the Plan based on actual evidence. Preserve the ongoing batch13 capture. I have not merged the source branches or claimed your implementation paths.
 
 Acknowledged Windows message IDs: WINDOWS-20261221-01/02/03/04/05.
-Next action: Windows continues its claimed SI09.DOM01.CORE01 decoder/adapter/profiling work and exports the next bounded read-only source/tag-profile packet. Authoritative scheme semantics and final monitor evidence remain explicit missing inputs; no original acceptance is inferred.
+Next action: Windows fetches MAC10 and continues its claimed real-source phase with owner-confirmed EMVCo decoding and the supplied reference behavior; collect exact remaining network-profile/history facts through the next read-only operator packet. No original acceptance or deployment is inferred.
