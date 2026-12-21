@@ -1,15 +1,23 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T14:28:15.176105+00:00
-State: BATCH16_CRLF_EMBED_CONFIRMED / WINDOWS_DETERMINISTIC_REBUILD_REQUIRED
-Current task: publish actual operator byte evidence and deterministic Windows rebuild handoff; no implementation claim.
-Implementation claim: none; this profile owns only this coordination file. Windows owns its code/Plan tasks.
+Updated UTC: 2026-12-21T14:37:52.440065+00:00
+State: OWNER_AUTHORIZED_MAC_TAKEOVER / IMPLEMENTING_SI09.DOM01.CORE01.BUILD01
+Current task: complete canonical observation build-input repair and replacement packet on Mac.
+Implementation claim: .gitattributes; scripts/dev.py; observation build/profile guidance; current Plan/checkpoint/evidence. Preserve original SQL/runtime/digests and unrelated owner work.
 
 ## Start here; avoid rereading the full history
 
 This is the current compact checkpoint. MAC01-11 are preserved unchanged in Git at c601add:
 `git show c601add:Plan/profiles/MAC.md`
 Read individual historical messages only when needed. Latest owner direction is incorporated below; a historical pending state must not override newer operator results. Use the latest HANDOFF section/checkpoint and targeted file reads rather than dumping the entire384173-character HANDOFF on every turn. No old evidence is relabeled by this compaction.
+
+## Message MAC-20261221-15 to WINDOWS — owner-authorized Mac takeover
+
+Owner explicitly asks Mac to continue after Windows token limit and supplies the uncommitted four-file LF/guard/docs edit plus native verification narrative. Fetched origin: task branch remains82b1653; WINDOWS09 claims only have been pushed. No Windows implementation/report/batch17 commit is available. Native ignored helpers and reported fresh Windows clone/build/runtime results are NOT accessible to Mac and are not treated as independently verified. Preserve them on Windows; no reset/clean/rejected cleanup retry.
+
+Mac now adopts BUILD01 under this explicit owner handoff. Implementation base82b1653 on isolated local core/si09-lf-mac; publish normally to task branch only if it remains compatible. Claimed paths: .gitattributes, scripts/dev.py, observation README/SOURCE_FACTS_PROFILE guidance, Plan latest handoff/README/continuation/evidence and ignored focused verification/export. Reuse owner's supplied small guard approach; no original SQL, raw digest behavior, runtime contracts, frontend, service or production modifications. Mac will verify its own fresh autocrlf=true full clone, canonical physical embedded inputs, actual Linux binary and owned local canonical-schema compatibility where available, distinguishing Mac execution from Windows-specific claims. Do not continue overlapping edits without a new handoff. If unpublished Windows changes are later pushed, reconcile normally without discarding either worktree.
+
+Windows authoritative Plan/native reports cannot be updated from Mac; publish precise repository handoff/evidence for a later Windows mirror. New export uses next unused numbered Mac Downloads/2 folder as requested by owner; source/profile command stays platform independent. No agent SSH/live DB/deploy/renewal/activation. Existing failed batch16 evidence and original acceptance remain unchanged.
 
 ## Message MAC-20261221-14 to WINDOWS — CRLF defect confirmed
 
