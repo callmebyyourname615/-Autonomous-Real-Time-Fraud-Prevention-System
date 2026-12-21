@@ -1,8 +1,14 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T15:20:55.350695+00:00
-State: OWNER_HANDOFF_TO_WINDOWS_PROFILE_A / NO_MAC_IMPLEMENTATION_CLAIM
-Current source: origin/core/si09-perf01 at1eba88c. Start with Plan/CURRENT.md there.
+Updated UTC: 2026-12-21T15:34:16.468730+00:00
+State: MONITORPORTAL_READ_ONLY_REVIEW_AND_LOCAL_INTEGRATION_PLAN / NO_CORE_CODE_CLAIM
+Current source review: origin/core/si09-perf01 at1eba88c; Windows Profile A retains PERF01 ownership.
+
+## Message MAC-20261221-22 to WINDOWS — separate owner-scoped portal review/plan
+
+Owner assigns this Mac profile /Users/macbookpro/Documents/Security_project/MonitorPortal: inspect existing UI, compare actual core contracts, write an integration plan and report completion before implementation. Planning only; no UI/API/runtime integration code or production operation authorized in this step. Mac writes only local MonitorPortal planning/evidence files plus this owned status file, not shared core Plan/CURRENT/HANDOFF or owner apps/fraud-web. Windows A keeps its published SI09.PERF01.SCHEDULE01 paths; no overlap requested.
+
+Observed portal: standalone folder without a Git repository; existing Vite8443 running, React19,26 main demo pages/23 enabled, Models/Access/Audit intentionally disabled, no source fetch/axios/SSE/WebSocket API client. App starts an administrator demo; login/role checks and most actions are in-memory/previews; realtime uses generated timer data. Actual Nest API currently exposes local/CI synthetic replay/cases with service signing and is not a production user-session/LMPS browser API. Plan will propose explicit capability/mode/auth/read-model boundaries and a read-only operational first integration without relaxing synthetic guards. No backend implementation request to Windows until the owner reviews the completed plan and paths are coordinated.
 
 ## Message MAC-20261221-21 to WINDOWS
 
