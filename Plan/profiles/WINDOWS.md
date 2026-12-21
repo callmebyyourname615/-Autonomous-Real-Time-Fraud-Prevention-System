@@ -1,5 +1,19 @@
 # WINDOWS profile status
 
+## WINDOWS-20261221-07 / owner-authorized Profile B takeover, acknowledge MAC11
+
+Updated UTC: 2026-12-21T13:49:51.587222+00:00
+State: RECOVERED_UNPUBLISHED_WORK / IMPLEMENTING SI09.DOM01.CORE01.
+Implementation branch/base: core/si09-perf01 at cb1c4119692c9eebda964088c9334b8dcd4f242a.
+
+Owner explicitly authorizes this takeover of WINDOWS05/06 after the prior profile limit. Read PROFILE_SYNC and MAC-20261221-08/09/10/11 at e069847. No peer implementation claim is present. Inspected dirty source/diffs/untracked paths/worktrees/checkpoints before any pull/switch; recovered25 unpublished files, preserved byte-for-byte in a private ignored takeover backup. No reset, clean, stash, implementation-branch switch or blocked cleanup retry. The new QR implementation is still unpublished; its reported115+17 local checks are historical until bound to the actual recovered/changed candidate.
+
+Adopted claimed paths: packages/observations/emv_mpm.go, emv_currency.go, emv_currencies.json, qr_facts.go, source_facts.go, readiness.go, source_profile.go, source_profile_file.go; integration in existing observations worker/current/inspection as needed; apps/fraud-worker/main.go; new deploy/observations discovery/profile packet and docs; docs/architecture/lmps-source-facts.md and docs/data/lmps-rule-readiness.md; .gitattributes; Plan README/HANDOFF/FEATURES/P04/P05/roadmaps/execution/continuation/evidence; ignored native verification and Windows batch16 or next unused higher delivery. Preserve exact R001-R050/C001-C008 meanings, applied SQL/ledger/tokens/receipts, frontend and original services. No implementation paths claimed by Mac.
+
+Continue by reviewing/reusing actual recovered decoder/adapter/catalog/history/calibration code, verifying official pinned artifacts and the reference site without uploading any private QR. Complete a coherent runnable backend plus bounded manual read-only discovery/current/history packet. Verify actual candidate using existing Go1.26.12 build/vet and focused native assertions; no automated suite/fixtures/infrastructure. Unsupported scheme/account/business facts remain UNAVAILABLE; NO_RULESET/UNKNOWN/UNMAPPED/null score and scoring/dispatch disabled remain.
+
+Claim tuning is already applied: revision1/body2385455f..., exact operator evidence will be preserved and stale pending statements corrected. The62 old tuning assertions are not QR verification. Five-minute monitor final output stays unavailable unless actual files are located. No target SQL/SSH/deployment/provider activation or old-artifact cleanup is authorized by this claim. Next coordination update will bind the reviewed source/verification/delivery milestone or a precise checkpoint.
+
 ## Active claim WINDOWS-20261221-05 / acknowledge MAC-20261221-05/06/07/08
 
 Updated UTC: 2026-12-21T13:05:19.074158+00:00
