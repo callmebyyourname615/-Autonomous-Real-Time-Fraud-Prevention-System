@@ -1,5 +1,7 @@
 # EMVCo source facts and bounded source profiling
 
+Batch16 is retained as failed evidence: its actual worker contains CRLF baseline SQL and fails the unchanged canonical-LF target guard. Replacement builds require a fresh clone, the existing build-input guard and verification of the actual packaged worker's canonical SQL bytes. A locally compatible CRLF-created schema does not prove compatibility with the original target. No migration, ledger/configuration edit or service restart is needed for this build correction. A replacement target profile remains unverified until the operator supplies a successful run.
+
 This packet adds two explicit, nonactivating actions to the existing fraud-worker. It does not apply SQL, replace the deployed image or change any producer, receipt, token, queue, tuning or policy state. All target operations remain manual. Run metadata discovery first on the existing approved connection using `psql -X -v ON_ERROR_STOP=1 -f discover-source-metadata.sql`; retain exit code and stderr privately. It reads catalog metadata only, with a five-second statement budget and no source row scan. Candidate tables that are absent are reported absent. Catalog presence is not proof of source completeness, account semantics or usable inquiry/device data. Session timezone is not historical JDBC timezone.
 
 After independent archive/checksum review, the one-shot helper collects metadata and current aggregates without replacing a managed container:

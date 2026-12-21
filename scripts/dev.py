@@ -30,7 +30,18 @@ def check_tools():
     run("go", "version")
 
 
+def check_observation_build_inputs():
+    # go:embed hashes physical bytes; Git cleanliness does not prove LF checkout.
+    for path in sorted((ROOT / "packages/observations").glob("*.sql")):
+        if b"\r" in path.read_bytes():
+            raise RuntimeError(
+                f"Observation SQL must use canonical LF: {path.relative_to(ROOT)}. "
+                "Build from a fresh clone; preserve applied SQL and digest guards."
+            )
+
+
 def build(output_root=ROOT):
+    check_observation_build_inputs()
     check_tools()
     (output_root / "artifacts").mkdir(parents=True, exist_ok=True)
     gateway = output_root / GATEWAY.relative_to(ROOT)
