@@ -1,0 +1,135 @@
+{
+  "contract": "monitorportal-core-planning-review-v1",
+  "recordedAtUtc": "2026-12-21T15:57:54.293977+00:00",
+  "scope": "REVIEW_AND_PLAN_ONLY_CORE_IMPLEMENTED_SEPARATELY_FIRST",
+  "portal": {
+    "path": "/Users/macbookpro/Documents/Security_project/MonitorPortal",
+    "gitRepository": false,
+    "existingMainPages": 26,
+    "enabledMainPages": 23,
+    "disabledMainPages": [
+      "Models",
+      "Access",
+      "Audit"
+    ],
+    "additionalExistingScreens": [
+      "Login",
+      "Synthetic Replay"
+    ],
+    "newRequestedWorkflow": "Settings → WhatsApp connection/group selection/automatic messages",
+    "settingsWorkflowAtInitialSnapshot": "ABSENT",
+    "concurrentWork": "Profile1 separately implementing WhatsApp; draft service interface inspected only",
+    "astInventoriedRelevantFiles": 101,
+    "baselineSourceManifestFiles": 158,
+    "applicationSourceEditsByThisReview": false,
+    "sourceComparisonAtCapture": {
+      "baselineExistingFilesChanged": [],
+      "newSourceFiles": [
+        "src/whatsapp-demo.ts",
+        "src/whatsapp-service.ts"
+      ]
+    },
+    "concurrentSourceBuildCertification": false
+  },
+  "core": {
+    "reviewedBranch": "core/si09-perf01",
+    "reviewedHead": "e2fdbf08424457b9b5995843ece8c7a45437a4a9",
+    "schedulingImplementation": "25e057cec08e00c9448b1cad29a516e9ea659bf0",
+    "batch18": "LOCAL_WINDOWS_VERIFIED_TARGET_EXECUTION_AND_CAPACITY_UNVERIFIED",
+    "productionPortalApi": "NOT_IMPLEMENTED_AT_REVIEW",
+    "realRuleReadiness": "50_RULES_8_COMPOSITES_UNAVAILABLE",
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "productionReady": false
+  },
+  "checks": {
+    "typecheck": {
+      "result": "PASS_BASELINE_BEFORE_CONCURRENT_WHATSAPP_CHANGES",
+      "command": "node node_modules/typescript/bin/tsc --noEmit",
+      "node": "24.23.0"
+    },
+    "viteBuild": {
+      "result": "PASS_BASELINE_BEFORE_CONCURRENT_WHATSAPP_CHANGES",
+      "node": "24.23.0",
+      "output": "fresh external temporary directory",
+      "warnings": [
+        "chart chunk above Vite size warning threshold"
+      ],
+      "pinnedNode22Verified": false,
+      "stdoutSha256": "bd7046aacefa080e54cb2f878b21f430b4dce1293b533e82d6afd77da517d9a6",
+      "stderrSha256": "c15eb5e76eaab5b380478011ced88b60fe7908ba078384891fdba10412b31f6b"
+    },
+    "browser": {
+      "baseUrl": "http://127.0.0.1:8443",
+      "enabledMainRoutesRendered": [
+        "overview",
+        "realtime-monitor",
+        "transactions",
+        "reconciliation",
+        "reversal-monitoring",
+        "member-bank-monitoring",
+        "sla-latency-monitoring",
+        "reports-analytics",
+        "notifications",
+        "alert-delivery",
+        "alerts",
+        "cases",
+        "appeals",
+        "accounts",
+        "relationships",
+        "lists",
+        "rules-policies",
+        "simulations",
+        "approvals",
+        "member-reports",
+        "labels",
+        "user-management",
+        "health-rollout"
+      ],
+      "intentionallyClosedRoutesVerified": [
+        "models",
+        "access",
+        "audit"
+      ],
+      "additionalRenderedRoutes": [
+        "login",
+        "transaction-monitor",
+        "transactions/Q-01"
+      ],
+      "mobile": {
+        "route": "realtime-monitor",
+        "width": 390,
+        "height": 844,
+        "horizontalDocumentOverflowObserved": false
+      },
+      "consoleErrorsObserved": 0,
+      "matchingApiRequestsObserved": 0,
+      "networkFilter": "/api/|/sandbox/|/v1/",
+      "everyDialogExecuted": false,
+      "serverSecurityVerified": false
+    }
+  },
+  "limitations": [
+    "No agent SSH/live DB query or target performance check",
+    "No Core/Portal application source or dependency edited by this planning task",
+    "No actual IdP/account/group/provider/QR onboarding/send verified",
+    "No production authorization, exhaustive accessibility or complete browser workflow certification",
+    "Replay rendering verified; baseline frontend remains fixture driven",
+    "Existing portal .mise.toml Node22 differs from available Node24.23 used for baseline checks",
+    "Concurrent Profile1 application edits are excluded from baseline build certification"
+  ],
+  "whatsappSourcesChecked": [
+    "https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users",
+    "https://developers.facebook.com/documentation/business-messaging/whatsapp/groups",
+    "https://developers.facebook.com/documentation/business-messaging/whatsapp/groups/get-started",
+    "https://docs.360dialog.com/docs/hub/embedded-signup/coexistence-onboarding"
+  ],
+  "implementationRecommendation": {
+    "next": "PC00 + PC01 independently verified Core contracts and operational read-model/query package",
+    "then": "PC02 authenticated Portal API",
+    "uiWiring": "PC09 after relevant independent backend acceptance",
+    "draftWhatsAppClientBase": "/api/portal/whatsapp",
+    "draftWhatsAppClientReconciliation": "Freeze current service interface; preserve client seam, no competing client/route tree",
+    "backendImplementationAuthorizedByThisReview": false
+  }
+}
