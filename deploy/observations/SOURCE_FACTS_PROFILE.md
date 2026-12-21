@@ -2,6 +2,8 @@
 
 This packet adds two explicit, nonactivating actions to the existing fraud-worker. It does not apply SQL, replace the deployed image or change any producer, receipt, token, queue, tuning or policy state. All target operations remain manual. Run metadata discovery first on the existing approved connection using `psql -X -v ON_ERROR_STOP=1 -f discover-source-metadata.sql`; retain exit code and stderr privately. It reads catalog metadata only, with a five-second statement budget and no source row scan. Candidate tables that are absent are reported absent. Catalog presence is not proof of source completeness, account semantics or usable inquiry/device data. Session timezone is not historical JDBC timezone.
 
+Batch16 failed target inspection because its binary embeds CRLF baseline SQL while the original target witnesses use canonical LF. Do not retry batch16 or alter any schema ledger/guard/configuration to clear that failure. The replacement build pins embedded SQL checkout to LF and rejects stale CR-bearing inputs in the existing build entrypoint. Inspect actual packaged worker bytes as well as source/VCS provenance; locally compatible CRLF schemas do not prove canonical-LF compatibility. Only a successful operator run of the replacement can confirm target inspection. Preserve failed packet and private partial/stderr evidence. Once capture starts, command failures retain partial outputs; preflight failure can occur before an evidence directory is created.
+
 After independent archive/checksum review, the one-shot helper collects metadata and current aggregates without replacing a managed container:
 
 ```sh

@@ -1,6 +1,7 @@
 *.go text eol=lf
 go.mod text eol=lf
 go.sum text eol=lf
+packages/observations/*.sql text eol=lf
 database/source-contracts/015_shared_fraud_feed.sql text eol=lf
 deploy/observations/optimize-outbox-due-claims.sql text eol=lf
 deploy/observations/inspect-outbox-due-claims.sql text eol=lf

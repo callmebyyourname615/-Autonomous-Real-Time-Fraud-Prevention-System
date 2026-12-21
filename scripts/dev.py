@@ -30,7 +30,16 @@ def check_tools():
     run("go", "version")
 
 
+def check_observation_build_inputs():
+    # go:embed hashes physical bytes; Git cleanliness does not prove LF checkout.
+    directory = ROOT / "packages/observations"
+    for path in (*sorted(directory.glob("*.sql")), directory / "emv_currencies.json"):
+        if b"\r" in path.read_bytes():
+            raise RuntimeError("Observation build input must use canonical LF: " + path.relative_to(ROOT).as_posix())
+
+
 def build(output_root=ROOT):
+    check_observation_build_inputs()
     check_tools()
     (output_root / "artifacts").mkdir(parents=True, exist_ok=True)
     gateway = output_root / GATEWAY.relative_to(ROOT)

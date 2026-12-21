@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+MAC14 correction: batch16 target profile FAILED because physical CRLF embedded SQL does not match canonical-LF baseline witnesses. BUILD01 input fix/local26 guard checks are implemented; fresh autocrlf=true clone, actual replacement binary and canonical-LF compatibility/delivery verification are pending. Do not retry batch16 or change any ledger/guard/service to pass. See newest HANDOFF; prior236 checks are not verification of this correction.
+
 Published local source milestone: `fdcc2dafb8e8f0e96672dca00f9fd83388a44cd5`; verified Windows batch16 source-facts packet. See newest HANDOFF/delivery evidence for exact path/checksum and manual commands. Next is operator-supplied bounded metadata/current evidence; do not repeat completed parser, claim tuning or index installation. Real-domain/production acceptance remains open.
 Latest source phase: SI09.DOM01.CORE01 local engineering now has236 fresh focused assertions on the recovered/changed code (115 decoder/adapter/history +79 additions +23 authentic producer/worker/PG metadata +19 shell-flow/registry). EMVCo MPM decoding, private source facts, preserved50/8 readiness and bounded nonactivating current/history profiling are implemented. Target claim tuning is already applied; only short reported-counter evidence exists, not sustained capacity. OP02 scoped audit passes/no MATCH. Original acceptance counts and disabled scoring/dispatch are unchanged.
 
