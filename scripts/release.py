@@ -138,7 +138,9 @@ def check_provenance(bundle, manifest):
 
 def copy_core_inventory(bundle):
     names = ["package.json", ".nvmrc", ".python-version", "requirements-ai.txt", "infra/core.example.json",
-             "database/experiments/cases.sql", "scripts/core_ops.py", "scripts/migrations.py",
+             "database/experiments/cases.sql", "database/experiments/case_alerts.sql",
+             "database/experiments/case_alerts_recovery.sql",
+             "docs/operations/alert-delivery.md", "scripts/core_ops.py", "scripts/migrations.py",
              "scripts/release.py", "scripts/dev.py", "scripts/backup_crypto.cjs", "docs/operations/local-core.md",
              "docs/data/outcomes.md", "docs/data/catalog.md", "docs/api/core.md"]
     names += list(REVIEW_FILES)
@@ -266,6 +268,11 @@ def check_core_inventory(bundle, manifest):
                 or EVALUATION_CAPABILITY not in capabilities):
             raise RuntimeError('Incomplete rule comparison capability')
     verified_sources(bundle / "database/migrations")
+    if "database/migrations/017_alert_delivery.sql" in manifest['files']:
+        if not {"database/migrations/018_alert_delivery_recovery.sql",
+                "database/experiments/case_alerts.sql", "database/experiments/case_alerts_recovery.sql",
+                "docs/operations/alert-delivery.md"} <= set(manifest['files']):
+            raise RuntimeError("Incomplete alert delivery recovery inventory")
     sbom = json.loads((bundle / "python-sbom.json").read_text(encoding="utf-8"))
     if (sbom.get("bomFormat") != "CycloneDX" or sbom.get("metadata", {}).get("runtime") != (bundle / ".python-version").read_text().strip()
             or {item["name"]: item["version"] for item in sbom.get("components", [])} != {

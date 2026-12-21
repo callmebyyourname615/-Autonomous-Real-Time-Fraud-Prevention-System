@@ -1,0 +1,101 @@
+{
+  "taskId": "AF01.INTEGRATION02",
+  "scope": "Local synthetic integration only; acceptance unchanged",
+  "productionExecution": false,
+  "mergeParents": [
+    "8e6d04b",
+    "c108f32"
+  ],
+  "mergeCommit": "0da13fb6e78820b05a3d898f4bfee22ed247fd03",
+  "producer15Sha256": "b71022c934f916da305b8fa297c4ce7c77faa0d0f6acc410c590ef8c47f86459",
+  "sourceSha256LF": {
+    "apps/fraud-api/src/case-runtime.ts": "4a26c6e4d48121c881b23c81c1545a039f91aeb2aa228911827528024969bad3",
+    "apps/fraud-gateway/core.go": "41700b5b0451675ef9a02c442c70fa1401f38e9ff8d551e4d0d0e786a3b658b6",
+    "apps/fraud-worker/outbox.go": "518893b50683e72254c5475eaa8eca2c9dcc86e9c52dc9f67f78c04e9a656a1b",
+    "packages/sandbox/alert_delivery.go": "35cfc0ee1607270fb4783edccf33ad53de06654bee0c709521ebea9d8283d1a4",
+    "packages/sandbox/runtime_notice.go": "7ccd4029ba25d55e182caef27abf9d022ca50143bfd2172299587cb187e6f8f5",
+    "database/migrations/017_alert_delivery.sql": "553b12efe6dbc8c7edb0605ef83c22e653f00821cb4f2fb851a9f140ea6b9cd3",
+    "database/migrations/018_alert_delivery_recovery.sql": "46a931999ff058baa420578925a89bc90234ce84bcf2cf211322fa2c8b743855",
+    "database/migrations/manifest.json": "e5c24c0850be4312097cc78151eb0e51a138b6093c008b6c3bf6b643e904dab1",
+    "database/experiments/case_alerts.sql": "8c9a7834b2b2bd7ae8f9df3c2839d0ef50a5822d2b7ba015c557b484a2d7d657",
+    "database/experiments/case_alerts_recovery.sql": "c9757eebed799457e2393637a7ae54948b4d7b737f4bbdae8e4aac27796cae83",
+    "scripts/core_ops.py": "bdf80870e55046b5ed5dfca9fe9d13d475e2a9df79dc1e7404a8b987370812c5",
+    "scripts/release.py": "5b7a4a684b1a731f6055f7b9c41f391096cb9f77b945367d1a0d9cbe7309f9b0",
+    "infra/core.example.json": "a51ac3a9aa4ebc8bb887155a7ba0fb4aaaf5218b28fb5edba76739d4300af7be",
+    "infra/worker.example.json": "a65ff709231c32817d487fa43bae63b19aee4921785c34c5061cc6a431f573b6",
+    "docs/api/core.md": "7378e4c03a1c4817a665adac82459848a59d9cc048fce4bdaf2748e9f59edaf5",
+    "docs/operations/alert-delivery.md": "6a41b22b68b454237add63a328ac015adaf8af88f661a138d462b2590a996e5e"
+  },
+  "runtime": {
+    "scope": "Synthetic owned loopback only; new 017/018 destination SQL, actual case API and standalone worker. No producer/target/provider acceptance.",
+    "checks": [
+      "manifest registers authentic synthetic 001-018",
+      "authentic producer15 bytes verified; not applied to synthetic lineage",
+      "fresh actual provision succeeds with disabled financial policy",
+      "offline owner registers paused destination",
+      "owner operation exact replay retains receipt",
+      "changed owner intent conflicts",
+      "owner explicitly enables CASE destination",
+      "provision ledger retains 18 checksum witnesses",
+      "case extension and recovery checksums replay without reinstallation",
+      "publisher raw financial read denied",
+      "publisher direct job mutation denied",
+      "publisher owner operations denied",
+      "invalid claim token denied",
+      "concurrent locked head skips to next eligible job",
+      "rolled back claim is eligible again",
+      "wrong owner finish denied",
+      "expired send owner cannot finish",
+      "expired send is recovered through lookup only",
+      "current lookup owner retains definitive receipt",
+      "exact committed receipt replay succeeds",
+      "changed receipt proof replay denied",
+      "action-specific operation shape rejects ignored fields",
+      "late destination registration never backfills historical jobs",
+      "actual case API alert readiness passes",
+      "actual TLS send commits case before worker finish",
+      "case receipt survives actual worker kill",
+      "killed worker retains sending claim",
+      "real lease and lookup backoff elapse without reset",
+      "actual standalone worker alert readiness passes",
+      "standalone worker reconciles killed send by case status",
+      "recovery retains one immutable case receipt",
+      "actual standalone worker sends new destination job",
+      "two events retain two destination receipts",
+      "scope expiry fails worker readiness closed",
+      "standalone worker supervised drain exits zero",
+      "delivery and recovery preserve financial UNKNOWN rows byte-for-byte",
+      "destination receipts survive actual PostgreSQL restart",
+      "case receipts survive actual PostgreSQL restart"
+    ],
+    "productionExecution": false,
+    "result": "PASS",
+    "assertions": 38,
+    "processesStopped": true
+  },
+  "signedInquiry": {
+    "result": "PASS",
+    "assertions": 9,
+    "scope": "Actual signed loopback TLS ControlHandler inquiry, existing immutable destination rows; no target/provider"
+  },
+  "checks": {
+    "goVersion": "go1.26.12 windows/amd64",
+    "goBuild": "PASS: go build ./...",
+    "goVet": "PASS: go vet ./...",
+    "apiBuild": "PASS: Node24.24.0 typescript/bin/tsc -p apps/fraud-api/tsconfig.json",
+    "pythonCompile": "PASS: Python3.14.11 py_compile scripts/core_ops.py scripts/release.py"
+  },
+  "limitations": [
+    "Prior 80-assertion AF01 report is 001-016 evidence only and was not reused for new path",
+    "Runtime used explicitly constructed synthetic decision/alert inputs accepted by existing guards; it does not supply new qualification, rules or real mappings",
+    "Actual upgrade interruption/recovery trace and clean-source delivery pending next milestone",
+    "No target batch13 backlog/strategy/throughput files or positive SI09.OP02 audit found on Windows",
+    "Claim/due optimization and sustained capacity remain unimplemented/unverified",
+    "Full destination/provider/group/retention/HA/UAT/security acceptance remains open"
+  ],
+  "acceptance": {
+    "core": "14/20",
+    "original": "6/147",
+    "af01": "0/25"
+  }
+}

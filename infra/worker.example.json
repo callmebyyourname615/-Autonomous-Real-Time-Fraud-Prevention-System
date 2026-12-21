@@ -1,6 +1,8 @@
 {
   "mode": "SYNTHETIC",
   "score100Alerts": false,
+  "alertDeliveries": false,
+  "alertDeliveryMembers": ["SIM-BANK-A"],
   "behaviorAnalysis": false,
   "behaviorMembers": ["SIM-BANK-A"],
   "certificate": "worker.crt",

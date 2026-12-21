@@ -64,6 +64,14 @@
     {
       "file": "016_analysis_operations.sql",
       "sha256": "789d48092a444d8090d17172540f2f0b37c2271be6972b0aef68a3c0c3de50ec"
+    },
+    {
+      "file": "017_alert_delivery.sql",
+      "sha256": "553b12efe6dbc8c7edb0605ef83c22e653f00821cb4f2fb851a9f140ea6b9cd3"
+    },
+    {
+      "file": "018_alert_delivery_recovery.sql",
+      "sha256": "46a931999ff058baa420578925a89bc90234ce84bcf2cf211322fa2c8b743855"
     }
   ]
 }

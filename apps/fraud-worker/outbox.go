@@ -25,17 +25,17 @@ import (
 )
 
 type workerConfiguration struct {
-	AlertDeliveries      bool     `json:"alertDeliveries"`
-	AlertDeliveryMembers []string `json:"alertDeliveryMembers"`
-	BehaviorMembers   []string                     `json:"behaviorMembers"`
-	BehaviorAnalysis  bool                         `json:"behaviorAnalysis"`
-	Score100Alerts    bool                         `json:"score100Alerts"`
-	Operators         map[string]string            `json:"operators"`
-	Mode              string                       `json:"mode"`
-	Certificate       string                       `json:"certificate"`
-	PrivateKey        string                       `json:"privateKey"`
-	ForbiddenKeys     []string                     `json:"forbiddenKeys"`
-	CaseNotifications *sandbox.NoticeConfiguration `json:"caseNotifications"`
+	AlertDeliveries      bool                         `json:"alertDeliveries"`
+	AlertDeliveryMembers []string                     `json:"alertDeliveryMembers"`
+	BehaviorMembers      []string                     `json:"behaviorMembers"`
+	BehaviorAnalysis     bool                         `json:"behaviorAnalysis"`
+	Score100Alerts       bool                         `json:"score100Alerts"`
+	Operators            map[string]string            `json:"operators"`
+	Mode                 string                       `json:"mode"`
+	Certificate          string                       `json:"certificate"`
+	PrivateKey           string                       `json:"privateKey"`
+	ForbiddenKeys        []string                     `json:"forbiddenKeys"`
+	CaseNotifications    *sandbox.NoticeConfiguration `json:"caseNotifications"`
 }
 
 func runOutbox(path string, supervised bool) error {
@@ -150,6 +150,14 @@ func runOutbox(path string, supervised bool) error {
 	if config.AlertDeliveries {
 		if !config.Score100Alerts || config.CaseNotifications == nil {
 			return errors.New("alert deliveries require score100 and case transport configuration")
+		}
+		if len(config.AlertDeliveryMembers) != len(config.CaseNotifications.Members) {
+			return errors.New("alert delivery scope must match case transport members")
+		}
+		for _, member := range config.AlertDeliveryMembers {
+			if _, ok := config.CaseNotifications.Members[member]; !ok {
+				return errors.New("alert delivery scope must match case transport members")
+			}
 		}
 		var alertClient *http.Client
 		deliverAlert, alertClient, err = sandbox.RuntimeCaseAlertDelivery(config.CaseNotifications, read, forbidden)

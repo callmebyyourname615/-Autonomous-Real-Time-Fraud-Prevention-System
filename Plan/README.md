@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+Windows profile B continuation: branches reconciled; AF01.INTEGRATION02 repaired 017 registration, forward-only lease/case compatibility and operations integration. New local destination trace38 plus signed inquiry9 assertions pass; two-database upgrade recovery/delivery verification is next. Producer15 is now authenticated locally. Target diagnostics/audit, actual claim optimization and all acceptance counts remain unchanged; see latest HANDOFF.
+
 Initial edition, 17 December 2026 · [Executive overview](index.html) · [Latest handoff and next steps](HANDOFF.md)
 
 **Long-term objective** Assess payments before they reach LMPSCore. Automatically reject high-risk transactions under a validated policy without waiting for manual review. Notify staff afterward and use verified outcomes to improve future models. A rule match, high score or block does not establish fraud.

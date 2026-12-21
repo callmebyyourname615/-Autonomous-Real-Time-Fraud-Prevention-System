@@ -122,14 +122,14 @@ export class DurableCases {
   async initialize(): Promise<void> {
     for (const [actor] of this.actors) await this.execute({ actor, requestedAt: new Date().toISOString(), operation: "LIST" });
     for (const [subject,actor] of this.noticeActors) await this.query(actor.environment,`SELECT case_lab.consumer_ready('${subject}');`);
-    if (this.alertNotices) for (const [subject,actor] of this.noticeActors) await this.query(actor.environment,`SELECT case_lab.alert_consumer_ready('${subject}');`);
+    if (this.alertNotices) for (const [subject,actor] of this.noticeActors) await this.query(actor.environment,`SELECT case_lab.alert_consumer_ready('${subject}') || jsonb_build_object('schema',case_lab.alert_delivery_version());`);
   }
 
   drain(): void { this.draining = true; }
 
   async alertReady(): Promise<void> {
     if (!this.alertNotices || this.noticeActors.size===0) return fail(503,"CASE_UNAVAILABLE");
-    for (const [subject,actor] of this.noticeActors) await this.query(actor.environment,`SELECT case_lab.alert_consumer_ready('${subject}');`);
+    for (const [subject,actor] of this.noticeActors) await this.query(actor.environment,`SELECT case_lab.alert_consumer_ready('${subject}') || jsonb_build_object('schema',case_lab.alert_delivery_version());`);
   }
 
   async close(): Promise<void> {

@@ -28,7 +28,9 @@ func RuntimeCaseDelivery(config *NoticeConfiguration, read func(string) ([]byte,
 		return nil, nil, nil
 	}
 	identities, err := noticeIdentities(config, read, forbidden, members)
-	if err != nil { return nil, nil, err }
+	if err != nil {
+		return nil, nil, err
+	}
 	decode := func(name string) ([]byte, error) {
 		data, err := read(name)
 		if err != nil {

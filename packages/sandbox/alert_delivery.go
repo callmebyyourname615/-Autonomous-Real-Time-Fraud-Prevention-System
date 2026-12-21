@@ -45,6 +45,8 @@ func (s Store) CheckAlertDeliveryStorage(ctx context.Context, expected []string)
 	var members []string
 	var allowed bool
 	err := s.Pool.QueryRow(ctx, `SELECT sandbox.alert_delivery_actor(),
+	 sandbox.alert_delivery_version()='synthetic-alert-delivery-v2'
+	 AND
 	 has_function_privilege(current_user,'sandbox.claim_alert_delivery(text,boolean)','EXECUTE')
 	 AND has_function_privilege(current_user,'sandbox.finish_alert_delivery(text,text,bigint,text,text,text)','EXECUTE')
 	 AND NOT has_function_privilege(current_user,'sandbox.alert_delivery_operation(text,jsonb)','EXECUTE')`).Scan(&members, &allowed)

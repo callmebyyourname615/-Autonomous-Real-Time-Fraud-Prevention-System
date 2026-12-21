@@ -36,7 +36,7 @@ type reconciliationConfiguration struct {
 type noticeConfiguration = sandbox.NoticeConfiguration
 
 type coreConfiguration struct {
-	AlertDeliveries  bool   `json:"alertDeliveries"`
+	AlertDeliveries   bool   `json:"alertDeliveries"`
 	BehaviorAnalysis  bool   `json:"behaviorAnalysis"`
 	ActivityCounters  bool   `json:"activityCounters"`
 	Score100Alerts    bool   `json:"score100Alerts"`
@@ -373,7 +373,8 @@ func serveCore(configPath string, supervised bool) error {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		var ready bool
-		err := pool.QueryRow(ctx, `SELECT has_function_privilege(current_user,'sandbox.alert_delivery_inquiry(text,timestamptz,timestamptz)','EXECUTE')
+		err := pool.QueryRow(ctx, `SELECT sandbox.alert_delivery_version()='synthetic-alert-delivery-v2'
+		 AND has_function_privilege(current_user,'sandbox.alert_delivery_inquiry(text,timestamptz,timestamptz)','EXECUTE')
 		 AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='sandbox.score100_alerts'::regclass AND tgname='enqueue_alert_deliveries' AND tgenabled IN('O','A'))`).Scan(&ready)
 		cancel()
 		if err != nil || !ready {

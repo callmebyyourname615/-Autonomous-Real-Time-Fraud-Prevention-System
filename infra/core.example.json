@@ -1,6 +1,7 @@
 {
   "mode": "SYNTHETIC",
   "score100Alerts": false,
+  "alertDeliveries": false,
   "activityCounters": false,
   "behaviorAnalysis": false,
   "dispatchOperators": {},

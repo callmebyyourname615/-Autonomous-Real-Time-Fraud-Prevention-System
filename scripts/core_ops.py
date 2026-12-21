@@ -307,6 +307,32 @@ def rsa(private, name, certificate=False):
         )
 
 
+def install_case_alerts(connection, source_root):
+    sources = {name: (source_root/'database/experiments'/name).read_text(encoding='utf-8')
+               for name in ('case_alerts.sql', 'case_alerts_recovery.sql')}
+    target = [(name, hashlib.sha256(source.encode()).hexdigest()) for name, source in sources.items()]
+    with connection.transaction():
+        connection.execute('SELECT pg_advisory_xact_lock(524316,4)')
+        ledger = connection.execute("SELECT to_regclass('local_maintenance.migrations') IS NOT NULL").fetchone()[0]
+        installed = connection.execute("SELECT to_regclass('case_lab.alert_receipts') IS NOT NULL").fetchone()[0]
+        if ledger:
+            rows = connection.execute('SELECT file,sha256 FROM local_maintenance.migrations ORDER BY file').fetchall()
+            if not rows or rows != target[:len(rows)] or not installed:
+                raise OperationError('CASE_ALERT_MIGRATION_HISTORY_MISMATCH')
+        elif installed:
+            raise OperationError('CASE_ALERT_MIGRATION_BASELINE_REQUIRED')
+        else:
+            rows = []
+            connection.execute("CREATE SCHEMA local_maintenance AUTHORIZATION lmps_local_admin; REVOKE ALL ON SCHEMA local_maintenance FROM PUBLIC; CREATE TABLE local_maintenance.migrations(file text PRIMARY KEY,sha256 text NOT NULL CHECK(sha256 ~ '^[0-9a-f]{64}$'),applied_at timestamptz NOT NULL DEFAULT clock_timestamp())")
+        for name, digest in target[len(rows):]:
+            source = sources[name]
+            if source.count('BEGIN;') != 1 or source.count('COMMIT;') != 1 or not source.rstrip().endswith('COMMIT;'):
+                raise OperationError('UNSUPPORTED_CASE_ALERT_MIGRATION')
+            connection.execute(source.split('BEGIN;', 1)[0] + source.split('BEGIN;', 1)[1].rsplit('COMMIT;', 1)[0], prepare=False)
+            connection.execute('RESET ROLE')
+            connection.execute('INSERT INTO local_maintenance.migrations(file,sha256) VALUES(%s,%s)', (name, digest))
+
+
 def provision(root, pg_bin, mock_url, mock_certificate):
     endpoint = urlsplit(mock_url)
     if (
@@ -388,6 +414,7 @@ def provision(root, pg_bin, mock_url, mock_certificate):
                 connection.execute(
                     (ROOT / "database/experiments/cases.sql").read_text(), prepare=False
                 )
+                install_case_alerts(connection, ROOT)
             for name, group, variable in [
                 ("lmps_core", "lmps_sandbox_writer", "LMPS_SANDBOX_DATABASE_URL"),
                 (
@@ -689,8 +716,24 @@ def run(root, bundle, public, witness, configuration_sha256):
                or config[name] in ('.', '..') for name in ("profileCatalog", "profileSignature", "profileKey")):
             raise OperationError("INVALID_PROFILE_CONFIGURATION")
     external_outbox = config.get("externalOutbox", False)
+    alert_deliveries = config.get('alertDeliveries', False)
+    if (type(alert_deliveries) is not bool or (alert_deliveries and
+            (not score100_alerts or not external_outbox or not {
+                'database/migrations/018_alert_delivery_recovery.sql',
+                'database/experiments/case_alerts.sql',
+                'database/experiments/case_alerts_recovery.sql'} <= set(manifest['files'])))):
+        raise OperationError('ALERT_DELIVERY_RELEASE_AND_EXTERNAL_WORKER_REQUIRED')
     if external_outbox:
         worker_config = case_audit.decode(case_audit.read(root / 'private/worker.json', 1048576))
+        if (type(worker_config.get('alertDeliveries', False)) is not bool
+                or worker_config.get('alertDeliveries', False) != alert_deliveries):
+            raise OperationError('ALERT_DELIVERY_WORKER_CONFIGURATION_MISMATCH')
+        if alert_deliveries:
+            cases = case_audit.decode(case_audit.read(root/'private/cases.json', 1048576))
+            if (cases.get('alertNotices') is not True
+                    or worker_config.get('alertDeliveryMembers') != sorted(config['members'])
+                    or set(worker_config.get('caseNotifications', {}).get('members', {})) != set(config['members'])):
+                raise OperationError('ALERT_DELIVERY_CASE_AND_REGISTERED_SCOPE_REQUIRED')
         if (type(worker_config.get('score100Alerts', False)) is not bool
                 or worker_config.get('score100Alerts', False) != score100_alerts):
             raise OperationError('SCORE100_ALERT_WORKER_CONFIGURATION_MISMATCH')
@@ -1005,6 +1048,13 @@ def upgrade(root, bundle, public, release_witness, expected_configuration, outpu
                 quiet(connection)
                 baseline = ledger(connection)
             if baseline == target:
+                if '017_alert_delivery.sql' in sources:
+                    with database(root, value, readonly=True), admin(value, 'fraud_cases') as connection:
+                        expected_case = [(name, hashlib.sha256((bundle/'database/experiments'/name).read_text(encoding='utf-8').encode()).hexdigest())
+                                         for name in ('case_alerts.sql', 'case_alerts_recovery.sql')]
+                        if (not connection.execute("SELECT to_regclass('local_maintenance.migrations') IS NOT NULL AND to_regclass('case_lab.alert_receipts') IS NOT NULL").fetchone()[0]
+                                or connection.execute('SELECT file,sha256 FROM local_maintenance.migrations ORDER BY file').fetchall() != expected_case):
+                            raise OperationError('CASE_ALERT_MIGRATION_BASELINE_REQUIRED')
                 return {"mode": "SYNTHETIC", "state": "UP_TO_DATE", "release_sha256": release_witness, "policy_mode": "OFF"}
             if output is None or key is None or output.resolve().is_relative_to(root):
                 raise OperationError("CORE_UPGRADE_BACKUP_REQUIRED")
@@ -1038,6 +1088,10 @@ def upgrade(root, bundle, public, release_witness, expected_configuration, outpu
                         connection.execute("INSERT INTO local_maintenance.migrations(file,sha256) VALUES(%s,%s)", (name, digest))
                     if ledger(connection) != target:
                         raise OperationError("CORE_MIGRATION_HISTORY_MISMATCH")
+        if not abort and '017_alert_delivery.sql' in sources:
+            with database(root, value), admin(value, 'fraud_cases') as connection:
+                quiet(connection)
+                install_case_alerts(connection, bundle)
         release.verify(bundle, public, expected_manifest_sha256=release_witness)
         if configuration_witness(root) != expected_configuration:
             raise OperationError("CORE_CONFIGURATION_WITNESS_MISMATCH")
@@ -1338,6 +1392,36 @@ def analysis_jobs(root, expected_configuration, member, sender, action, *, opera
                     'truncated': len(rows) > 50, 'limit': 50, 'paymentDispatch': False}
 
 
+def alert_delivery_operation(root, expected_configuration, operation_id, intent_file):
+    root = owned(root)
+    if (not re.fullmatch('[0-9a-f]{64}', expected_configuration or '')
+            or not re.fullmatch('SIM-[A-Z0-9_-]{1,60}', operation_id or '') or intent_file is None):
+        raise OperationError('INVALID_ALERT_DELIVERY_OPERATION')
+    intent = case_audit.decode(case_audit.read(intent_file, 16384))
+    if not isinstance(intent, dict):
+        raise OperationError('INVALID_ALERT_DELIVERY_OPERATION')
+    with operation(root):
+        value = profile(root)
+        if value['restored']:
+            raise OperationError('RESTORED_CORE_IS_READ_ONLY')
+        if configuration_witness(root) != expected_configuration:
+            raise OperationError('CORE_CONFIGURATION_WITNESS_MISMATCH')
+        core = case_audit.decode(case_audit.read(root/'private/core.json', 1048576))
+        if any(core.get(name) for name in ('policy', 'policySignature', 'policyKey')):
+            raise OperationError('CORE_POLICY_MUST_REMAIN_OFF')
+        members = intent.get('members') if intent.get('action') == 'SCOPE' else [intent.get('member')]
+        if not isinstance(members, list) or not members or any(not isinstance(m, str) or m not in core['members'] for m in members):
+            raise OperationError('ALERT_DELIVERY_MEMBER_SCOPE_DENIED')
+        with database(root, value), admin(value, 'fraud_sandbox') as connection:
+            if connection.execute("SELECT count(*) FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid()").fetchone()[0]:
+                raise OperationError('CORE_DATABASE_HAS_ACTIVE_CLIENTS')
+            if connection.execute('SELECT sandbox.alert_delivery_version()').fetchone()[0] != 'synthetic-alert-delivery-v2':
+                raise OperationError('ALERT_DELIVERY_RECOVERY_MIGRATION_REQUIRED')
+            receipt = connection.execute('SELECT sandbox.alert_delivery_operation(%s,%s::jsonb)',
+                                         (operation_id, json.dumps(intent))).fetchone()[0]
+            return {'mode': 'SYNTHETIC', 'receipt': receipt, 'paymentDispatch': False}
+
+
 def backup(root, output, key, *, _locked=False):
     root = owned(root)
     value = profile(root)
@@ -1531,7 +1615,7 @@ def restore(root, encrypted, key, witness, pg_bin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch", "rotate", "upgrade", "analytics-configure", "analysis-jobs")
+        "command", choices=("provision", "run", "backup", "restore", "inspect", "dispatch", "rotate", "upgrade", "analytics-configure", "analysis-jobs", "alert-delivery")
     )
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--pg-bin", type=Path)
@@ -1546,6 +1630,7 @@ def main():
     parser.add_argument("--configuration-sha256")
     parser.add_argument("--actor")
     parser.add_argument("--member")
+    parser.add_argument("--intent", type=Path)
     parser.add_argument('--analytics-members', nargs='+')
     parser.add_argument('--expires-at')
     parser.add_argument('--account')
@@ -1598,6 +1683,8 @@ def main():
         elif args.command == 'analysis-jobs':
             result = analysis_jobs(args.root, args.configuration_sha256, args.member, args.account, args.analysis_action,
                                    operation_id=args.operation_id, expected_revision=args.expected_revision, reason=args.reason)
+        elif args.command == 'alert-delivery':
+            result = alert_delivery_operation(args.root, args.configuration_sha256, args.operation_id, args.intent)
         elif args.command == "backup":
             result = backup(args.root, args.output, args.key)
         elif args.command == "restore":
