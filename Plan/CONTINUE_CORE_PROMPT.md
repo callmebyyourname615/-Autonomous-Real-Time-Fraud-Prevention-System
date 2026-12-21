@@ -1,5 +1,7 @@
 # Continuous core implementation prompt
 
+Latest Core continuation: PC00+PC01 independent operational query package is implemented/published atff1a7d4;134+7 native and34 fresh-clone checks PASS. Read CURRENT.md and only latest relevant HANDOFF. PC02 HTTP/session and PC09 Portal wiring remain later; no UI/provider/production activation. Batch18 target measurement is a separate operator-owned gate. Older next-task notes below are superseded by CURRENT.
+
 Current continuation: SI09.PERF01.SCHEDULE01 local core and Windows batch18 are verified/published;60 runtime assertions and25 fresh-clone build/byte/provenance checks PASS. Read [CURRENT.md](CURRENT.md) and only the newest relevant HANDOFF. Next SI09.PERF01.SCHEDULE01.TARGET_MEASURE is owner-manual; no agent target operations, migrations/tuning repeat, frontend work or activation. Scoring/dispatch remain disabled and all acceptance gates unchanged. Older next-task notes below are superseded.
 
 Latest operator evidence: replacement batch17 now passes actual Linux/Docker target inspect-source-readiness (EXIT_CODE0, snapshot2026-12-21T14:50:28.782574Z). The bounded919-event/878-source sample has0 current typed records, all CURRENT_RECEIPT_UNAVAILABLE, so no positive real source/QR profile is claimed. Next is CURRENT_RECEIPT_DIAGNOSIS: distinguish unprocessed backlog from missing current-scope receipts using read-only aggregates. Preserve receipt guards, original services and all acceptance gates. See newest HANDOFF/evidence.

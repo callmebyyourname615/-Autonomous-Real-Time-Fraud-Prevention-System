@@ -8,9 +8,11 @@ Existing fraud-worker gains query-core/migrate-query/configure-query; exported Q
 
 134 focused actual native PostgreSQL18.7/authentic producer15/current Go/CLI assertions PASS, plus7 dense source/history bounds checks (local3.36-3.87s, not capacity/SLO). Sources/checkpoints/jobs/receipts unchanged by reads; actual receipt ACK/restart recovery and denials pass. Exact results/report/source hashes: Plan/evidence/2026-12-21-pc00-pc01.json. Executable contract: docs/portal/CORE_QUERY_CONTRACT.md; operations: docs/operations/core-queries.md. Native private-file setup preserves Windows POSIX guard; Linux/private-file CLI and target execution unverified. No new suites/frameworks/fixtures or unrelated historical assertions rerun. Owned server/processes stopped.
 
-## Next local action
+## Completed source publication and next gate
 
-Fresh full-directory core.autocrlf=true clone: build/vet ./..., existing worker tests,9 actual canonical embedded inputs (original8 plus new query.sql), exact binary/source provenance and actual CLI boundary checks. Then normal source/Plan push and final WINDOWS MAC25 status. No new operator archive requested or exported; batch18 unchanged.
+Source `ff1a7d4a18ce727a45b3bf7f23a53eb934d83825` normally pushed. Fresh full-directory core.autocrlf=true clone build/vet ./..., existing worker tests and34 byte/provenance/CLI checks PASS. All9 actual embedded inputs (original8 plus new query.sql) match canonical Git LF; actual Linux/amd64 static ELF has exact source/vcs.modified=false. Windows CLI preserves private-file/mode/configuration guards. New Linux/private-file CLI and target execution remain UNVERIFIED.
+
+PC02 when authorized: genuine session/IdP/org/member/capability and field-visibility inputs, then HTTP mapping over these independently passing handlers. Publish a new claim before more implementation. No new operator archive requested/exported; batch18 unchanged. Final WINDOWS milestone acknowledges MAC25; this Core task is complete locally.
 
 ## Remaining gates
 

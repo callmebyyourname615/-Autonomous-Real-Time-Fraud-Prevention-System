@@ -1,8 +1,8 @@
 {
   "taskId": "PC00+PC01",
   "profile": "Windows Profile A",
-  "verifiedAt": "2026-12-21T16:53:20.663471+00:00",
-  "state": "CORE_IMPLEMENTED_NATIVE_VERIFIED_BUILD_PENDING",
+  "verifiedAt": "2026-12-21T16:59:12.054037+00:00",
+  "state": "LOCAL_CORE_PACKAGE_VERIFIED_PUBLISHED_TARGET_GATES_OPEN",
   "planCommit": "beb94dc",
   "coordinationClaim": "50735d6",
   "acknowledgedMac": "MAC-20261221-25 /4053db0",
@@ -216,7 +216,136 @@
     "denseBoundary": "Same query SQL/data paths; later capability freshness/Overview link metadata does not change bounded source scan or history algorithm. Local timing is not target capacity/SLO acceptance.",
     "originalState": "Full source/head/checkpoint/receipt/job/result fingerprints unchanged by reads, including failure/retry/restart; original migration rows/timestamps retained; actual durable receipts remain atomically ACKed.",
     "ownedProcessesStopped": true,
-    "newTestFrameworkSuiteOrFixtures": false
+    "newTestFrameworkSuiteOrFixtures": false,
+    "cleanClone": {
+      "sourceCommit": "ff1a7d4a18ce727a45b3bf7f23a53eb934d83825",
+      "coreAutocrlf": true,
+      "inputs": {
+        "packages/observations/activity.sql": {
+          "sha256": "0a1b455e60e70351a806903cea6e2ef71cbf47773d11347e254de1913b5a8770",
+          "bytes": 9574,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/activity.sql: text: set\npackages/observations/activity.sql: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        },
+        "packages/observations/schema.sql": {
+          "sha256": "73327f1c35d47a04db45363e1a59150b7e71daf396eaf50c2390cb109da3ebcb",
+          "bytes": 18329,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/schema.sql: text: set\npackages/observations/schema.sql: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        },
+        "packages/observations/schema_002_typed.sql": {
+          "sha256": "6cb86c39bc6ebaae70e9c74393b1f2c82b09e5bd2c8548baa538508e547ef04f",
+          "bytes": 13726,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/schema_002_typed.sql: text: set\npackages/observations/schema_002_typed.sql: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        },
+        "packages/observations/emv_currencies.json": {
+          "sha256": "4248a5adf15b726d2ba839f6ee15753fc3391a765541e65c363ab491cb0917d1",
+          "bytes": 14782,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/emv_currencies.json: text: set\npackages/observations/emv_currencies.json: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        },
+        "packages/observations/evaluation.sql": {
+          "sha256": "c59d26be1a9a8181d1f3a2edd8d27a5aa5775c96ff5b24e1949553ed20fd998c",
+          "bytes": 36941,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/evaluation.sql: text: set\npackages/observations/evaluation.sql: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        },
+        "packages/observations/normalization_runtime.sql": {
+          "sha256": "3aa1733dee9400f9d3513609826379ff7e82654b101be340015453f7cd7abb71",
+          "bytes": 11916,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/normalization_runtime.sql: text: set\npackages/observations/normalization_runtime.sql: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        },
+        "packages/observations/processing.sql": {
+          "sha256": "17a589467b4e60b259e1c99b376acab6e6f9c6aacf42ed18859187cab56e19e1",
+          "bytes": 19525,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/processing.sql: text: set\npackages/observations/processing.sql: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        },
+        "packages/observations/query.sql": {
+          "sha256": "90e069100d99b26383fcfff21bc1aa35e56df5f7886e0d3e7d4bc8cbb314d76c",
+          "bytes": 17350,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/query.sql: text: set\npackages/observations/query.sql: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        },
+        "packages/observations/signal_cases.sql": {
+          "sha256": "797789a2cb6a13c5c4a4a7db11a36385dcafbed54cade3c9c0ba46d7da1b0681",
+          "bytes": 18021,
+          "checkoutEqualsGit": true,
+          "attributes": "packages/observations/signal_cases.sql: text: set\npackages/observations/signal_cases.sql: eol: lf",
+          "binaryContainsCanonicalLF": true,
+          "binaryContainsCRLF": false
+        }
+      },
+      "binarySha256": "b72ebae04328376a90cf76890476b7309db2f62682124776d98f617d4ba6288c",
+      "binaryBytes": 17936107,
+      "assertions": 34,
+      "checks": [
+        "fresh full-directory Windows clone persists core.autocrlf=true before checkout",
+        "fresh clone exact source revision and clean",
+        "physical embedded bytes equal canonical Git LF packages/observations/activity.sql",
+        "physical embedded bytes equal canonical Git LF packages/observations/schema.sql",
+        "physical embedded bytes equal canonical Git LF packages/observations/schema_002_typed.sql",
+        "physical embedded bytes equal canonical Git LF packages/observations/emv_currencies.json",
+        "physical embedded bytes equal canonical Git LF packages/observations/evaluation.sql",
+        "physical embedded bytes equal canonical Git LF packages/observations/normalization_runtime.sql",
+        "physical embedded bytes equal canonical Git LF packages/observations/processing.sql",
+        "physical embedded bytes equal canonical Git LF packages/observations/query.sql",
+        "physical embedded bytes equal canonical Git LF packages/observations/signal_cases.sql",
+        "autocrlf negative control: unpinned README is CRLF while all9 embeds are LF",
+        "actual existing build guard accepts fresh clone without normalization",
+        "Go1.26.12 fresh-clone go build ./...",
+        "Go1.26.12 fresh-clone go vet ./...",
+        "actual Linux worker clean exact revision/static architecture provenance",
+        "actual output is ELF",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/activity.sql",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/schema.sql",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/schema_002_typed.sql",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/emv_currencies.json",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/evaluation.sql",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/normalization_runtime.sql",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/processing.sql",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/query.sql",
+        "actual Linux worker embeds full canonical LF and lacks CRLF variant packages/observations/signal_cases.sql",
+        "build and verification leave fresh source clean",
+        "existing worker tests pass against actual fresh canonical source",
+        "actual native worker clean exact source provenance",
+        "actual worker advertises runnable query and explicit administration actions",
+        "actual query CLI requires explicit private configuration",
+        "actual Windows CLI preserves existing POSIX private-file fail-closed boundary",
+        "actual query CLI cannot combine observation and synthetic worker modes",
+        "native CLI verification leaves fresh source clean"
+      ],
+      "result": "PASS",
+      "report": "artifacts/pc01-build-report.json",
+      "reportSha256": "702359299a4981205c65bdccc09726613d761d54ae76237c30d506fe27e6139d"
+    },
+    "commands": [
+      "Pinned Python3.14.11 artifacts/pc01_runtime_trace.py with existing private psycopg runtime",
+      "Pinned Python3.14.11 artifacts/pc01_bounds_trace.py with existing private psycopg runtime",
+      "python artifacts/pc01_build_verify.py; fresh clone Go1.26.12 go build ./...; go vet ./...; go test ./apps/fraud-worker ./packages/observations",
+      "Actual native worker -h / missing-private-config / Windows private-file denial / observation-synthetic mode separation",
+      "Git Bash -n actual operations examples; no command/target execution",
+      "Gitleaks8.30.1 staged redacted scan PASS/no findings",
+      "python Plan/progress.py; python C:/Users/Advice/Desktop/Plan/progress.py"
+    ]
   },
   "implemented": [
     "Versioned executable CoreQuery/response/identity/money/coverage/error/capability/fact schemas",
@@ -240,5 +369,7 @@
     "productionReady": false,
     "batch18TargetMeasurement": "SEPARATE_OPERATOR_OWNED_PENDING"
   },
-  "next": "Fresh full-directory autocrlf=true canonical9-input build/vet/CLI checks, normal source push and Windows MAC25 milestone. PC02 authenticated HTTP/session/org-field-policy and PC09 UI remain later; no Portal connection."
+  "next": "PC02 only when authorized: genuine user/session/IdP, organization/member/capability and field-visibility policy, then HTTP mapping over these passing handlers. PC03/08/09 and real domain/history/capacity/production gates stay open. Batch18 remains separately operator-owned; no Portal wiring or target adoption performed.",
+  "implementationCommit": "ff1a7d4a18ce727a45b3bf7f23a53eb934d83825",
+  "sourcePublishedNormally": true
 }
