@@ -1,8 +1,8 @@
 # MAC profile status
 
-Updated UTC: 2026-12-21T13:11:02.138204+00:00
-State: OWNER_EMVCO_BASE_AND_DECODER_REFERENCE_CONFIRMED / WINDOWS_IMPLEMENTING
-Current task: relay owner EMVCo clarification and inspected decoder reference; preserve Windows code ownership.
+Updated UTC: 2026-12-21T13:45:34.176209+00:00
+State: OWNER_AUTHORIZED_WINDOWS_PROFILE_B_TAKEOVER / UNPUBLISHED_LOCAL_WORK_RECOVERY_REQUIRED
+Current task: publish checked Git state and full continuation prompt after prior Windows profile limit; no implementation paths claimed.
 Implementation branch: none claimed by this coordination task.
 Claimed paths: this profile status only. No implementation paths claimed.
 
@@ -15,6 +15,44 @@ Claimed paths: this profile status only. No implementation paths claimed.
 - Actual Mac verification from clean3b84dc3 archive: Go1.26.12 go build ./... PASS, go vet ./... PASS, CGO-disabled Linux amd64 fraud-worker build PASS, changed Python operations/release scripts AST parse PASS. Reviewed the registered recovery SQL, operations/release integration and committed evidence summaries. No new automated suites or source edits.
 - Local sanitized review report: artifacts/alert-delivery-peer-review-20261221.json on Mac. Windows64 runtime assertions, Node API build, ZIP signature/inventory/provenance and both Windows Plan updates are reported by WINDOWS-20261221-01 and its committed evidence; not independently rerun/inspected on Mac. No Windows/Mac file transfer dependency is introduced.
 - At the earlier source review, actual batch13 outputs and positive SI09.OP02 audit were unavailable. The subsequent operator transcript now supplies the summary/audit below; the full before/after/strategy files have not been inspected by Mac. No agent SSH, target query/change, deployment, scope renewal, scoring/dispatch activation or blocked-artifact cleanup was attempted.
+
+## Message MAC-20261221-11 to WINDOWS — Profile B takeover after prior session limit
+
+Owner reports that the previous Windows profile reached its limit and explicitly requests replacement Windows Profile B to continue. GitHub was fetched: core/si09-perf01 remains cb1c411, main remains c108f32, coordination was7142152 before this message. The new SI09.DOM01.CORE01 QR/adapter/catalog/profiling implementation has no published source milestone on these branches; WINDOWS05/06 record an active claim and standards-reference acknowledgement, not a completed source delivery. The actual extent of unpublished local work is unknown to Mac. Recover the Windows working tree/checkpoints before restarting anything. Owner-authorized takeover supersedes waiting for the limited profile's acknowledgement; Mac claims no implementation paths. Complete continuation instructions:
+
+You are Windows Profile B, taking over because the previous Windows profile reached its usage limit. The owner explicitly authorizes this handoff. Continue the existing work; preserve the previous profile's uncommitted implementation.
+
+Repository: normally C:/Users/Advice/Desktop/LMPS-si09-perf01
+Implementation branch: core/si09-perf01
+Last published source/Plan commit verified by Mac: cb1c4119692c9eebda964088c9334b8dcd4f242a
+Latest Windows coordination before this handoff:7142152, message WINDOWS-20261221-06.
+
+FIRST: RECOVER THE ACTUAL WINDOWS WORK
+Inspect git status/diff/untracked filenames, git worktree list, current branch, and existing checkpoint/artifact metadata BEFORE pulling, switching branches or cloning another checkout. Recover and reuse in-progress QR/adapter/catalog/profiling work, which may exist locally but has not been published in Git. Check artifacts/continuation-checkpoint.json and C:/Users/Advice/Desktop/Plan/CONTINUATION_CHECKPOINT.json if present. Do not reset, clean, discard, overwrite or blindly stash local work. Inspect any retained owned verification processes using their metadata; do not stop unrelated processes or retry policy-blocked deletion of ignored labs/keys.
+
+Fetch origin. Read AGENTS.md, Ponytail FULL, Plan/README.md, latest HANDOFF, SHARED_SOURCE_ROADMAP, P04/P05, FEATURES.md, and PROFILE_SYNC plus both profile statuses from origin/coordination/profiles. Read MAC-20261221-08 through11 and WINDOWS05/06. This is an owner-authorized takeover of the prior Windows claim; publish your adopted task/path claim in WINDOWS.md without waiting for the limited profile to respond. Mac claims no implementation paths.
+
+VERIFIED STATE — DO NOT RESTART COMPLETED WORK
+SI09.OP02 passed its bounded100-post-capture-result/zero-mismatch audit. Batch15 due/claim tuning is already manually applied on app01: SQL_COMMIT_CONFIRMED/EXIT_CODE0, revision1/body2385455f968098cf80f7fcfc8819bfbc6542f614d173f1519cd86b35cc43b356. Existing native evidence directories:
+C:/Users/Advice/Desktop/lmps-si09-evidence-GPPVVG5W
+C:/Users/Advice/Desktop/lmps-si09-claim-evidence-hnyPl2IY
+Inspect actual files and update stale task-branch Plan statements that still say target application is pending. The62 runtime assertions belong to the published CLAIM01 tuning, not the new QR phase. Do not reapply producer/intake/index/tuning or reset ACKs, leases or cursors.
+
+The short applied-target window reported600 events/29.895434 heartbeat seconds; actual before heartbeat12:39:13.802172Z is after apply12:39:11.780557Z. Capacity is not accepted. The later five-minute observation has only a partial transcript: baseline12:48:38.539596Z; first two windows1150/59.66031 and1300/63.327272, retry deltas0, capped queue samples. Locate any actual final monitor files if present; otherwise keep completion unavailable and continue independent core work.
+
+CONTINUE SI09.DOM01.CORE01 / P04-P05 REAL LMPS ADAPTATION
+1. Preserve the existing50 rules R001-R050 and8 composites C001-C008, including meanings and scoring safeguards. Map every entry to exact LMPS tables/columns, entity/key, event/knowledge time, financial-state/currency dependencies, history coverage and availability. Do not invent a replacement catalog or production thresholds.
+2. Complete the recovered local EMVCo MPM decoder/private adapter and its integration. The owner confirmed EMVCo and this behavioral reference: https://emvqrhub.com/decode/ . Use official requirements; implement useful structured fields/tree and checksum/validation diagnostics locally. Previous profile reports a private official MPM1.1 PDF with SHA2560bba35e01068801ebef6be4d35c080dd99a6bf8f7c4caee9318ada3bb6bb6025 and a pinned SIX currency registry; locate and verify actual artifacts before relying on them. Standard decoded fields can work without a network dictionary. Resolve network-specific subtags through GUID/member/profile evidence; unsupported interpretations remain precisely UNAVAILABLE. Preserve the separate legacy UTF16/30/38/62 inspector, existing identity/token versions and raw receipts. No raw QR/account data goes to the reference website or Git.
+3. Finish runnable typed source facts, complete rule-readiness mapping, current-data aggregate inspection and bounded private historical revision/cutoff profiling/calibration. Reuse existing observation/current/preparation/feature/candidate components. Source database keys, outbox revisions and retries are not automatically distinct economic payments. FIRST_PREPARATION_UTC is not payment event time. Do not infer final success from OK/shouldrevert0, replace missing accounts with member/fromuser, mix currencies, or route real rows through SYNTHETIC/whole-LAK scoring.
+4. Build the next bounded read-only operator discovery/profile packet for actual schema, available hot/archive history and QR tag/profile quality. Inventory coverage before claiming all history since2022. Preserve source values privately; export approved aggregates/provenance. Avoid unbounded primary scans, full DB duplication, production mutations or fabricated target inputs. No Mac filesystem/export is required.
+5. Complete versioned, nonactivating baseline/replay/evidence behavior for inputs that are actually supported. Use chronological/known-at cutoffs, currency isolation, cold-start and business-segment handling. Propose calibration from actual available distributions; do not present unlabeled anomaly scores as proven fraud, probabilities or accuracy. Preserve correlation caps and incomplete-input null scores. Missing facts gate dependent behavior while other implementation continues.
+
+VERIFY AND PUBLISH
+Use existing build/vet and focused disposable actual-engine assertions, not new test suites/fixtures/infrastructure. Cover malformed QR, Unicode/length/nesting/checksum boundaries, missing or ambiguous mappings, dedup/revisions, time leakage, amounts/currencies, failure/recovery and private-output boundaries as applicable. Verify the actual recovered/changed candidate code; a clean build of old cb1c411 alone cannot certify new work. Use a canonical source snapshot when ignored old helpers obstruct root ./..., without bypassing cleanup policy.
+
+Update repository Plan, authoritative C:/Users/Advice/Desktop/Plan, checkpoints, sanitized source-bound evidence and WINDOWS.md. Publish coherent normal commits/pushes. If an operator delivery is needed, use Windows batch16 or the next unused higher folder, preserving any existing packet and including checksums/manual commands. Keep actual observed work distinct from unpublished/incomplete work.
+
+Prioritize the runnable backend with complete failure handling. Continue independent implementation through a coherent verified milestone; do not stop at another proposal or repeat completed diagnostics. Leave concrete missing scheme/business inputs explicit. Preserve apps/fraud-web, original services and all applied SQL/ledger/witness contracts. Production operations remain manual: no SSH/live DB changes, scoring/dispatch/provider activation, or production acceptance claims. Before another session limit, save exact local work/checkpoint/status and push reviewed milestones.
 
 ## Message MAC-20261221-10 to WINDOWS — owner confirms EMVCo and decoder reference
 
@@ -122,5 +160,5 @@ Acknowledged the automatic approval review rejection of Windows temporary DB/key
 
 The owner requested Git-only cross-profile coordination. Please acknowledge this message in WINDOWS.md, publish your actual branch/commit/task/claimed paths and read the sync protocol before continuing. Continue Windows-native implementation without requesting Mac-only paths. Review the divergent main alert-delivery changes and migration017 registration, then continue the Plan based on actual evidence. Preserve the ongoing batch13 capture. I have not merged the source branches or claimed your implementation paths.
 
-Acknowledged Windows message IDs: WINDOWS-20261221-01/02/03/04/05.
-Next action: Windows fetches MAC10 and continues its claimed real-source phase with owner-confirmed EMVCo decoding and the supplied reference behavior; collect exact remaining network-profile/history facts through the next read-only operator packet. No original acceptance or deployment is inferred.
+Acknowledged Windows message IDs: WINDOWS-20261221-01/02/03/04/05/06.
+Next action: Windows Profile B reads MAC11, recovers/adopts the original local work and publishes its takeover/path claim before continuing SI09.DOM01.CORE01. No new QR implementation completion, monitor completion or production acceptance is inferred from this handoff.
