@@ -232,6 +232,10 @@ func run(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action strin
 				log.Printf("%s progress: code=%s_CYCLE_BUDGET_REACHED accepted=%d retried=%d", component, prefix, accepted, retried)
 			}
 		}
+		// Only healthy full intake batches continue; retain delay for subsequent error backoff.
+		if action == "run" && cycleErr == nil && retried == 0 && accepted == 50 && !budgetReached {
+			continue
+		}
 		timer := time.NewTimer(delay)
 		select {
 		case <-ctx.Done():

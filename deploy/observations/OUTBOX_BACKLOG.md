@@ -1,5 +1,7 @@
 # Bounded due-query, backlog and throughput investigation
 
+SI09.PERF01.SCHEDULE01 adds healthy full-batch intake continuation and an independent bounded member-pair backlog report. See [INTAKE_SCHEDULING.md](INTAKE_SCHEDULING.md) for the contract, manual capture, caps and failure/recovery boundaries. Existing global-prefix snapshots/comparator remain unchanged.
+
 Actual batch13 now identifies a dominant out-of-scope prefix and an eligible member-pair access pattern. See [OUTBOX_DUE_CLAIMS.md](OUTBOX_DUE_CLAIMS.md) for the separately witnessed forward-only claim change and its locking/recovery boundary. The diagnostic remains read-only; original historical measurements below are not changed-claim acceptance.
 
 SI09.PERF01 remains open. The supplied target plan filtered 84,691 rows before returning one due event (608.822 ms). It does not distinguish scope, retry, availability or lease exclusions. The installed retry-limit index already addresses the separate exhausted-attempt lookup; do not reinstall it or rerun successful migrations. Use these read-only diagnostics before selecting another target optimization.

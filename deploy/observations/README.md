@@ -1,5 +1,7 @@
 # Separate observation-consumer rollout
 
+SI09.PERF01.SCHEDULE01 adds healthy full-batch intake continuation and an independent bounded member-pair backlog report. See [INTAKE_SCHEDULING.md](INTAKE_SCHEDULING.md) for the contract, manual capture, caps and failure/recovery boundaries. Existing global-prefix snapshots/comparator remain unchanged.
+
 ## Scoped due-claim continuation
 
 The actual batch13 scope-prefix diagnosis and forward-only claim remedy are documented in [OUTBOX_DUE_CLAIMS.md](OUTBOX_DUE_CLAIMS.md). Use its reviewed apply/read-only audit files; preserve the already installed exhausted-retry index and original producer/intake lineages. Application is manual and does not activate scoring, dispatch or production readiness.

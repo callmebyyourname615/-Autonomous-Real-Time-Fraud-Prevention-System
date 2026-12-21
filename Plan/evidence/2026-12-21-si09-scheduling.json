@@ -1,0 +1,77 @@
+{
+  "taskId": "SI09.PERF01.SCHEDULE01",
+  "verifiedAt": "2026-12-21T15:37:40.866070+00:00",
+  "result": "LOCAL_RUNTIME_PASS_BUILD_PACKET_PENDING",
+  "profile": "Windows Profile A",
+  "coordinationClaim": "ffb868e",
+  "preservedMerge": "425cd9b",
+  "originalRemoteBase": "1eba88c",
+  "verification": {
+    "nativeAssertions": 52,
+    "scopedSupplementAssertions": 8,
+    "existingChecks": "go test ./apps/fraud-worker ./packages/observations PASS (observations has no test files)",
+    "reports": {
+      "si09-schedule-runtime-report.json": {
+        "path": "C:\\Users\\Advice\\Desktop\\LMPS-si09-perf01\\artifacts\\si09-schedule-runtime-report.json",
+        "sha256": "9403385f136c4c7d8a9bca59f8ec75143ed8db99b71eb7e041c6dad25eae1f75"
+      },
+      "si09-scoped-supplement-report.json": {
+        "path": "C:\\Users\\Advice\\Desktop\\LMPS-si09-perf01\\artifacts\\si09-scoped-supplement-report.json",
+        "sha256": "e1642de7c19982f77c41a2e6933288b7792d74f1f58781c927821fa0f02c8ece"
+      }
+    },
+    "sourceBindingsSha256CanonicalLF": {
+      "packages/observations/worker.go": "08c4878673c87e7a607fa5041b82af17aa8a839662679c71a09d9093c6ee01d4",
+      "deploy/observations/inspect-scoped-backlog.sql": "4adfce89ee47b94271c6496def6c2f65814714fb25deb490705f7fd3d82cd938",
+      "deploy/observations/INTAKE_SCHEDULING.md": "b4c293335878ef7d8bf9a478f875c16a7c53c2286223af493902535978424378"
+    },
+    "fullBatchHeartbeatToNextClaimSeconds": [
+      0.001152,
+      0.0
+    ],
+    "partialWaitSeconds": [
+      1.000281
+    ],
+    "idleWaitSeconds": [
+      1.000371,
+      1.000512,
+      1.000814,
+      1.000992,
+      1.000449
+    ],
+    "scopeVisibility": "120 scoped pending beyond100005 excluded global-prefix rows; complete. Skewed19-member sample277 pending/278 read/one truncated pair; witnessed member-pair index in actual plan. Eligible/future/lease/retry classification and wrong database/nonowner/disabled scope/drifted index denial passed. Complete queue fingerprints unchanged.",
+    "recovery": "Authentic producer15, canonical original intake1/2; actual worker loop; retry/error/heartbeat failure; receipt transaction rollback; dropped committed reply exactly one receipt/ACK; concurrent locked-head claim; actual process kill, active lease protection, forced local expiry recovery; context cancellation/budget wait; actual PostgreSQL restart.52+8 direct runtime assertions, no added suite/fixtures/infrastructure.",
+    "leaseExpiryBoundary": "Actual process kill and active-lease denial; expiry advanced only in owned local data, not60s elapsed",
+    "nativeRuntimeBoundary": "Exact actual Go source copied into existing package-local native harness with canonical Git SQL/JSON. Only diagnostic database guard changes to owned fraud_observation_lab. Windows private-file rejection unchanged; new Linux/Docker CLI not executed.",
+    "traceObservationCorrection": "Initial caller deadline/assertion assumptions corrected; pgx existing connection destruction can wait15s after STOPPED on lost reply, so observer timeout extended only. Failed local attempts/logs retained privately; no worker timeout change.",
+    "ownedPostgresqlStopped": true
+  },
+  "behavior": {
+    "fullHealthyIntakeOnly": true,
+    "maxItemsPerCycle": 50,
+    "cycleTimeoutSeconds": 20,
+    "concurrencyIncrease": false,
+    "sqlMigrationOrTuningChange": false,
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "productionReady": false
+  },
+  "targetEvidenceUnchanged": {
+    "sourceRevision": "d196df5",
+    "reportedAccepts": 5749,
+    "heartbeatSeconds": 310.914669,
+    "reportedEventsPerSecond": 18.490603928372387,
+    "realRules": "UNAVAILABLE",
+    "sustainedCapacityAccepted": false,
+    "exactScopedBacklog": "UNAVAILABLE",
+    "eta": null
+  },
+  "acceptance": {
+    "core": "14/20",
+    "original": "6/147",
+    "subphases": "0/49",
+    "phases": "0/12",
+    "af01": "0/25"
+  },
+  "next": "Fresh full-directory autocrlf=true clone build/vet and exact Linux packet byte/provenance verification; only then new native delivery18 or next unused, owner-manual adoption/evidence."
+}
