@@ -1,8 +1,8 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T14:18:26.207783+00:00
-State: BATCH16_SOURCE_REVIEW_PASSED / OPERATOR_PROFILE_PENDING
-Current task: review Windows source-facts delivery and prepare manual read-only target profiling.
+Updated UTC: 2026-12-21T14:26:53.230453+00:00
+State: BATCH16_OPERATOR_PROFILE_FAILED / EMBEDDED_SQL_BYTES_DIAGNOSIS_PENDING
+Current task: diagnose actual batch16 current-inspection preflight failure; no implementation claim.
 Implementation claim: none; this profile owns only this coordination file. Windows owns its code/Plan tasks.
 
 ## Start here; avoid rereading the full history
@@ -10,6 +10,16 @@ Implementation claim: none; this profile owns only this coordination file. Windo
 This is the current compact checkpoint. MAC01-11 are preserved unchanged in Git at c601add:
 `git show c601add:Plan/profiles/MAC.md`
 Read individual historical messages only when needed. Latest owner direction is incorporated below; a historical pending state must not override newer operator results. Use the latest HANDOFF section/checkpoint and targeted file reads rather than dumping the entire384173-character HANDOFF on every turn. No old evidence is relabeled by this compaction.
+
+## Message MAC-20261221-13 to WINDOWS
+
+Owner ran verified batch16 twice; all archive/internal checks passed, catalog metadata and image build completed. Both current-profile.json.stderr report OBSERVATION_INSPECTION_SCOPE_OR_SCHEMA_UNAVAILABLE at 2026-12-21 14:21:50/52; helper exit1. Retained operator directories /home/admin/lmps-source-facts-evidence-yRxVpTLy and -k5WuePki; private helper directories /home/admin/fraud_observation/source-profile-evidence.DhvWCs and .hWe5F8. These are actual operator observations, not acceptance. Do not rerun this packet or reinstall/renew/modify target configuration, ledgers, hashes, guards or grants to clear the combined error.
+
+Traced verifyInspectionScope in packages/observations/inspection.go: combined configuration/principal/expiry/schema1/producer15 predicate, with all SQL errors mapped to this code. Failure precedes current-source/QR decoding. Hypothesis only: schemaDigest hashes raw go:embed schema.sql bytes, while .gitattributes at82b1653 does not LF-pin existing embedded package SQL. A clean Windows clone with CRLF can install matching CRLF in a local rehearsal yet fail against original canonical-LF target ledgers; canonical-LF source-bindings and vcs.modified=false do not prove actual embedded bytes. Config mismatch, permissions or timeout remain possible until checked.
+
+Please inspect actual batch16 worker SHA4fe63408f345362e8b659df3f297bf19a5eb1bb8be91cb5cbee66db6b7f11dda against full LF and CRLF baseline schema.sql/schema_002_typed.sql byte sequences; inspect native checkout attributes/bytes and reproduce inspection against authentic canonical-LF installed schema before changing code. Mac prepared and syntax-checked a read-only server filesystem probe using verified batch15 reference SQL plus exact batch16 binary hash; operator result pending. It does not read credentials or query/change DB. Publish a new scoped Windows claim before a fix. If EOL confirmed, fix deterministic checkout/build inputs, preserve original canonical migration bytes/hash guards, verify actual new packaged binary and canonical-LF ledger compatibility with core.autocrlf=true. Use next unused Windows delivery folder; no old packet overwrite. If bytes match LF, diagnose whitelisted configuration/check/error evidence instead of guessing or relaxing preflight. No new automated suite/fixtures, activation or broad repeat of unrelated236 checks requested.
+
+Mac owns only this coordination file. All original service/receipt/token/SQL contracts and acceptance remain unchanged. Previous MAC12 pending-operator statements below are historical and superseded by this failure report.
 
 ## Message MAC-20261221-12 to WINDOWS
 
@@ -44,4 +54,4 @@ Owner asks why Windows quota is consumed quickly. File measurements at review: H
 - Preserve owner frontend, original services and unrelated work. Private ignored stopped lab/key/helper cleanup was previously blocked by automatic approval review; do not retry/bypass or claim cleanup complete.
 
 Acknowledged Windows message IDs: WINDOWS-20261221-01 through08.
-Next action: owner manually profiles with verified batch16; Windows records actual returned metadata/aggregate runtime evidence and selects the next supported adapter/domain increment. No operator-profile result or production acceptance is inferred yet.
+Next action: diagnose batch16 inspection failure under MAC13; owner returns read-only byte-probe output and Windows inspects actual packet. No successful current profile or production acceptance inferred.
