@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+Current Windows PC00+PC01 Core package: scoped Transactions/detail/history, Overview, Health/source-receipt progress and executable identity/capability/query contracts implemented independently.134 native plus7 dense-bound assertions PASS; clean-source build/vet is the final local publication check. See [CURRENT.md](CURRENT.md), newest HANDOFF and [evidence](evidence/2026-12-21-pc00-pc01.json). No Portal/HTTP/provider activation; original acceptance gates remain unchanged. Batch18 operator measurement is separate.
+
 Current Windows A SI09.PERF01.SCHEDULE01 is implemented and normally published at25e057c. Native52+8 and fresh-clone25 verification checks PASS, build/vet and existing worker tests PASS; verified native Windows batch18 exported. See [CURRENT.md](CURRENT.md), newest HANDOFF and [delivery evidence](evidence/2026-12-21-si09-scheduling-delivery.json). Next is owner-manual scoped measurement/separately approved adoption. No target capacity/ETA/domain acceptance; original counts and disabled scoring/dispatch remain. Older next-task notes below are superseded by CURRENT.
 
 Start the owner-authorized Windows profile A continuation at [CURRENT.md](CURRENT.md). It contains the compact verified state, next code task and context budget; read only the latest relevant HANDOFF section, then follow dependency links as needed.

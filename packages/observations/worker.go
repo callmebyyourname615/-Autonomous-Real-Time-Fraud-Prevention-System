@@ -249,7 +249,7 @@ func run(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action strin
 // Execute is an explicit observation-only mode; it never invokes synthetic payment handlers or dispatch.
 func Execute(path, action string) error {
 	switch action {
-	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history",
+	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history", "query-core", "migrate-query", "configure-query",
 		"migrate-processing", "configure-processing", "check-processing", "run-processing",
 		"migrate-normalization", "configure-normalization", "check-normalization",
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
@@ -274,6 +274,27 @@ func Execute(path, action string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if action == "query-core" {
+		return executeCoreQuery(ctx, c)
+	}
+	if action == "migrate-query" || action == "configure-query" {
+		startup, cancel := context.WithTimeout(ctx, 35*time.Second)
+		defer cancel()
+		pool, err := openPool(startup, c, true)
+		if err != nil {
+			return err
+		}
+		defer pool.Close()
+		err = queryAdmin(startup, pool, c, action == "migrate-query")
+		code := "CHECKS_PASSED"
+		if err != nil {
+			code = err.Error()
+		}
+		if json.NewEncoder(os.Stdout).Encode(map[string]any{"contract": CoreQueryContract, "configuration": c.id, "code": code, "sourceWrites": false, "scoringEnabled": false, "dispatchEnabled": false, "productionReady": false}) != nil {
+			return failure("CORE_QUERY_OUTPUT_UNAVAILABLE")
+		}
+		return err
+	}
 	startup, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	admin := action == "migrate" || action == "configure" || action == "inspect-identifiers" || action == "inspect-mapping" || action == "inspect-current" || action == "inspect-source-readiness" || action == "migrate-processing" || action == "configure-processing" || action == "migrate-normalization" || action == "configure-normalization" || action == "migrate-activity" || action == "configure-activity" || action == "migrate-evaluation" || action == "configure-evaluation" || action == "recover-evaluation" || action == "review-core" || action == "migrate-signal-cases" || action == "configure-signal-cases" || action == "list-signal-cases" || action == "inspect-signal-case" || action == "ack-signal-case" || action == "resolve-signal-case"

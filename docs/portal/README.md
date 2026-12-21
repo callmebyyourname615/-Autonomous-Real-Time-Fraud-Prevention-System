@@ -1,5 +1,7 @@
 # MonitorPortal → Core support plan
 
+PC00+PC01 Core implementation: see [the executable query contract](CORE_QUERY_CONTRACT.md) and [standalone operations](../operations/core-queries.md). Internal handlers and the existing worker CLI run independently; browser HTTP/session and UI wiring remain PC02/PC09. Actual verification is recorded in the current Core Plan, separately from the original planning review below.
+
 Status: **planning complete; integration not implemented by this review**. Reviewed on 21 December 2026. The owner's latest instruction is to implement and verify **Core independently first**, using this portal as the functional reference. UI wiring comes after its backend contracts work independently.
 
 - [Core support plan and execution order](PORTAL_CORE_SUPPORT_PLAN.md)

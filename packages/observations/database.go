@@ -39,6 +39,10 @@ func openPool(ctx context.Context, c *Configuration, admin bool) (*pgxpool.Pool,
 	if admin {
 		variable = "LMPS_OBSERVATION_ADMIN_DATABASE_URL"
 	}
+	return openNamedPool(ctx, c, admin, variable, c.Consumer)
+}
+
+func openNamedPool(ctx context.Context, c *Configuration, admin bool, variable, consumer string) (*pgxpool.Pool, error) {
 	u, err := url.Parse(os.Getenv(variable))
 	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") || u.Hostname() != "127.0.0.1" ||
 		u.Port() == "" || u.Path != "/"+c.Database || u.User == nil || u.User.Username() == "" || u.Fragment != "" {
@@ -51,13 +55,16 @@ func openPool(ctx context.Context, c *Configuration, admin bool) (*pgxpool.Pool,
 		}
 	}
 	q.Set("target_session_attrs", "read-write")
+	if variable == "LMPS_OBSERVATION_QUERY_DATABASE_URL" {
+		q.Set("target_session_attrs", "primary")
+	}
 	u.RawQuery = q.Encode()
 	config, err := pgxpool.ParseConfig(u.String())
 	if err != nil {
 		return nil, failure("INVALID_OBSERVATION_DATABASE_ENDPOINT")
 	}
 	conn := config.ConnConfig
-	if conn.Host != "127.0.0.1" || conn.Database != c.Database || (!admin && conn.User != c.Consumer) ||
+	if conn.Host != "127.0.0.1" || conn.Database != c.Database || (!admin && conn.User != consumer) ||
 		(c.Mode == "OBSERVATION_SHADOW" && conn.Port != 5432) {
 		return nil, failure("OBSERVATION_DATABASE_IDENTITY_MISMATCH")
 	}
@@ -70,6 +77,10 @@ func openPool(ctx context.Context, c *Configuration, admin bool) (*pgxpool.Pool,
 	conn.ConnectTimeout = 5 * time.Second
 	conn.RuntimeParams = map[string]string{"application_name": "lmps-observation-intake", "timezone": "UTC", "search_path": "pg_catalog", "statement_timeout": "5000", "lock_timeout": "2000"}
 	conn.RuntimeParams["lmps.observation_identity_version"] = "2"
+	if variable == "LMPS_OBSERVATION_QUERY_DATABASE_URL" {
+		conn.RuntimeParams["application_name"] = "lmps-core-query"
+		conn.RuntimeParams["default_transaction_read_only"] = "on"
+	}
 	if admin {
 		conn.RuntimeParams["statement_timeout"] = "60000"
 		// Concurrent index builds must wait for active source transactions.
@@ -82,7 +93,7 @@ func openPool(ctx context.Context, c *Configuration, admin bool) (*pgxpool.Pool,
 	var database, user, session, encoding string
 	var replica bool
 	err = pool.QueryRow(ctx, "SELECT current_database(),current_user,session_user,pg_is_in_recovery(),current_setting('server_encoding')").Scan(&database, &user, &session, &replica, &encoding)
-	if err != nil || replica || encoding != "UTF8" || database != c.Database || (!admin && (user != c.Consumer || session != c.Consumer)) {
+	if err != nil || replica || encoding != "UTF8" || database != c.Database || (!admin && (user != consumer || session != consumer)) {
 		pool.Close()
 		return nil, failure("OBSERVATION_PRIMARY_OR_IDENTITY_UNAVAILABLE")
 	}
