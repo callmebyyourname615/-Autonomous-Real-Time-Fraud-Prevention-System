@@ -1,0 +1,297 @@
+{
+  "taskId": "SI09.DOM01.CORE01.BUILD01",
+  "recordedAt": "2026-12-21T14:46:12.009700+00:00",
+  "sourceCommit": "046140021d32acdf6cbb71206e39cd1b2110dafe",
+  "ownerDirection": "Explicit Mac continuation after Windows profile token limit; native unpublished Windows edits/reports not accessible or relabeled",
+  "operatorFailure": {
+    "batch": 16,
+    "code": "OBSERVATION_INSPECTION_SCOPE_OR_SCHEMA_UNAVAILABLE",
+    "probeBinarySha256": "4fe63408f345362e8b659df3f297bf19a5eb1bb8be91cb5cbee66db6b7f11dda",
+    "matchingBinaries": 2,
+    "directories": [
+      "source-facts-G611YmPh",
+      "source-facts-WTekZDra"
+    ],
+    "schema1AndTyped2CanonicalLFAbsent": true,
+    "schema1AndTyped2CRLFPresent": true
+  },
+  "implementation": {
+    "lfAttributes": "packages/observations/*.sql text eol=lf",
+    "guard": "Existing scripts/dev.py build checks observation SQL for CR before tools/artifact generation; scripts/release.py already calls dev.build",
+    "originalSqlAndDigestRuntimeUnchanged": true
+  },
+  "guard": {
+    "result": "PASS",
+    "assertions": 14,
+    "checks": [
+      "canonical current checkout accepted",
+      "guard byte case 1",
+      "diagnostic names file 2",
+      "guard byte case 3",
+      "diagnostic names file 4",
+      "guard byte case 5",
+      "build rejects before tools/artifact generation",
+      "activity.sql canonical unchanged",
+      "evaluation.sql canonical unchanged",
+      "normalization_runtime.sql canonical unchanged",
+      "processing.sql canonical unchanged",
+      "schema.sql canonical unchanged",
+      "schema_002_typed.sql canonical unchanged",
+      "signal_cases.sql canonical unchanged"
+    ],
+    "environment": "macOS arm64 Python direct assertions; not Windows runtime",
+    "scope": "build-input guard only"
+  },
+  "clone": {
+    "result": "PASS",
+    "environment": "fresh full-directory clone on macOS with core.autocrlf=true; not Windows execution",
+    "source": "046140021d32acdf6cbb71206e39cd1b2110dafe",
+    "unPinnedReadmeCRLF": true,
+    "embeddedInputs": [
+      {
+        "path": "packages/observations/signal_cases.sql",
+        "sha256": "797789a2cb6a13c5c4a4a7db11a36385dcafbed54cade3c9c0ba46d7da1b0681",
+        "physicalBytesEqualGit": true,
+        "containsCR": false
+      },
+      {
+        "path": "packages/observations/activity.sql",
+        "sha256": "0a1b455e60e70351a806903cea6e2ef71cbf47773d11347e254de1913b5a8770",
+        "physicalBytesEqualGit": true,
+        "containsCR": false
+      },
+      {
+        "path": "packages/observations/schema.sql",
+        "sha256": "73327f1c35d47a04db45363e1a59150b7e71daf396eaf50c2390cb109da3ebcb",
+        "physicalBytesEqualGit": true,
+        "containsCR": false
+      },
+      {
+        "path": "packages/observations/schema_002_typed.sql",
+        "sha256": "6cb86c39bc6ebaae70e9c74393b1f2c82b09e5bd2c8548baa538508e547ef04f",
+        "physicalBytesEqualGit": true,
+        "containsCR": false
+      },
+      {
+        "path": "packages/observations/evaluation.sql",
+        "sha256": "c59d26be1a9a8181d1f3a2edd8d27a5aa5775c96ff5b24e1949553ed20fd998c",
+        "physicalBytesEqualGit": true,
+        "containsCR": false
+      },
+      {
+        "path": "packages/observations/normalization_runtime.sql",
+        "sha256": "3aa1733dee9400f9d3513609826379ff7e82654b101be340015453f7cd7abb71",
+        "physicalBytesEqualGit": true,
+        "containsCR": false
+      },
+      {
+        "path": "packages/observations/emv_currencies.json",
+        "sha256": "4248a5adf15b726d2ba839f6ee15753fc3391a765541e65c363ab491cb0917d1",
+        "physicalBytesEqualGit": true,
+        "containsCR": false
+      },
+      {
+        "path": "packages/observations/processing.sql",
+        "sha256": "17a589467b4e60b259e1c99b376acab6e6f9c6aacf42ed18859187cab56e19e1",
+        "physicalBytesEqualGit": true,
+        "containsCR": false
+      }
+    ]
+  },
+  "binary": {
+    "result": "PASS",
+    "build": "Go1.26.12 clean-source build ./... and vet ./... exited0; linux amd64 static and native arm64 builds exited0",
+    "source": "046140021d32acdf6cbb71206e39cd1b2110dafe",
+    "binarySha256": "f7d658e22159f5c81a69552ec14e113f18d8b96b338ce7bd7895966aa0edeada",
+    "embeddedInputs": [
+      {
+        "path": "packages/observations/signal_cases.sql",
+        "canonicalLFPresent": true,
+        "CRLFVariantAbsent": true
+      },
+      {
+        "path": "packages/observations/activity.sql",
+        "canonicalLFPresent": true,
+        "CRLFVariantAbsent": true
+      },
+      {
+        "path": "packages/observations/schema.sql",
+        "canonicalLFPresent": true,
+        "CRLFVariantAbsent": true
+      },
+      {
+        "path": "packages/observations/schema_002_typed.sql",
+        "canonicalLFPresent": true,
+        "CRLFVariantAbsent": true
+      },
+      {
+        "path": "packages/observations/evaluation.sql",
+        "canonicalLFPresent": true,
+        "CRLFVariantAbsent": true
+      },
+      {
+        "path": "packages/observations/normalization_runtime.sql",
+        "canonicalLFPresent": true,
+        "CRLFVariantAbsent": true
+      },
+      {
+        "path": "packages/observations/emv_currencies.json",
+        "canonicalLFPresent": true,
+        "CRLFVariantAbsent": true
+      },
+      {
+        "path": "packages/observations/processing.sql",
+        "canonicalLFPresent": true,
+        "CRLFVariantAbsent": true
+      }
+    ],
+    "linuxRuntimeExecuted": false
+  },
+  "canonicalLocalRuntime": {
+    "result": "PASS",
+    "assertions": 14,
+    "checks": [
+      "authentic producer15 bytes",
+      "canonical schema installed independently 1",
+      "canonical schema installed independently 2",
+      "actual configure on independent LF schema",
+      "actual native worker ACKed both authentic producer events",
+      "new inspector accepts canonical LF existing ledgers",
+      "verified nonempty current typed records",
+      "original safety flags retained",
+      "financial finality remains UNKNOWN",
+      "repeat inspection succeeds",
+      "all thirteen table snapshots unchanged by both inspections",
+      "existing scope guard still rejects revoked principal",
+      "scope restoration recovers without migrate or configure",
+      "snapshots remain identical after scope recovery"
+    ],
+    "environment": "macOS arm64 actual Go1.26.12 worker and PostgreSQL18.3 owned loopback; not Linux/Windows runtime",
+    "nativeWorkerSha256": "d4c9726e2456653c429940c6078346f94dcad5274d9e394b5b123936ebc7ad4a",
+    "ownedServerStopped": true,
+    "targetExecuted": false,
+    "scoringEnabled": false,
+    "dispatchEnabled": false
+  },
+  "delivery": {
+    "taskId": "SI09.DOM01.CORE01.BUILD01",
+    "batch": 17,
+    "createdAt": "2026-12-21T14:43:43.049011+00:00",
+    "sourceCommit": "046140021d32acdf6cbb71206e39cd1b2110dafe",
+    "archive": "/Users/macbookpro/Downloads/2/17/lmps-si09-source-facts-lf-046140021d32.tar.gz",
+    "sha256": "6327390ab1bf18c355cbb03b1e29ffd020703d7ec3324a3fe34a38bd4bbaf4dd",
+    "bytes": 8547179,
+    "files": 19,
+    "binarySha256": "f7d658e22159f5c81a69552ec14e113f18d8b96b338ce7bd7895966aa0edeada",
+    "imageTag": "lmps-observation:source-facts-046140021d32",
+    "freshFocusedAssertions": 28,
+    "sourceBindings": 38,
+    "result": "PASS_ACTUAL_ARCHIVE_VERIFIED_OPERATOR_TARGET_PENDING",
+    "operatorTargetProfileSucceeded": false,
+    "linuxRuntimeVerified": false,
+    "productionReady": false,
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "archiveVerification": {
+      "files": 19,
+      "payloadHashes": 18,
+      "sourceBindings": 38,
+      "canonicalEmbeddedInputs": 8,
+      "uniqueSafeRegularPaths": true,
+      "jsonAndBashSyntax": true,
+      "cleanActualBinaryProvenance": true,
+      "unchangedArchiveHash": true,
+      "catalogRules": 50,
+      "catalogComposites": 8,
+      "gitleaksRun": false
+    },
+    "operatorCommandsSha256": "7081f12c9954bb0efc97eb02afdebb5985994ea3b5ca02213c87eecff6139c3e"
+  },
+  "limitations": [
+    "Fresh autocrlf=true clone executed on macOS; actual Windows runtime/clone results not independently accessed",
+    "Unchanged QR236 and due-claim62 checks not rerun or relabeled",
+    "Windows authoritative Plan/checkpoint mirror unavailable from Mac; repository updated only",
+    "Initial disposable trace partition-DDL typo corrected; stopped failed lab retained; interim pre-config clean-clone provenance candidate not exported; final actual binary verified clean",
+    "No gitleaks executable available; no gitleaks scan claimed; packet inventory is explicit source/binary/sanitized reports only",
+    "Replacement Linux/Docker one-shot target action now passed by owner output; positive real source facts remain unverified because currentRecords=0. Managed-worker image replacement/activation not performed."
+  ],
+  "acceptance": "CR14/20; original6/147; AF01 0/25 unchanged",
+  "productionReady": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "operatorReplacementProfile": {
+    "evidenceKind": "Actual owner-pasted app01 output; raw evidence files not accessed by agent",
+    "result": "SOURCE_FACTS_LF_CAPTURED_NO_ACTIVATION",
+    "exitCode": 0,
+    "evidenceDirectory": "/home/admin/lmps-source-facts-lf-evidence-yjl6CL03",
+    "archiveAndAllPayloadChecksPassed": true,
+    "action": "inspect-source-readiness",
+    "code": "CHECKS_PASSED",
+    "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+    "snapshotAt": "2026-12-21T14:50:28.782574Z",
+    "scopedEvents": 919,
+    "sourceRecords": 878,
+    "currentRecords": 0,
+    "statuses": {
+      "CURRENT_RECEIPT_UNAVAILABLE": 878
+    },
+    "sourceProfileRecords": 0,
+    "readinessStatuses": {
+      "UNAVAILABLE": 58
+    },
+    "readOnly": true,
+    "sourceWrites": false,
+    "coreStatus": "BLOCKED",
+    "score": null,
+    "productionReady": false,
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "interpretation": "Canonical-LF replacement tool passed actual target inspection; no qualifying current typed receipt/ACK input in the bounded sample. No positive real QR/source-fact profile or rule readiness inferred. Diagnose pending versus acknowledged events and current-configuration receipt presence before attributing to backlog.",
+    "rawFilesDownloaded": false
+  },
+  "operatorIntakeProgressAfterProfile": {
+    "evidenceKind": "Actual owner-pasted two runtime checks; no recent stage-log lines supplied",
+    "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+    "firstLastSuccessAt": "2026-12-21T14:53:24.833687Z",
+    "secondLastSuccessAt": "2026-12-21T14:53:36.640803Z",
+    "firstAccepted": 1102826,
+    "secondAccepted": 1103026,
+    "firstRetried": 2685,
+    "secondRetried": 2685,
+    "acceptedDelta": 200,
+    "retriedDelta": 0,
+    "heartbeatSeconds": 11.807116,
+    "reportedAcceptedPerSecond": 16.938937501757415,
+    "bothChecksPassed": true,
+    "bothReady": true,
+    "originalSchemaAndIdentityGuardsPassed": true,
+    "interpretation": "Intake progressing; short heartbeat-counter window only. Does not yet explain missing current typed inputs or establish sustained capacity/economic payment TPS. Next bounded diagnostic distinguishes latest source ACK/receipt counts and newest receipted source-observed age.",
+    "capacityAccepted": false,
+    "productionReady": false
+  },
+  "operatorReceiptLagDiagnosis": {
+    "evidenceKind": "Actual owner-pasted bounded read-only SQL; raw source data not accessed",
+    "latestEventLimit": 1000,
+    "sourceObservedLookbackHours": 1,
+    "sampledScopedEvents": 930,
+    "pending": 930,
+    "quarantined": 0,
+    "sourceAcked": 0,
+    "currentScopeReceipts": 0,
+    "ackedWithoutScopeReceipt": 0,
+    "receiptSample": 100,
+    "receiptOrdering": "observed_at DESC,event_id DESC; not accepted_at ordering",
+    "newestReceiptedSourceObservedAt": "2026-12-21T03:31:07.962921Z",
+    "newestAcceptanceInSample": "2026-12-21T14:55:52.174267Z",
+    "sourceAgeSeconds": 41084,
+    "sourceAgeHuman": "11h24m44s",
+    "interpretation": "Latest sampled events are all pending and recent source-ordered receipts concern much older source observations accepted now. Confirms source-receipt catch-up lag behind current outbox in this bounded evidence; does not measure full queue size or drain rate, establish ETA/capacity, or rule out other problems outside sample. No ACK-without-scope-receipt discrepancy observed in this latest sample.",
+    "currentFraudReadiness": "BLOCKED: zero receipt-qualified current facts in prior profile and all50 rules/8 composites UNAVAILABLE. Need lag convergence plus actual domain dependencies/calibration/rule implementation and manual review evidence; catching up alone cannot activate fraud scoring.",
+    "fullBacklogCountAvailable": false,
+    "catchUpEtaAvailable": false,
+    "capacityAccepted": false,
+    "productionReady": false,
+    "scoringEnabled": false,
+    "dispatchEnabled": false
+  }
+}
