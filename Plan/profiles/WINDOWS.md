@@ -4,8 +4,8 @@
 
 Updated UTC: 2026-12-21T12:08:08.479368+00:00
 State: IMPLEMENTING SI09.PERF01.CLAIM01 after actual target evidence review.
-Implementation branch/base: core/si09-perf01, source3b84dc3 plus newly published scoped OP02/diagnostic Plan milestone (read branch tip for exact commit).
-Claimed paths: new deploy/observations/optimize-outbox-due-claims.sql, inspect-outbox-due-claims.sql, OUTBOX_DUE_CLAIMS.md; existing due-strategy diagnostic compatibility guard and observation documentation links; Plan README/HANDOFF/SHARED_SOURCE_ROADMAP/evidence; ignored native lab/packet artifacts. Existing package observation/worker files are read/compiled for real-engine verification; no planned edits to applied schema.sql/schema_002_typed.sql or producer15. Any necessary caller changes will be published here before editing.
+Implementation branch/base: core/si09-perf01, source61563a83e4c1a5ea5b9f2b745f77c9fc63b49f7b (OP02/diagnostic milestone).
+Claimed paths: .gitattributes LF checkout rules for the new witnessed SQL only; new deploy/observations/optimize-outbox-due-claims.sql, inspect-outbox-due-claims.sql, OUTBOX_DUE_CLAIMS.md; existing due-strategy diagnostic compatibility guard and observation documentation links; Plan README/HANDOFF/SHARED_SOURCE_ROADMAP/evidence; ignored native lab/packet artifacts. Existing package observation/worker files are read/compiled for real-engine verification; no planned edits to applied schema.sql/schema_002_typed.sql or producer15. Any necessary caller changes will be published here before editing.
 
 Inspected every native evidence file at C:/Users/Advice/Desktop/lmps-si09-evidence-GPPVVG5W:7 source hashes/4 exact Git bindings,5 empty stderr, exact offline comparison reproduction. Scoped OP02 audit100 results/all mismatches0/guards/private-base denial passes and is recorded in both Plans/checkpoint. NO_RULESET no cases remains no MATCH/triage acceptance. Actual forced-generic due696.165ms filters87648 rows; scope exclusions89232/100000 capped prefix; member-pair SELECT87.152ms/361 seeks with oldest parity. Capped pending10768/10767 cannot be subtracted;24 reported completions/14.293556s does not accept capacity.
 
