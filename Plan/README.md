@@ -14,6 +14,8 @@ Core score100 qualification, durable alerts, existing-worker local receipts and 
 
 ## Start every session here
 
+Current local continuation (21 December 2026): SI09.PERF01.LOCAL01 bounded read-only backlog/due-strategy diagnostics and offline reported-counter comparison are implemented and verified in a disposable diagnostic model. Target root cause/optimization/capacity and SI09.OP02 remain open; see the latest HANDOFF. The Windows Plan is available in this session and its original acceptance counts remain unchanged.
+
 For a new Codex profile, use the [continuous core implementation prompt](CONTINUE_CORE_PROMPT.md), then read the current handoff and task prerequisites.
 
 Latest status, **21 December 2026**: shared-source integration is through **SI09 case installation/startup**. Intake and evaluator recovered in the supplied observation window; the case schema/guards/private-base denial passed, and the empty case list matches NO_RULESET. **Next task: SI09.OP02**, a positive post-capture read-only case audit. Actual MATCH/triage, confirmed financial/account mapping, real rules/scoring, capacity and production acceptance remain open. Do not repeat the successful migration for routine checking.

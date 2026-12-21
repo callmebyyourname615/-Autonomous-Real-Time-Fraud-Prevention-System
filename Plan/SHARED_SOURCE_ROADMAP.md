@@ -33,6 +33,8 @@ Current runtime remains `OBSERVATION_SHADOW`, `NO_RULESET`, normalization `UNMAP
 
 ## Recovery and measured performance
 
+Local continuation **SI09.PERF01.LOCAL01**: [bounded read-only backlog/due-strategy diagnostics and offline throughput comparison](../deploy/observations/OUTBOX_BACKLOG.md) are implemented. PostgreSQL18.7 diagnostic-model verification passed26 assertions and offline comparison passed24 disposable assertions; Go1.26.12 build/vet passed. The authentic producer15 source was unavailable locally, so modeled guard inputs and SELECT parity do not establish actual-worker/ACK recovery or target optimization. Target prefix reasons, workload/capacity and SI09.OP02 remain unverified; SI09.PERF01 stays unchecked. Both Windows/repository Plans were read and checkpointed in this session.
+
 - The shared worker cycle now reserves room for item execution and independent uncertain-commit cleanup. A clean budget boundary reports progress; actual timeout, lease and uncertain-commit errors remain failures.
 - The supplemental exhausted-retry index was built successfully and is valid/ready. The same target SELECT improved from `1220.047ms` to `0.033ms`, using one shared-hit buffer.
 - The due-candidate SELECT still took `608.822ms`, filtering `84,691` rows and reading `64,333` shared blocks. Scope, retry, availability and lease exclusion reasons have not yet been separated.

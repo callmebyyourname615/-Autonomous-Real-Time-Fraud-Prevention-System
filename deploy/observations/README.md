@@ -2,6 +2,8 @@
 
 ## Source checkout and current status
 
+SI09.PERF01 read-only continuation: [bounded backlog/throughput and generic due-strategy investigation](OUTBOX_BACKLOG.md). Run the guarded source SQL manually against the approved writer; compare aggregate snapshots offline. No migration, image change or automatic claim optimization is included. Target exclusion reasons and capacity remain unverified.
+
 This directory contains operational source and guides, not a built release packet. Scripts that check SHA256SUMS and invoke Docker must run from their verified, versioned operator packet with the matching worker binary; do not run historical install/renewal scripts merely after cloning the repository. The source can be compiled from the repository root with `GOTOOLCHAIN=go1.26.12 go build ./apps/fraud-worker`; Linux operator packets use CGO_ENABLED=0, GOOS=linux and GOARCH=amd64. Existing immutable packets and their attestations are retained separately and are not replaced by this source publication.
 
 As of21December2026, the operator reports SI09 installation/startup passed with the existing evaluator retained. The budgetfair intake and supplementary retry-limit index are installed and bounded runtime recovery passed. Next is the post-capture case audit; the remaining due scan, backlog/capacity, real mapping/rules/scoring and production acceptance are open. See the [current Plan](../../Plan/SHARED_SOURCE_ROADMAP.md), [case operations](SIGNAL_CASES.md), [cycle-budget recovery](INTAKE_BUDGET.md) and [retry-index operation](OUTBOX_CLAIM_INDEX.md). NO_RULESET/UNMAPPED, null score and disabled scoring/dispatch remain deliberate safeguards.

@@ -1,5 +1,7 @@
 # Recommended execution order
 
+Current local checkpoint (21 December 2026): SI09.PERF01.LOCAL01 diagnostic implementation/model verification is recorded in HANDOFF. Target prefix causes, actual-path optimization/capacity and SI09.OP02 remain open. The authoritative Windows Plan is available in this session; earlier unavailable notes are historical.
+
 This is a development queue, not release approval. Use Ponytail before implementation, work one task at a time, verify each result and update both Plan copies. The owner retains apps/fraud-web/ and all UI work. Use synthetic data and disposable loopback environments for local verification. Target work is limited to the existing authorized observation scope; live payment routing/enforcement stays disabled.
 
 | Phase | Recommended work and current limit |
