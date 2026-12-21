@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-Latest SI09 target evidence: scoped OP02 passes100 post-capture results/zero mismatches. Actual batch13 scope-prefix diagnosis now has a separately witnessed forward-only claim implementation with62 local actual-engine/recovery assertions. Target tuned-claim/capacity acceptance and real MATCH/triage remain open; see newest HANDOFF.
+Latest SI09 target evidence: scoped OP02 passes100 post-capture results/zero mismatches. Actual batch13 scope-prefix diagnosis now has a separately witnessed forward-only claim implementation with62 local actual-engine/recovery assertions. Windows batch15 is exported/verified. Target tuned-claim/capacity acceptance and real MATCH/triage remain open; see newest HANDOFF.
 
 Windows profile B continuation: both branches reconciled; AF01 delivery registration, lease/case compatibility, signed inquiry, controlled upgrade recovery and backend-only release build are repaired and locally verified (64 focused assertions). Signed clean-source Windows batch14 is exported and verified; see latest HANDOFF for exact path/checksums and blocked local cleanup. Producer15 is authenticated locally. Actual target diagnostics/audit, claim optimization and all original acceptance gates remain open; counts are unchanged.
 
@@ -18,9 +18,9 @@ Core score100 qualification/durable local receipts now have scoped native runtim
 
 ## Start every session here
 
-Windows-native continuation: work in the current Windows checkout and build/verify packets there; no Mac path is required. The authentic [producer15 source](../database/source-contracts/README.md) is now checked in, resolving its input-file blocker. Preserve the ongoing batch13 operator capture; target outputs are still required before accepting an actual-path optimization. See the latest handoff and continuation prompt for the Windows delivery root.
+Windows-native continuation: work in the current Windows checkout and build/verify packets there; no Mac path is required. The authentic [producer15 source](../database/source-contracts/README.md) is now checked in, resolving its input-file blocker. Actual batch13 is captured and inspected; preserve its raw local evidence. Target application and changed-claim/capacity measurements remain separate gates. See the latest handoff and continuation prompt for the Windows delivery root.
 
-Current local continuation (21 December 2026): SI09.PERF01.LOCAL01 bounded read-only backlog/due-strategy diagnostics and offline reported-counter comparison are implemented and verified in a disposable diagnostic model. Target root cause/optimization/capacity and SI09.OP02 remain open; see the latest HANDOFF. The Windows Plan is available in this session and its original acceptance counts remain unchanged.
+Current local continuation (21 December 2026): scoped OP02 target audit is passed; batch13 diagnosis and forward-only claim implementation have62 focused local actual-engine/recovery assertions. Batch15 contains the reviewed SQL/operations packet. Target tuned-claim/capacity and real MATCH/policy/production acceptance remain open. Both Windows Plans are updated; original acceptance counts remain unchanged.
 
 For a new Codex profile, use the [continuous core implementation prompt](CONTINUE_CORE_PROMPT.md), then read the current handoff and task prerequisites.
 

@@ -4,7 +4,7 @@ Current Windows continuation: actual batch13 evidence is local at C:/Users/Advic
 
 Windows continuation update: AF01 integration/operations repairs and signed batch14 now have64 scoped local assertions plus exported-release verification. This does not supply SI09 target diagnostics/audit, actual due optimization, provider integration or acceptance. Read the newest HANDOFF; all existing checkboxes/counts remain unchanged.
 
-Current local checkpoint (21 December 2026): SI09.PERF01.LOCAL01/LOCAL02 diagnostics and safe complete-versus-capped pending comparison are implemented/verified; AF01.LOCAL01 existing shared core and actual standalone worker have scoped failure/recovery evidence. Target prefix causes, authentic producer15, actual-path optimization/capacity, SI09.OP02 and full destination/provider/operator acceptance remain open. Both Windows/repository Plans are updated; counts are unchanged.
+Current local checkpoint (21 December 2026): actual target OP02 audit and batch13 diagnosis are inspected; claim fix/source publication/batch15 are complete with62 scoped runtime assertions. Next is separately reviewed manual target application and actual changed-claim/sustained capacity evidence, alongside unresolved domain/policy/MATCH/provider gates. Both Plans are updated; original counts unchanged.
 
 This is a development queue, not release approval. Use Ponytail before implementation, work one task at a time, verify each result and update both Plan copies. The owner retains apps/fraud-web/ and all UI work. Use synthetic data and disposable loopback environments for local verification. Target work is limited to the existing authorized observation scope; live payment routing/enforcement stays disabled.
 
@@ -27,8 +27,8 @@ This is a development queue, not release approval. Use Ponytail before implement
 
 Follow [SHARED_SOURCE_ROADMAP](SHARED_SOURCE_ROADMAP.md) and the newest [HANDOFF](HANDOFF.md) entry. Original CR01–CR14 local engineering verification remains 14/20; full CR15–CR20 and original production acceptance gates remain open.
 
-1. **SI09.OP02:** audit new post-capture evaluator results and the installed case layer. Require a positive result sample and zero relevant mismatch counters; NO_RULESET can legitimately produce no cases. No reinstall/re-extraction is needed.
-2. **SI09.PERF01:** separate the due-query prefix exclusion reasons and measure scoped arrivals, consumption, queue age and sustained capacity. The new exhausted-retry index fixes its measured lookup; the remaining due query and backlog are not cleared by READY alone.
+1. **SI09.OP02 scoped verification passed:**100 post-capture results, zero mismatches and guards/private-base denial confirmed. Retain the no-MATCH limitation; do not repeat this as an unfinished task.
+2. **SI09.PERF01:** claim implementation/local62 checks and batch15 are complete. After separate operator review/manual application, measure actual changed claim/progress/queue age and approved sustained capacity. Preserve the installed retry index and all scope/uncertainty safeguards; READY is not backlog clearance.
 3. **SI09.DOM01 / POL01:** confirm actual source/account/currency/time semantics and review real thresholds with coverage/catch-up limits. Preserve UNKNOWN/UNMAPPED and unavailable scores until the required inputs exist.
 4. **SI09.OP03:** verify actual MATCH/case/owner triage evidence after a reviewed policy supplies a real eligible result. Do not fabricate production events or treat a signal as verified fraud.
 5. Continue the original applicable security, recovery/restore, model/UAT/GO and AF01 runtime/provider prerequisites. Preserve existing accepted evidence and all independent progress denominators.

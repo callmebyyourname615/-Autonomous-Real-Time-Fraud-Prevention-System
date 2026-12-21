@@ -1,0 +1,36 @@
+{
+  "taskId": "SI09.PERF01.CLAIM01.DELIVERY",
+  "implementationCommit": "f296340f99f0480fdab1697db44ec9da65c81273",
+  "delivery": {
+    "batch": 15,
+    "directory": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\15",
+    "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\15\\lmps-si09-due-claim-f296340.tar.gz",
+    "archiveSha256": "91fc2a0c20ac9bb22cd9e55c4244cf8dbfea77ad523c365358c1cf50243ef316",
+    "archiveBytes": 32855,
+    "sourceCommit": "f296340f99f0480fdab1697db44ec9da65c81273",
+    "fileCount": 16,
+    "internalHashes": "PASS",
+    "sourceBindings": "PASS",
+    "safeUniqueRegularEntries": "PASS",
+    "assertions": 62,
+    "productionExecution": false,
+    "activation": false
+  },
+  "exactArchiveRuntimeCheck": {
+    "result": "PASS",
+    "scope": "Exact extracted archive apply idempotency and SELECT-only audit on an owned synthetic template; no target execution",
+    "witnessUnchanged": true,
+    "archiveSha256": "91fc2a0c20ac9bb22cd9e55c4244cf8dbfea77ad523c365358c1cf50243ef316"
+  },
+  "plaintextCredentialScan": "PASS: gitleaks8.30.1 packet directory, no findings",
+  "sourcePublication": "Normal commit/push; no production application/deployment or scoring/dispatch activation",
+  "targetAcceptance": {
+    "scopedOP02": true,
+    "changedTargetClaimMeasured": false,
+    "sustainedCapacity": false,
+    "actualMATCHTriage": false
+  },
+  "localVerificationAssertions": 62,
+  "rawTargetEvidenceCommitted": false,
+  "cleanup": "Owned servers/processes stopped; ignored private lab/helper cleanup remains policy-blocked and was not retried"
+}
