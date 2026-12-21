@@ -4,3 +4,6 @@ go.sum text eol=lf
 database/source-contracts/015_shared_fraud_feed.sql text eol=lf
 deploy/observations/optimize-outbox-due-claims.sql text eol=lf
 deploy/observations/inspect-outbox-due-claims.sql text eol=lf
+packages/observations/emv_currencies.json text eol=lf
+deploy/observations/discover-source-metadata.sql text eol=lf
+deploy/observations/profile-source-facts.sh text eol=lf

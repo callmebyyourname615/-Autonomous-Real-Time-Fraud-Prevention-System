@@ -1,10 +1,12 @@
 # Shared ESlip / fraud observation roadmap
 
-SI09.PERF01.CLAIM01: forward-only member-pair head/revalidated oldest-lock/original SKIP LOCKED fallback is implemented with62 scoped actual-engine/recovery assertions. Existing producer/intake ledgers, function OID/ACL and receipts/ACK remain intact. Manual target application/changed-claim and sustained capacity acceptance remain open.
+Latest source phase: SI09.DOM01.CORE01 local engineering now has236 fresh focused assertions on the recovered/changed code (115 decoder/adapter/history +79 additions +23 authentic producer/worker/PG metadata +19 shell-flow/registry). EMVCo MPM decoding, private source facts, preserved50/8 readiness and bounded nonactivating current/history profiling are implemented. Target claim tuning is already applied; only short reported-counter evidence exists, not sustained capacity. OP02 scoped audit passes/no MATCH. Original acceptance counts and disabled scoring/dispatch are unchanged.
 
-SI09.OP02 bounded post-capture audit is now operator-verified (100 results, all relevant mismatch counters0, guards/private-base denial true). NO_RULESET has no MATCH cases; OP03/capacity/production acceptance remain open. Actual batch13 diagnosis and next claim implementation are in the newest HANDOFF.
+SI09.PERF01.CLAIM01: forward-only member-pair head/revalidated oldest-lock/original SKIP LOCKED fallback is implemented with62 scoped actual-engine/recovery assertions. Existing producer/intake ledgers, function OID/ACL and receipts/ACK remain intact. Manual target application is confirmed by returned revision1/body witnesses. Sustained capacity acceptance remains open; do not repeat application/index creation.
 
-Windows continuation update: AF01 integration/operations repairs and signed batch14 now have64 scoped local assertions plus exported-release verification. This does not supply SI09 target diagnostics/audit, actual due optimization, provider integration or acceptance. Read the newest HANDOFF; all existing checkboxes/counts remain unchanged.
+SI09.OP02 bounded post-capture audit is now operator-verified (100 results, all relevant mismatch counters0, guards/private-base denial true). NO_RULESET has no MATCH cases; OP03/capacity/production acceptance remain open. Actual batch13 diagnosis and completed claim implementation/application are in the newest HANDOFF.
+
+Windows continuation update: AF01 integration/operations repairs and signed batch14 now have64 scoped local assertions plus exported-release verification. This historical AF01 milestone does not itself supply target/provider acceptance; newer operator evidence separately confirms scoped OP02 and tuning application. Read the newest HANDOFF; all existing checkboxes/counts remain unchanged.
 
 Status snapshot: 21 December 2026. This workstream records the authorized shared-source observation integration separately from the original production acceptance plan. Latest target facts are operator-supplied; they were not collected through a direct agent connection. The earlier Mac snapshot could not access the authoritative Windows Plan; the current Windows continuation inspected and updated both Plan copies.
 

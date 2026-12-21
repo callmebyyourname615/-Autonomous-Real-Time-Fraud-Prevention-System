@@ -1,0 +1,900 @@
+{
+  "schemaVersion": "iso4217-current-list-one-v1",
+  "published": {
+    "Pblshd": "2026-09-17"
+  },
+  "source": "https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml",
+  "sha256": "33139b438657d1cee116ba737807ea71d19d6de4b90f799a09c56f0cc6a1b0ff",
+  "currencies": [
+    {
+      "numeric": "008",
+      "alpha": "ALL",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "012",
+      "alpha": "DZD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "032",
+      "alpha": "ARS",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "036",
+      "alpha": "AUD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "044",
+      "alpha": "BSD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "048",
+      "alpha": "BHD",
+      "minorUnits": 3
+    },
+    {
+      "numeric": "050",
+      "alpha": "BDT",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "051",
+      "alpha": "AMD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "052",
+      "alpha": "BBD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "060",
+      "alpha": "BMD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "064",
+      "alpha": "BTN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "068",
+      "alpha": "BOB",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "072",
+      "alpha": "BWP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "084",
+      "alpha": "BZD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "090",
+      "alpha": "SBD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "096",
+      "alpha": "BND",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "104",
+      "alpha": "MMK",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "108",
+      "alpha": "BIF",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "116",
+      "alpha": "KHR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "124",
+      "alpha": "CAD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "132",
+      "alpha": "CVE",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "136",
+      "alpha": "KYD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "144",
+      "alpha": "LKR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "152",
+      "alpha": "CLP",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "156",
+      "alpha": "CNY",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "170",
+      "alpha": "COP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "174",
+      "alpha": "KMF",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "188",
+      "alpha": "CRC",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "192",
+      "alpha": "CUP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "203",
+      "alpha": "CZK",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "208",
+      "alpha": "DKK",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "214",
+      "alpha": "DOP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "222",
+      "alpha": "SVC",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "230",
+      "alpha": "ETB",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "232",
+      "alpha": "ERN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "238",
+      "alpha": "FKP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "242",
+      "alpha": "FJD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "262",
+      "alpha": "DJF",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "270",
+      "alpha": "GMD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "292",
+      "alpha": "GIP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "320",
+      "alpha": "GTQ",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "324",
+      "alpha": "GNF",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "328",
+      "alpha": "GYD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "332",
+      "alpha": "HTG",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "340",
+      "alpha": "HNL",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "344",
+      "alpha": "HKD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "348",
+      "alpha": "HUF",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "352",
+      "alpha": "ISK",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "356",
+      "alpha": "INR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "360",
+      "alpha": "IDR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "364",
+      "alpha": "IRR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "368",
+      "alpha": "IQD",
+      "minorUnits": 3
+    },
+    {
+      "numeric": "376",
+      "alpha": "ILS",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "388",
+      "alpha": "JMD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "392",
+      "alpha": "JPY",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "396",
+      "alpha": "XAD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "398",
+      "alpha": "KZT",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "400",
+      "alpha": "JOD",
+      "minorUnits": 3
+    },
+    {
+      "numeric": "404",
+      "alpha": "KES",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "408",
+      "alpha": "KPW",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "410",
+      "alpha": "KRW",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "414",
+      "alpha": "KWD",
+      "minorUnits": 3
+    },
+    {
+      "numeric": "417",
+      "alpha": "KGS",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "418",
+      "alpha": "LAK",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "422",
+      "alpha": "LBP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "426",
+      "alpha": "LSL",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "430",
+      "alpha": "LRD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "434",
+      "alpha": "LYD",
+      "minorUnits": 3
+    },
+    {
+      "numeric": "446",
+      "alpha": "MOP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "454",
+      "alpha": "MWK",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "458",
+      "alpha": "MYR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "462",
+      "alpha": "MVR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "480",
+      "alpha": "MUR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "484",
+      "alpha": "MXN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "496",
+      "alpha": "MNT",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "498",
+      "alpha": "MDL",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "504",
+      "alpha": "MAD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "512",
+      "alpha": "OMR",
+      "minorUnits": 3
+    },
+    {
+      "numeric": "516",
+      "alpha": "NAD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "524",
+      "alpha": "NPR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "532",
+      "alpha": "XCG",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "533",
+      "alpha": "AWG",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "548",
+      "alpha": "VUV",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "554",
+      "alpha": "NZD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "558",
+      "alpha": "NIO",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "566",
+      "alpha": "NGN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "578",
+      "alpha": "NOK",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "586",
+      "alpha": "PKR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "590",
+      "alpha": "PAB",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "598",
+      "alpha": "PGK",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "600",
+      "alpha": "PYG",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "604",
+      "alpha": "PEN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "608",
+      "alpha": "PHP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "634",
+      "alpha": "QAR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "643",
+      "alpha": "RUB",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "646",
+      "alpha": "RWF",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "654",
+      "alpha": "SHP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "682",
+      "alpha": "SAR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "690",
+      "alpha": "SCR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "702",
+      "alpha": "SGD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "704",
+      "alpha": "VND",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "706",
+      "alpha": "SOS",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "710",
+      "alpha": "ZAR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "728",
+      "alpha": "SSP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "748",
+      "alpha": "SZL",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "752",
+      "alpha": "SEK",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "756",
+      "alpha": "CHF",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "760",
+      "alpha": "SYP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "764",
+      "alpha": "THB",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "776",
+      "alpha": "TOP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "780",
+      "alpha": "TTD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "784",
+      "alpha": "AED",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "788",
+      "alpha": "TND",
+      "minorUnits": 3
+    },
+    {
+      "numeric": "800",
+      "alpha": "UGX",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "807",
+      "alpha": "MKD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "818",
+      "alpha": "EGP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "826",
+      "alpha": "GBP",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "834",
+      "alpha": "TZS",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "840",
+      "alpha": "USD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "858",
+      "alpha": "UYU",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "860",
+      "alpha": "UZS",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "882",
+      "alpha": "WST",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "886",
+      "alpha": "YER",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "901",
+      "alpha": "TWD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "924",
+      "alpha": "ZWG",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "925",
+      "alpha": "SLE",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "926",
+      "alpha": "VED",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "927",
+      "alpha": "UYW",
+      "minorUnits": 4
+    },
+    {
+      "numeric": "928",
+      "alpha": "VES",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "929",
+      "alpha": "MRU",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "930",
+      "alpha": "STN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "933",
+      "alpha": "BYN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "934",
+      "alpha": "TMT",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "936",
+      "alpha": "GHS",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "938",
+      "alpha": "SDG",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "940",
+      "alpha": "UYI",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "941",
+      "alpha": "RSD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "943",
+      "alpha": "MZN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "944",
+      "alpha": "AZN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "946",
+      "alpha": "RON",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "947",
+      "alpha": "CHE",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "948",
+      "alpha": "CHW",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "949",
+      "alpha": "TRY",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "950",
+      "alpha": "XAF",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "951",
+      "alpha": "XCD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "952",
+      "alpha": "XOF",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "953",
+      "alpha": "XPF",
+      "minorUnits": 0
+    },
+    {
+      "numeric": "955",
+      "alpha": "XBA",
+      "minorUnits": null
+    },
+    {
+      "numeric": "956",
+      "alpha": "XBB",
+      "minorUnits": null
+    },
+    {
+      "numeric": "957",
+      "alpha": "XBC",
+      "minorUnits": null
+    },
+    {
+      "numeric": "958",
+      "alpha": "XBD",
+      "minorUnits": null
+    },
+    {
+      "numeric": "959",
+      "alpha": "XAU",
+      "minorUnits": null
+    },
+    {
+      "numeric": "960",
+      "alpha": "XDR",
+      "minorUnits": null
+    },
+    {
+      "numeric": "961",
+      "alpha": "XAG",
+      "minorUnits": null
+    },
+    {
+      "numeric": "962",
+      "alpha": "XPT",
+      "minorUnits": null
+    },
+    {
+      "numeric": "963",
+      "alpha": "XTS",
+      "minorUnits": null
+    },
+    {
+      "numeric": "964",
+      "alpha": "XPD",
+      "minorUnits": null
+    },
+    {
+      "numeric": "965",
+      "alpha": "XUA",
+      "minorUnits": null
+    },
+    {
+      "numeric": "967",
+      "alpha": "ZMW",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "968",
+      "alpha": "SRD",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "969",
+      "alpha": "MGA",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "970",
+      "alpha": "COU",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "971",
+      "alpha": "AFN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "972",
+      "alpha": "TJS",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "973",
+      "alpha": "AOA",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "976",
+      "alpha": "CDF",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "977",
+      "alpha": "BAM",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "978",
+      "alpha": "EUR",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "979",
+      "alpha": "MXV",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "980",
+      "alpha": "UAH",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "981",
+      "alpha": "GEL",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "984",
+      "alpha": "BOV",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "985",
+      "alpha": "PLN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "986",
+      "alpha": "BRL",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "990",
+      "alpha": "CLF",
+      "minorUnits": 4
+    },
+    {
+      "numeric": "994",
+      "alpha": "XSU",
+      "minorUnits": null
+    },
+    {
+      "numeric": "997",
+      "alpha": "USN",
+      "minorUnits": 2
+    },
+    {
+      "numeric": "999",
+      "alpha": "XXX",
+      "minorUnits": null
+    }
+  ]
+}

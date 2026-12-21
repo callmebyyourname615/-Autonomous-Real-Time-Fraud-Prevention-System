@@ -1,0 +1,66 @@
+{
+  "taskId": "SI09.PERF01.CLAIM01.TARGET_APPLY",
+  "evidenceKind": "Actual returned owner/server files inspected locally; no agent production operation",
+  "recordedAt": "2026-12-21T13:37:07.901998+00:00",
+  "sourceCommit": "f296340f99f0480fdab1697db44ec9da65c81273",
+  "sourceInventoryEntriesVerified": 15,
+  "emptyStderrFiles": 7,
+  "applyState": "SQL_COMMIT_CONFIRMED",
+  "revision": 1,
+  "claimBodySha256": "2385455f968098cf80f7fcfc8819bfbc6542f614d173f1519cd86b35cc43b356",
+  "appliedAt": "2026-12-21T19:39:11.780557+07:00",
+  "checkedAt": "2026-12-21T19:39:14.22308+07:00",
+  "beforeHeartbeat": "2026-12-21T12:39:13.802172Z",
+  "afterHeartbeat": "2026-12-21T12:39:43.697606Z",
+  "counterWindowWhollyAfterApply": true,
+  "separatePreApplyHeartbeat": "2026-12-21T12:39:06.590430Z",
+  "throughputComparison": {
+    "acceptedDelta": 600,
+    "capacityAccepted": false,
+    "contract": "lmps-outbox-throughput-comparison-v1",
+    "heartbeatSeconds": 29.895434,
+    "pending": {
+      "afterLowerBound": 10238,
+      "beforeLowerBound": 10307,
+      "delta": null,
+      "status": "CAPPED_SAMPLES_ONLY"
+    },
+    "productionReady": false,
+    "reason": "HEARTBEAT_COUNTER_WINDOW",
+    "reportedAcceptedPerSecond": 20.06995449539217,
+    "reportedRetriedPerSecond": 0.0,
+    "retriedDelta": 0,
+    "status": "MEASURED_REPORTED_COMPLETIONS"
+  },
+  "op02": {
+    "scopedAuditPassed": true,
+    "checkedResults": 100,
+    "checkedCases": 0,
+    "expectedMatchCases": 0,
+    "allMismatchCountersZero": true,
+    "guardsEnabled": true,
+    "privateBaseDenied": true,
+    "scopeActive": true,
+    "realMatchOrTriageVerified": false
+  },
+  "limitations": [
+    "Short reported heartbeat-counter window, not sustained capacity",
+    "Capped pending lower bounds; delta remains null",
+    "No final five-minute monitor marker/files supplied",
+    "Existing accepted counts unchanged"
+  ],
+  "fileSha256": {
+    "apply-state.txt": "d62d76f454c7cb11ed52ee95fb77888dfa1bbfcaf742ea443c16fc97a7ee2fbc",
+    "apply.txt": "a7f83812ae2a698cf659ac18d81fb86cbadc9214371ec317cceea8654fe15e22",
+    "audit-signal-cases.txt": "7fa2c0b623b000050bc1d8ce6fe811b36911da7417cb468579a3d62b3b3cd3be",
+    "backlog-after.json": "20d68031812c579d07cc8adeafdc00a1cf520e1cccc69f99b6e712027236fe47",
+    "backlog-before.json": "ca7230cdfc7321b3c050330c29d1787643691fed8602f3374a5e73cbdb1bfb52",
+    "backlog-pre-apply.json": "0d7ca1c87f062f31cf277578a6f68a1b10c7346c3f5dc10a94c0725e75b63a3d",
+    "due-claim-after.txt": "3eb3788ae69f9ff4e4bea66f0ff90a4050bbae0bcf9e8af78107aa9c11c13a50",
+    "throughput-comparison.json": "4009ffd8787ad63a0a6900b821468fbe2dd7f3ea979786a6039806feedbc3a93"
+  },
+  "capacityAccepted": false,
+  "productionReady": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false
+}

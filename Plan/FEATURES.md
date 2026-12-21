@@ -38,3 +38,7 @@ At time t, count distinct attempts in [t−60s,t), then consider the current req
 For rapid turnover, calculate (successful outflows in the window + requested amount) / successful inflows in the same window for the same account and currency. Return missing with a reason when the denominator is zero or absent. Values may exceed 1 and cannot prove that the same funds moved.
 
 Use only observations with observed_at at or before decision time. Separate event time from the time an outcome became known. Do not backfill historical features with future labels or current blocklists.
+
+## SI09.DOM01 local continuation evidence
+
+[Real-source facts and preserved rule readiness](../docs/data/lmps-rule-readiness.md) and [bounded operator workflow](../deploy/observations/SOURCE_FACTS_PROFILE.md) now have focused local implementation evidence. Actual account/financial/time/units semantics, history coverage, approved calibration and original acceptance remain open. This does not replace the catalog, thresholds or any checkbox. See latest HANDOFF and evidence/2026-12-21-lmps-source-facts.json.

@@ -245,7 +245,7 @@ func run(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action strin
 // Execute is an explicit observation-only mode; it never invokes synthetic payment handlers or dispatch.
 func Execute(path, action string) error {
 	switch action {
-	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current",
+	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history",
 		"migrate-processing", "configure-processing", "check-processing", "run-processing",
 		"migrate-normalization", "configure-normalization", "check-normalization",
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
@@ -265,11 +265,14 @@ func Execute(path, action string) error {
 		return err
 	}
 	defer c.Clear()
+	if action == "profile-source-history" {
+		return profileSourceFile(c)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	startup, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	admin := action == "migrate" || action == "configure" || action == "inspect-identifiers" || action == "inspect-mapping" || action == "inspect-current" || action == "migrate-processing" || action == "configure-processing" || action == "migrate-normalization" || action == "configure-normalization" || action == "migrate-activity" || action == "configure-activity" || action == "migrate-evaluation" || action == "configure-evaluation" || action == "recover-evaluation" || action == "review-core" || action == "migrate-signal-cases" || action == "configure-signal-cases" || action == "list-signal-cases" || action == "inspect-signal-case" || action == "ack-signal-case" || action == "resolve-signal-case"
+	admin := action == "migrate" || action == "configure" || action == "inspect-identifiers" || action == "inspect-mapping" || action == "inspect-current" || action == "inspect-source-readiness" || action == "migrate-processing" || action == "configure-processing" || action == "migrate-normalization" || action == "configure-normalization" || action == "migrate-activity" || action == "configure-activity" || action == "migrate-evaluation" || action == "configure-evaluation" || action == "recover-evaluation" || action == "review-core" || action == "migrate-signal-cases" || action == "configure-signal-cases" || action == "list-signal-cases" || action == "inspect-signal-case" || action == "ack-signal-case" || action == "resolve-signal-case"
 	pool, err := openPool(startup, c, admin)
 	if err != nil {
 		return err
@@ -437,7 +440,7 @@ func Execute(path, action string) error {
 		if err == nil && !s.IntakeReady {
 			err = failure("OBSERVATION_WORKER_NOT_READY")
 		}
-	case "inspect-current":
+	case "inspect-current", "inspect-source-readiness":
 		var mapping *SourceMapping
 		var batch CurrentSourceBatch
 		mapping, err = loadSourceMapping(os.Getenv("LMPS_OBSERVATION_MAPPING_FILE"), c, time.Now().UTC())
@@ -447,11 +450,37 @@ func Execute(path, action string) error {
 		if err == nil {
 			report["batch"] = batch
 		}
+		if err == nil && action == "inspect-source-readiness" {
+			var schemes *QRSchemes
+			schemes, err = loadQRSchemes(c, time.Now().UTC())
+			facts := []SourceFacts{}
+			for _, v := range batch.Records {
+				if err != nil {
+					break
+				}
+				var data []byte
+				data, err = json.Marshal(v.Payload)
+				if err != nil {
+					err = failure("SOURCE_FACTS_UNAVAILABLE")
+					break
+				}
+				var f SourceFacts
+				f, err = AdaptSource(data, v.SourceID, v.SourceTxTime, v.HeadObservedAt, batch.SnapshotAt, c, mapping, schemes, time.Now().UTC())
+				if err == nil {
+					facts = append(facts, f)
+				}
+			}
+			if err == nil {
+				report["sourceProfile"], err = ProfileSourceFacts(facts, "CURRENT_PROJECTION_HINDSIGHT")
+			}
+			report["sourceFactsContract"], report["qrContract"], report["readinessContract"] = SourceFactsContract, MPMContract, ReadinessContract
+		}
 		report["currentSourceContract"] = CurrentSourceContract
 		report["coverage"] = "BOUNDED_SAMPLE"
 		report["sampleEventIdLimit"] = 1000
 		report["lookbackHours"] = 1
 		report["readOnly"] = true
+		report["dispatchEnabled"] = false
 		report["sourceWrites"] = false
 		report["projectionOnly"] = true
 		report["accountVerified"] = false
