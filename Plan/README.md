@@ -14,7 +14,21 @@ Core score100 qualification, durable alerts, existing-worker local receipts and 
 
 ## Start every session here
 
-Start with the Current BH21-BH25 implementation - build only section at the top of [HANDOFF.md](HANDOFF.md) for the active priority, compilation evidence and limitations. The completed BH11-BH15 section retains supporting engineering evidence. The older [profile handoff](HANDOFF.md#codex-profile-change-handoff) preserves supporting context and tools; its old next-task references are superseded by the current execution section.
+Latest status, **21 December 2026**: shared-source integration is through **SI09 case installation/startup**. Intake and evaluator recovered in the supplied observation window; the case schema/guards/private-base denial passed, and the empty case list matches NO_RULESET. **Next task: SI09.OP02**, a positive post-capture read-only case audit. Actual MATCH/triage, confirmed financial/account mapping, real rules/scoring, capacity and production acceptance remain open. Do not repeat the successful migration for routine checking.
+
+| Progress measure | Passed / total | Percentage |
+|---|---:|---:|
+| [Core engineering roadmap](CORE_ROADMAP.md), locally verified synthetic scope | 14/20 | **70%** |
+| Original P00–P11 accepted tasks | 6/147 | **4.08%** |
+| [AF01 alert-first](ALERT_FIRST_ROADMAP.md), accepted tasks | 0/25 | **0% accepted** |
+
+Original phase closure remains **0/49 subphases and 0/12 phases**. AF01 has implementation/build evidence; runtime/provider acceptance remains open. These denominators describe different scopes and do not form a production-readiness percentage.
+
+Use the [shared-source roadmap](SHARED_SOURCE_ROADMAP.md) for SI01–SI09 status, the remaining execution checklist and measured performance limits, and the [sanitized evidence summary](evidence/2026-12-21-status.json) for the operator/local verification boundary. The exhausted-retry lookup improved from 1220.047ms to 0.033ms on target; the due lookup still took 608.822ms and recent intake logs imply about 1.7–1.8 events/second. Scoped arrival rate, backlog and sustained one-million-transactions/day capacity are unverified.
+
+Current mode is OBSERVATION_SHADOW, rule state NO_RULESET, normalization UNMAPPED, core BLOCKED and score null; scoring/dispatch/account verification/productionReady remain false. Read the newest [handoff](HANDOFF.md) first. Older recovery failures, pre-renewal scopes and pending-deploy notes below it are historical, superseded where later evidence says so. The authoritative Windows Plan was unavailable; this update covers the repository Plan and operator-supplied target facts.
+
+Shared-source notes in HANDOFF include local release/source paths. This publication covers Plan and its evidence summary; implementation/operational code remains a separate source-publication task. No original production acceptance checkbox is closed by deployment alone.
 
 1. Read the latest entry and blockers in [HANDOFF.md](HANDOFF.md), then check the phase list below. For the first session, start with [P00.01.1](P00.md) to appoint owners and prepare data requests.
 2. Run `python3 progress.py` from this directory for a read-only summary of the Markdown checklists. Without Python, read the unchecked items directly.

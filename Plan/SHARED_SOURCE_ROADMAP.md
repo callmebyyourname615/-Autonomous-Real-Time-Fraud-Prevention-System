@@ -1,0 +1,60 @@
+# Shared ESlip / fraud observation roadmap
+
+Status snapshot: 21 December 2026. This workstream records the authorized shared-source observation integration separately from the original production acceptance plan. Latest target facts are operator-supplied; they were not collected through a direct agent connection. The authoritative Windows Plan was unavailable during this update.
+
+## Progress denominators
+
+| Plan | Verified or accepted | Percentage | Meaning |
+|---|---:|---:|---|
+| CR01–CR20 | 14/20 | 70% | Scoped local synthetic engineering verification. |
+| P00–P11 task acceptance | 6/147 | 4.08% | Original full task acceptance; 0/49 subphases and 0/12 phases closed. |
+| AF01 / WA01–WA05 | 0/25 | 0% accepted | Code/build evidence exists; runtime acceptance and real WhatsApp integration remain open. |
+
+The denominators measure different work and must not be added or averaged. SI deployment milestones do not automatically close CR15–CR20, financial scoring, a production phase or an alert-provider acceptance task. No implementation-only or pending approval checkbox is promoted by this update.
+
+## Current shared-source status
+
+| Workstream | Verified scope | Remaining boundary |
+|---|---|---|
+| Shared producer | Shared ESlip projection and producer15 outbox deployed; source ingestion/pending recovery reported READY. | No whole-history, source completeness, capacity or actual HA acceptance claim. |
+| SI01 — Typed observation intake | Deployed; bounded receipt/ACK/digest/decimal/identity audit passed. | Canonical bank account identity is unverified; QR and missing representations are not invented accounts. |
+| SI02 — Current-source adapter | Bounded read-only current-source and identifier inspection executed. | Real state/time/currency/account mapping remains unapproved. |
+| SI03 — Durable preparation | Deployed; bounded receipt/job/result/source-key audit passed. | Deduplication is by database source key, not proof of one economic payment. |
+| SI04 — Runtime normalization | Deployed; 100 sampled new results retained explicit unavailable/UNMAPPED projections without mismatch. | Actual financial normalization/scoring remains blocked. |
+| SI05 — Member activity | Deployed; bounded first-source-key bucket audit passed. | Counts use first preparation UTC and can reflect backlog catch-up, not payment-time volume or complete source coverage. |
+| SI06 — Volume-rule parser/inspection | Default one-shot NO_RULESET inspection passed; policy validation implemented. | No actual threshold or real rule execution is established. |
+| SI07 — Durable minute evaluation | Deployed; bounded NO_RULESET result audit and later runtime recovery passed. | Outage gaps are retained; real policy/MATCH and long-run capacity remain open. |
+| SI08 — Core review | Default read-only source/baseline review passed. | Real private-candidate replay, approved declarations and calibration remain open. |
+| SI09 — Signal cases | Migration/startup passed; matching case schema, enabled guards and private-base denial; empty list under NO_RULESET. | Positive post-capture target audit and actual MATCH/ACK/resolve evidence are pending. |
+
+Latest SI09 capture: `2026-12-21T08:13:31.4163Z`. The evaluator was READY at completed minute `08:13Z`; intake remained READY with accepted `921526 -> 921551` and cumulative retries unchanged at `2637` around installation. The already retained `08:13Z` result predates case capture, so startup alone does not demonstrate a new result through the case wrapper.
+
+Current runtime remains `OBSERVATION_SHADOW`, `NO_RULESET`, normalization `UNMAPPED`, core status `BLOCKED`, score `null`, with scoring, dispatch, account verification and production readiness disabled. Case infrastructure does not authorize a rule, financial decision or notification.
+
+## Recovery and measured performance
+
+- The shared worker cycle now reserves room for item execution and independent uncertain-commit cleanup. A clean budget boundary reports progress; actual timeout, lease and uncertain-commit errors remain failures.
+- The supplemental exhausted-retry index was built successfully and is valid/ready. The same target SELECT improved from `1220.047ms` to `0.033ms`, using one shared-hit buffer.
+- The due-candidate SELECT still took `608.822ms`, filtering `84,691` rows and reading `64,333` shared blocks. Scope, retry, availability and lease exclusion reasons have not yet been separated.
+- Two subsequent readiness samples and eight progress cycles confirmed bounded intake/evaluator recovery. The supplied cycles accepted roughly `1.7–1.8 events/second`; events can be revisions, and this is not accepted one-million-transactions/day capacity or evidence of an empty queue.
+
+Do not repeat successful migrations/index creation, reset ACKs/leases/cursors, expand approved membership or relax payment safeguards to make health green. Preserve actual outage gaps and unresolved domain inputs.
+
+## Next execution sequence
+
+- [x] **SI09.OP01** Install case1, register the current capture, retain the existing evaluator image and pass guards/private-base/readiness/list checks. Operator output confirmed the completion marker.
+- [ ] **SI09.OP02** Run the existing packaged read-only case audit after a new automatic result. Require active scope, capture/guards/private-base denial, `checked_results > 0`, and zero missing/evidence/policy/history/safety mismatches. Zero cases is expected under NO_RULESET and is not a MATCH demonstration.
+- [ ] **SI09.PERF01** Diagnose the due-candidate filtered prefix, scoped arrival/consumption rate and queue age/backlog using bounded read-only metadata. Optimize the measured cause; verify sustained capacity against an approved workload.
+- [ ] **SI09.DOM01** Obtain confirmed result/reversal, timestamp/timezone, currency/scale and account-identity mappings. Keep unavailable facts UNKNOWN/UNMAPPED; do not use member/fromuser/settlement-account substitutes.
+- [ ] **SI09.POL01** Review real member/direction/window thresholds with suitable source coverage and retained gap/catch-up limits. Select a scoped expiring policy only through the existing reviewed path; no guessed threshold or fake production event.
+- [ ] **SI09.OP03** After a reviewed real policy yields a MATCH, verify atomic result/case/audit creation and owner ACK/resolve receipts on target. Preserve revision/idempotency/uncertain-result handling.
+- [ ] **SI09.RELEASE01** Complete applicable capacity, real Patroni/recovery/restore, security/SSO/operator workflow, retention and UAT/acceptance evidence before production qualification. The ESlip archive worker does not establish retention/restore for private fraud evidence.
+- [ ] **AF01.RUNTIME** Verify the separate complete-score100 alert path and authorized WhatsApp/provider integration under its original checklist; keep automatic financial blocking disabled for the alert-first delivery.
+
+CR15–CR20 remain open for their full member/environment contract, approved history/labels, independent model evaluation, model runtime/UAT, authorized shadow GO and controlled rollout/handover requirements. The narrow current observation authorization does not close those broader gates.
+
+## Evidence and publication scope
+
+The checked-in [status evidence summary](evidence/2026-12-21-status.json) retains sanitized milestones, counts, hashes and local verification totals. Detailed reports and immutable delivery archives remain in the local ignored `artifacts/` and numbered delivery folders; no credential, key, private configuration or customer payload belongs in this Plan publication.
+
+This commit publishes Plan and the evidence summary only. Shared-source implementation and operational scripts referenced by historical handoff paths remain a separate working-tree/source-publication task. Local implementation evidence must not be mistaken for those files having been committed by this documentation update. Read the current section of [HANDOFF](HANDOFF.md) before historical entries.

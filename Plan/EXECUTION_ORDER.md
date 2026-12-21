@@ -1,6 +1,6 @@
 # Recommended execution order
 
-This is a development queue, not release approval. Use Ponytail before implementation, work one task at a time, verify each result and update both Plan copies. The owner retains apps/fraud-web/ and all UI work. Use synthetic data and disposable loopback environments. Keep live routing/enforcement disabled.
+This is a development queue, not release approval. Use Ponytail before implementation, work one task at a time, verify each result and update both Plan copies. The owner retains apps/fraud-web/ and all UI work. Use synthetic data and disposable loopback environments for local verification. Target work is limited to the existing authorized observation scope; live payment routing/enforcement stays disabled.
 
 | Phase | Recommended work and current limit |
 |---|---|
@@ -17,7 +17,21 @@ This is a development queue, not release approval. Use Ponytail before implement
 | P10 - Pilot/rollout | Do not activate routes or enforcement without signed P09 GO and its approved scope/window. |
 | P11 - Operational handover | Prepare technical references as implementation develops; actual receiving-team drills/closure follow P10 acceptance. |
 
-## Current independent queue
+## Current independent queue — 21 December 2026
+
+Follow [SHARED_SOURCE_ROADMAP](SHARED_SOURCE_ROADMAP.md) and the newest [HANDOFF](HANDOFF.md) entry. Original CR01–CR14 local engineering verification remains 14/20; full CR15–CR20 and original production acceptance gates remain open.
+
+1. **SI09.OP02:** audit new post-capture evaluator results and the installed case layer. Require a positive result sample and zero relevant mismatch counters; NO_RULESET can legitimately produce no cases. No reinstall/re-extraction is needed.
+2. **SI09.PERF01:** separate the due-query prefix exclusion reasons and measure scoped arrivals, consumption, queue age and sustained capacity. The new exhausted-retry index fixes its measured lookup; the remaining due query and backlog are not cleared by READY alone.
+3. **SI09.DOM01 / POL01:** confirm actual source/account/currency/time semantics and review real thresholds with coverage/catch-up limits. Preserve UNKNOWN/UNMAPPED and unavailable scores until the required inputs exist.
+4. **SI09.OP03:** verify actual MATCH/case/owner triage evidence after a reviewed policy supplies a real eligible result. Do not fabricate production events or treat a signal as verified fraud.
+5. Continue the original applicable security, recovery/restore, model/UAT/GO and AF01 runtime/provider prerequisites. Preserve existing accepted evidence and all independent progress denominators.
+
+The shared observation producer/intake/preparation/activity/evaluator and case installation now have the narrow evidence stated in the shared roadmap. This does not close the original full payment adapter, historical-data/model, operator SSO, production HA/restore or launch/handover requirements. The authoritative Windows Plan is unavailable in this workspace; do not claim it was synchronized.
+
+## Historical independent queue and evidence — 18 December 2026
+
+The following queue is retained for provenance; its old next-task pointers are superseded by the current queue above.
 
 Owner-directed priority update, 2026-12-18: close each increment with detailed requirement-to-code traces, negative/concurrent/failure/recovery checks and evidence. CR01–CR11 are implemented and reviewed; see the [current review](../docs/evidence/core-review-2026-12-18.md). The next implementation is CR12 / P04.03 / P08.04 durable verified outcomes, followed sequentially by CR13 and CR14. The owner confirmed no new real contracts/data/approvals; continue ready local work. Real contract/data/model/environment/release gaps remain explicitly open. Frontend ownership is unchanged.
 

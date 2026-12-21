@@ -1,5 +1,9 @@
 # AF01 - Alert-first core and WhatsApp notifications
 
+## Shared-source checkpoint — 21 December 2026
+
+SI09 observation case infrastructure is installed, but its NO_RULESET/null-score/disabled-dispatch state does not exercise the complete-score100 alert predicate or WhatsApp delivery. AF01 accepted progress remains 0/25. See [shared-source status](SHARED_SOURCE_ROADMAP.md); preserve this separate workstream and its original prerequisites.
+
 Owner-directed priority, 19 December 2026. Status: IMPLEMENTATION IN PROGRESS / BUILD ONLY; runtime verification is pending. Read [HANDOFF.md](HANDOFF.md) before implementation.
 
 ## Confirmed scope

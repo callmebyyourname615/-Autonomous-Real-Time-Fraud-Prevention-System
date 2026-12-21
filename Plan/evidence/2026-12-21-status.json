@@ -1,0 +1,117 @@
+{
+  "asOf": "2026-12-21",
+  "evidenceScope": "Local repository records and operator-supplied outputs; no direct agent server inspection",
+  "publicationScope": "Plan documents and sanitized summary only; implementation and operations source not included",
+  "authoritativeWindowsPlanInspected": false,
+  "progress": {
+    "coreEngineering": {
+      "verified": 14,
+      "total": 20,
+      "percent": 70,
+      "scope": "local synthetic engineering"
+    },
+    "originalAcceptance": {
+      "accepted": 6,
+      "total": 147,
+      "percent": 4.08,
+      "closedSubphases": 0,
+      "totalSubphases": 49,
+      "closedPhases": 0,
+      "totalPhases": 12
+    },
+    "alertFirstAcceptance": {
+      "accepted": 0,
+      "total": 25,
+      "percent": 0,
+      "implementationBuildEvidenceExists": true
+    }
+  },
+  "targetOperatorEvidence": {
+    "caseInstallation": {
+      "code": "CHECKS_PASSED",
+      "statusCode": "CHECKS_PASSED",
+      "schemaSha256": "797789a2cb6a13c5c4a4a7db11a36385dcafbed54cade3c9c0ba46d7da1b0681",
+      "captureStartedAt": "2026-12-21T08:13:31.4163Z",
+      "guardsEnabled": true,
+      "privateBaseDenied": true,
+      "evaluatorReady": true,
+      "intakeReady": true,
+      "caseCount": 0,
+      "completionMarker": "SIGNAL_CASES_READY_EXISTING_EVALUATOR_RETAINED",
+      "postCaptureAuditPending": true,
+      "actualMatchAndTriagePending": true
+    },
+    "boundedRuntimeRecovery": {
+      "intakeSamples": [
+        {
+          "state": "READY",
+          "intakeReady": true,
+          "lastSuccessAt": "2026-12-21T08:07:35.596614Z",
+          "accepted": 920930,
+          "retried": 2637
+        },
+        {
+          "state": "READY",
+          "intakeReady": true,
+          "lastSuccessAt": "2026-12-21T08:07:50.087704Z",
+          "accepted": 920956,
+          "retried": 2637
+        }
+      ],
+      "evaluatorReadyBothSamples": true,
+      "lastCompletedMinuteBothSamples": "2026-12-21T08:07:00Z",
+      "boundedRecoveryPassed": true,
+      "capacityOrQueueCoverageVerified": false
+    },
+    "queryPlans": {
+      "exhaustedCandidate": {
+        "executionMsBefore": 1220.047,
+        "executionMsAfter": 0.033,
+        "actualReturnedRows": 0,
+        "indexUsed": "transfer_outbox_retry_limit_due",
+        "indexSearches": 1,
+        "sharedHitBlocks": 1,
+        "planningMs": 6.728
+      },
+      "dueCandidate": {
+        "executionMs": 608.822,
+        "actualReturnedRows": 1,
+        "indexUsed": "transfer_outbox_due",
+        "rowsRemovedByFilter": 84691,
+        "indexSearches": 1,
+        "sharedHitBlocks": 9556,
+        "sharedReadBlocks": 64333,
+        "sharedWrittenBlocks": 128,
+        "planningMs": 0.216
+      },
+      "exclusionReasonsUnconfirmed": true
+    }
+  },
+  "localVerificationSummaries": {
+    "SI09Cases": {
+      "nativePostgresRaceAssertions": 104,
+      "shellDockerStateStubAssertions": 37
+    },
+    "cycleBudget": {
+      "nativePostgresRaceAssertions": 28,
+      "shellDockerStateStubAssertions": 45
+    },
+    "retryIndex": {
+      "nativePostgresRaceAssertions": 33,
+      "syntheticEvents": 100000,
+      "databaseGuardAndAuditLoginSubstitutedForSyntheticLabOnly": true
+    },
+    "note": "Summaries of retained local reports, not reruns for this documentation publication; Docker-state stubs are not actual Docker/target/HA evidence."
+  },
+  "runtime": {
+    "mode": "OBSERVATION_SHADOW",
+    "ruleSetState": "NO_RULESET",
+    "normalizationMode": "UNMAPPED",
+    "coreStatus": "BLOCKED",
+    "score": null,
+    "productionReady": false,
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "accountVerified": false
+  }
+}

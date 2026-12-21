@@ -1,5 +1,9 @@
 # Core implementation roadmap
 
+## Shared-source integration checkpoint — 21 December 2026
+
+The existing 14/20 (70%) count is scoped synthetic engineering verification. Current authorized observation integration reaches SI09 case installation/startup, with the post-capture audit and actual MATCH/triage still pending. See [shared-source status](SHARED_SOURCE_ROADMAP.md) and its checked-in evidence summary. These additional deployment milestones do not close CR15–CR20 or change the original 6/147 accepted tasks. Financial/account mapping, actual policy/scoring, capacity and production acceptance remain open.
+
 Owner-directed development sequence, 2026-12-18. These CR IDs track the 20 implementation increments discussed with the owner. They supplement P00–P11 without renumbering tasks or replacing any production acceptance gate. A checked CR item means its stated synthetic engineering scope is implemented and locally verified, not that its parent production phase is accepted. Evidence and exact next task are recorded in [HANDOFF](HANDOFF.md).
 
 Goal: a runnable core covering signed request → idempotent decision → conditional dispatch → retained outcome → notification → case → verified feedback, followed by approved data/model evaluation, UAT, shadow and controlled rollout. Frontend implementation remains with the project owner.
