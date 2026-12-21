@@ -1,4 +1,4 @@
-import { Controller, HttpCode, HttpException, Post, Req } from "@nestjs/common";
+import { Controller, Get, HttpCode, HttpException, Post, Req } from "@nestjs/common";
 import { constants, createPublicKey, KeyObject, verify } from "node:crypto";
 import { spawn } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
@@ -65,6 +65,7 @@ export class DurableCases {
   private readonly psql: string;
   private active = 0;
   private draining = false;
+  private readonly alertNotices: boolean;
   readonly tls: { cert: Buffer; key: Buffer; minVersion: "TLSv1.3"; headersTimeout: number;
     requestTimeout: number; keepAliveTimeout: number; connectionsCheckingInterval: number };
 
@@ -73,9 +74,11 @@ export class DurableCases {
     const load = (name: string) => readFileSync(resolve(dirname(path), name));
     if (config.mode !== "SYNTHETIC" || !config.actors || typeof config.actors !== "object" ||
         Array.isArray(config.actors) || !Object.keys(config.actors).length ||
-        Object.keys(config).some(key => !["mode", "psql", "certificate", "privateKey", "actors", "noticeActors"].includes(key)) ||
+        Object.keys(config).some(key => !["mode", "psql", "certificate", "privateKey", "actors", "noticeActors", "alertNotices"].includes(key)) ||
+        (config.alertNotices!==undefined && typeof config.alertNotices!=="boolean") ||
         !isAbsolute(config.psql) || !statSync(config.psql).isFile()) throw new Error("Invalid synthetic case configuration");
     this.psql = config.psql;
+    this.alertNotices = config.alertNotices ?? false;
     this.tls = { cert: load(config.certificate), key: load(config.privateKey), minVersion: "TLSv1.3",
       headersTimeout: 2000, requestTimeout: 5000, keepAliveTimeout: 2000, connectionsCheckingInterval: 1000 };
     const logins=new Set<string>();
@@ -119,9 +122,15 @@ export class DurableCases {
   async initialize(): Promise<void> {
     for (const [actor] of this.actors) await this.execute({ actor, requestedAt: new Date().toISOString(), operation: "LIST" });
     for (const [subject,actor] of this.noticeActors) await this.query(actor.environment,`SELECT case_lab.consumer_ready('${subject}');`);
+    if (this.alertNotices) for (const [subject,actor] of this.noticeActors) await this.query(actor.environment,`SELECT case_lab.alert_consumer_ready('${subject}');`);
   }
 
   drain(): void { this.draining = true; }
+
+  async alertReady(): Promise<void> {
+    if (!this.alertNotices || this.noticeActors.size===0) return fail(503,"CASE_UNAVAILABLE");
+    for (const [subject,actor] of this.noticeActors) await this.query(actor.environment,`SELECT case_lab.alert_consumer_ready('${subject}');`);
+  }
 
   async close(): Promise<void> {
     this.drain();
@@ -163,6 +172,24 @@ export class DurableCases {
     void requestedAt;
     const encoded=Buffer.from(JSON.stringify(notice)).toString('base64');
     return this.query(this.noticeActors.get(actor)!.environment,`SELECT case_lab.consume_notice('${actor}',convert_from(decode('${encoded}','base64'),'UTF8')::jsonb,decode('${raw.toString('base64')}','base64'),decode('${Buffer.from(signature,'base64').toString('base64')}','base64'));`);
+  }
+
+  async handleAlert(raw:Buffer,signature:string,lookup:boolean):Promise<unknown> {
+    if (!this.alertNotices) return fail(503,"CASE_UNAVAILABLE");
+    const body=parseEnvelope(raw);
+    const allowed=lookup ? ["actor","requestedAt","deliveryId","member"] : ["actor","requestedAt","deliveryId","destination","alert"];
+    if (Object.keys(body).length!==allowed.length || Object.keys(body).some(key=>!allowed.includes(key)) ||
+        typeof body.deliveryId!=="string" || !/^SIM-[A-Z0-9_-]{1,60}:decision@SIM-[A-Z0-9_-]{1,60}$/.test(body.deliveryId) ||
+        Math.abs(Date.now()-Date.parse(body.requestedAt))>60000 ||
+        (lookup ? typeof body.member!=="string" || !synthetic.test(body.member) :
+          typeof body.destination!=="string" || !synthetic.test(body.destination) || !body.alert || typeof body.alert!=="object" || Array.isArray(body.alert))) return fail(400,"INVALID_INPUT");
+    this.authenticate(body,raw,signature,this.noticeActors);
+    const identity=this.noticeActors.get(body.actor)!;
+    if (lookup) return this.query(identity.environment,`SELECT case_lab.alert_status('${body.actor}','${body.member}','${body.deliveryId}');`);
+    const {actor,requestedAt,...envelope}=body;
+    void requestedAt;
+    const encoded=Buffer.from(JSON.stringify(envelope)).toString('base64');
+    return this.query(identity.environment,`SELECT case_lab.consume_alert('${actor}',convert_from(decode('${encoded}','base64'),'UTF8')::jsonb,decode('${raw.toString('base64')}','base64'),decode('${Buffer.from(signature,'base64').toString('base64')}','base64'));`);
   }
 
   private async execute(envelope: Envelope): Promise<unknown> {
@@ -215,6 +242,24 @@ export function configureCases(path: string): DurableCases { return caseRuntime 
 
 @Controller("api/sandbox/cases")
 export class CasesController {
+  @Get("alerts/readyz")
+  @HttpCode(204)
+  async alertReady():Promise<void> {
+    if (!caseRuntime) return fail(503,"CASE_UNAVAILABLE");
+    await caseRuntime.alertReady();
+  }
+  @Post("alerts")
+  @HttpCode(200)
+  async alert(@Req() request:IncomingMessage & {rawBody?:Buffer}):Promise<unknown> {
+    if (!caseRuntime) return fail(404,"NOT_FOUND");
+    return caseRuntime.handleAlert(request.rawBody!,request.headers["x-sim-signature"] as string,false);
+  }
+  @Post("alerts/status")
+  @HttpCode(200)
+  async alertStatus(@Req() request:IncomingMessage & {rawBody?:Buffer}):Promise<unknown> {
+    if (!caseRuntime) return fail(404,"NOT_FOUND");
+    return caseRuntime.handleAlert(request.rawBody!,request.headers["x-sim-signature"] as string,true);
+  }
   @Post("notices")
   @HttpCode(200)
   async notice(@Req() request:IncomingMessage & {rawBody?:Buffer}):Promise<unknown> {

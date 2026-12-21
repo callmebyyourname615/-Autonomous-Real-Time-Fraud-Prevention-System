@@ -25,6 +25,8 @@ import (
 )
 
 type workerConfiguration struct {
+	AlertDeliveries      bool     `json:"alertDeliveries"`
+	AlertDeliveryMembers []string `json:"alertDeliveryMembers"`
 	BehaviorMembers   []string                     `json:"behaviorMembers"`
 	BehaviorAnalysis  bool                         `json:"behaviorAnalysis"`
 	Score100Alerts    bool                         `json:"score100Alerts"`
@@ -144,6 +146,24 @@ func runOutbox(path string, supervised bool) error {
 		return err
 	}
 	defer publisher.Close()
+	var deliverAlert sandbox.CaseAlertDelivery
+	if config.AlertDeliveries {
+		if !config.Score100Alerts || config.CaseNotifications == nil {
+			return errors.New("alert deliveries require score100 and case transport configuration")
+		}
+		var alertClient *http.Client
+		deliverAlert, alertClient, err = sandbox.RuntimeCaseAlertDelivery(config.CaseNotifications, read, forbidden)
+		if err != nil {
+			return err
+		}
+		defer alertClient.CloseIdleConnections()
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		err = sandbox.NewStore(publisher).CheckAlertDeliveryStorage(ctx, config.AlertDeliveryMembers)
+		cancel()
+		if err != nil {
+			return err
+		}
+	}
 	sink, err := open("LMPS_SANDBOX_SINK_DATABASE_URL", "lmps_sink", "lmps_sandbox_sink")
 	if err != nil {
 		return err
@@ -195,11 +215,11 @@ func runOutbox(path string, supervised bool) error {
 		probeClient = *client
 	}
 	probeClient.Timeout = 3 * time.Second
-	caseReady := func(ctx context.Context) bool {
+	casePathReady := func(ctx context.Context, path string) bool {
 		if config.CaseNotifications == nil {
 			return true
 		}
-		request, err := http.NewRequestWithContext(ctx, "GET", strings.TrimRight(config.CaseNotifications.URL, "/")+"/api/readyz", nil)
+		request, err := http.NewRequestWithContext(ctx, "GET", strings.TrimRight(config.CaseNotifications.URL, "/")+path, nil)
 		if err != nil {
 			return false
 		}
@@ -210,6 +230,9 @@ func runOutbox(path string, supervised bool) error {
 		defer response.Body.Close()
 		_, err = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
 		return err == nil && response.StatusCode == http.StatusNoContent
+	}
+	caseReady := func(ctx context.Context) bool {
+		return casePathReady(ctx, "/api/readyz") && (!config.AlertDeliveries || casePathReady(ctx, "/api/sandbox/cases/alerts/readyz"))
 	}
 	alertReady := func(ctx context.Context) bool {
 		if !config.Score100Alerts {
@@ -235,8 +258,15 @@ func runOutbox(path string, supervised bool) error {
 	workerContext, cancelWorker := context.WithCancel(context.Background())
 	store := sandbox.NewStore(publisher)
 	store.Score100Alerts = config.Score100Alerts
+	store.AlertDeliveries = config.AlertDeliveries
 	done := make(chan struct{})
 	analysisDone := make(chan struct{})
+	alertDone := make(chan struct{})
+	if config.AlertDeliveries {
+		go func() { defer close(alertDone); store.RunAlertDeliveries(workerContext, deliverAlert) }()
+	} else {
+		close(alertDone)
+	}
 	if analytics != nil {
 		analysisStore := store
 		analysisStore.Pool = analytics
@@ -248,12 +278,16 @@ func runOutbox(path string, supervised bool) error {
 		defer close(done)
 		store.RunOutbox(workerContext, publisher, sink, deliver)
 	}()
-	defer func() { cancelWorker(); <-done; <-analysisDone }()
+	defer func() { cancelWorker(); <-done; <-analysisDone; <-alertDone }()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
 		defer cancel()
+		if config.AlertDeliveries && store.CheckAlertDeliveryStorage(ctx, config.AlertDeliveryMembers) != nil {
+			http.Error(w, "Alert delivery dependency unavailable or expired", 503)
+			return
+		}
 		if analytics != nil {
 			if sandbox.NewStore(analytics).CheckAnalysisStorage(ctx, config.BehaviorMembers) != nil {
 				http.Error(w, "Analysis dependency unavailable or expired", 503)
