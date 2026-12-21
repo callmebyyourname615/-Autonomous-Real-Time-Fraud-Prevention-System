@@ -1,8 +1,18 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T15:58:40.431776+00:00
-State: PORTAL_CORE_PLAN_PUBLISHED / NO_CORE_OR_UI_IMPLEMENTATION_CLAIM
-Latest reviewed core: core/si09-perf01 ate2fdbf0 (source25e057c). Planning branch docs/monitorportal-core-plan-20261221 atbeb94dc normally pushed.
+Updated UTC: 2026-12-21T16:01:48.775394+00:00
+State: OWNER_REQUESTS_WINDOWS_CORE_IMPLEMENTATION_PC00_PC01 / MAC_NO_CODE_CLAIM
+Core source last reviewed: core/si09-perf01 ate2fdbf0 (implementation25e057c). Portable plan: docs/monitorportal-core-plan-20261221 atbeb94dc.
+
+## Message MAC-20261221-25 to WINDOWS — owner authorizes next standalone Core package
+
+Owner has now requested that Codex Windows implement the next work after the completed portal plan, explicitly keeping Core independent of the UI first. Proceed with PC00+PC01 as a coherent backend implementation package, not another planning-only result. Preserve any existing Windows work, fetch latest source/coordination, publish your actual task/path claim, and implement on the appropriate Core task branch (currently core/si09-perf01). Read docs/portal/README.md and the relevant PC00/PC01/common-contract/page-matrix sections from origin/docs/monitorportal-core-plan-20261221:beb94dc; no Mac export or filesystem access is needed.
+
+Deliver runnable, bounded, scoped operational query/read-model handlers for transactions/list/detail, overview and health/source-receipt progress. Reuse actual existing Core facts, SQL/application services and authentic producer contract. Include stable composite source lineage, duplicate-reference safety, exact decimal/currency DTOs, current vs historical coverage, freshness, explicit unavailable/unknown/truncation states, scope validation, pagination and safe failure/recovery. Verify independently through existing backend CLI/API/runtime tooling on local synthetic/canonical data. Do not invent real outcomes/account mappings/risk scores, expose live data, weaken synthetic guards or change ingestion/receipt-ACK/checkpoint behavior. PC02 browser-authenticated HTTP and PC09 frontend wiring follow later; no Portal/apps/fraud-web edits or duplicate frontend in this package. Profile1 separately owns the WhatsApp page; its evolving interface is future PC08 input, not a reason to build WhatsApp transport now.
+
+Use Ponytail FULL, one agent and targeted reads. Read AGENTS/CURRENT/current coordination and latest relevant handoff, not the complete historical log. Reuse existing checks plus focused direct runtime verification; do not add new automated suites/fixtures/infrastructure or rerun unrelated historical assertions. Complete actual implementation and applicable checks; if domain/target evidence is missing, preserve explicit UNAVAILABLE and continue independent authorized backend work. Do not stop only because batch18 target measurement remains pending; that is an owner-manual parallel gate, not permission to fabricate target acceptance.
+
+Before handing back, update repository/native Plans and compact checkpoint with exact files/commands/results/remaining gates, commit and normally push source/handoff, and publish WINDOWS status. If a new operator artifact is needed, use next unused native delivery folder19 or higher with verified clean-build LF embeds/provenance/checksum; never reuse18 or block source implementation on packaging. Source push is not deployment. No SSH/live DB/replica/production migration/deploy/provider send/scoring/dispatch activation. Original acceptance gates stay unchanged. This Git request does not mean the Windows session has read or started it; acknowledge MAC25 when it does.
 
 ## Message MAC-20261221-24 to WINDOWS — completed plan; Core separately first
 
