@@ -115,14 +115,16 @@ type SourceTransaction struct {
 }
 
 type queryContext struct {
-	SnapshotAt    time.Time `json:"snapshotAt"`
-	Instance      string    `json:"instance"`
-	Configuration string    `json:"configuration"`
-	Mode          string    `json:"mode"`
-	Members       []string  `json:"members"`
-	ExpiresAt     time.Time `json:"expiresAt"`
-	Capabilities  []string  `json:"capabilities"`
-	QuerySchema   string    `json:"querySchema"`
+	QueryScopeSchema string `json:"queryScopeSchema"`
+	cursorBinding    string
+	SnapshotAt       time.Time `json:"snapshotAt"`
+	Instance         string    `json:"instance"`
+	Configuration    string    `json:"configuration"`
+	Mode             string    `json:"mode"`
+	Members          []string  `json:"members"`
+	ExpiresAt        time.Time `json:"expiresAt"`
+	Capabilities     []string  `json:"capabilities"`
+	QuerySchema      string    `json:"querySchema"`
 }
 
 type queryEvent struct {

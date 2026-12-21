@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "mode": "SYNTHETIC",
+  "identityMode": "LOCAL_MTLS_SYNTHETIC",
+  "origin": "https://127.0.0.1:13443",
+  "certificate": "private/server.crt",
+  "privateKey": "private/server.key",
+  "clientCa": "private/ca.crt",
+  "bindings": "private/portal-bindings.json",
+  "worker": "REQUIRED_ABSOLUTE_VERIFIED_WORKER_PATH",
+  "workerSha256": "UNAVAILABLE_REPLACE_WITH_ACTUAL_VERIFIED_SHA256",
+  "observationConfig": "private/intake.json",
+  "queryRole": "lmps_query",
+  "auditFile": "private/portal-security.jsonl",
+  "maxAuditBytes": 1048576,
+  "sessionSeconds": 300,
+  "maxSessions": 64,
+  "maxInflight": 8,
+  "requestsPerMinute": 120
+}

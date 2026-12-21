@@ -1,6 +1,6 @@
 # PC00 + PC01 executable Core query contract
 
-Contract: `lmps-core-operational-query-v1`. The executable input/output schemas are the exported Go DTOs in `packages/observations/query_contracts.go`; `QueryCore` is the independently callable handler. The existing worker exposes the same implementation through `query-core`. The versioned route namespace `/api/portal/v1` is reserved for PC02; there is no HTTP/session implementation or Portal connector in this package. The imported planning review at beb94dc remains a planning snapshot.
+Contract: `lmps-core-operational-query-v1`. The executable input/output schemas are the exported Go DTOs in `packages/observations/query_contracts.go`; `QueryCore` is the independently callable operator handler. The existing worker exposes it through `query-core`. [PC02](PC02_HTTP_SESSION.md) adds `/api/portal/v1` through `QueryCoreScoped` with mandatory user authorization intersected with service permissions; operator authority alone is never HTTP user authorization. No Portal connector is included. The imported planning review at beb94dc remains a planning snapshot.
 
 ## Authority and capabilities
 

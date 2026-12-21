@@ -249,7 +249,7 @@ func run(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action strin
 // Execute is an explicit observation-only mode; it never invokes synthetic payment handlers or dispatch.
 func Execute(path, action string) error {
 	switch action {
-	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history", "query-core", "migrate-query", "configure-query",
+	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history", "query-core", "query-portal", "migrate-query", "migrate-query-scope", "configure-query",
 		"migrate-processing", "configure-processing", "check-processing", "run-processing",
 		"migrate-normalization", "configure-normalization", "check-normalization",
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
@@ -274,10 +274,13 @@ func Execute(path, action string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if action == "query-portal" {
+		return executePortalQuery(ctx, c)
+	}
 	if action == "query-core" {
 		return executeCoreQuery(ctx, c)
 	}
-	if action == "migrate-query" || action == "configure-query" {
+	if action == "migrate-query" || action == "migrate-query-scope" || action == "configure-query" {
 		startup, cancel := context.WithTimeout(ctx, 35*time.Second)
 		defer cancel()
 		pool, err := openPool(startup, c, true)
@@ -285,7 +288,11 @@ func Execute(path, action string) error {
 			return err
 		}
 		defer pool.Close()
-		err = queryAdmin(startup, pool, c, action == "migrate-query")
+		if action == "migrate-query-scope" {
+			err = queryScopeAdmin(startup, pool, c)
+		} else {
+			err = queryAdmin(startup, pool, c, action == "migrate-query")
+		}
 		code := "CHECKS_PASSED"
 		if err != nil {
 			code = err.Error()

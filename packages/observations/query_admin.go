@@ -49,10 +49,12 @@ func queryAdmin(ctx context.Context, pool *pgxpool.Pool, c *Configuration, migra
 		}
 	}
 	var valid bool
-	if tx.QueryRow(ctx, `SELECT (SELECT count(*)=1 AND bool_and(version=1 AND sha256=$1) FROM fraud_query.schema_migrations)
+	if tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM fraud_query.schema_migrations WHERE version=1 AND sha256=$1)
+ AND NOT EXISTS(SELECT FROM fraud_query.schema_migrations WHERE version NOT IN (1,2)
+ OR (version=1 AND sha256<>$1) OR (version=2 AND sha256<>$2))
  AND (SELECT nspowner=(SELECT oid FROM pg_roles WHERE rolname=current_user) FROM pg_namespace WHERE nspname='fraud_query')
  AND NOT EXISTS(SELECT FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
- WHERE n.nspname='fraud_query' AND (NOT p.prosecdef OR p.proowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)))`, queryDigest()).Scan(&valid) != nil || !valid {
+	 WHERE n.nspname='fraud_query' AND (NOT p.prosecdef OR p.proowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)))`, queryDigest(), queryScopeDigest()).Scan(&valid) != nil || !valid {
 		return failure("CORE_QUERY_SCHEMA_MISMATCH")
 	}
 	if !migrate {
@@ -81,6 +83,10 @@ func queryAdmin(ctx context.Context, pool *pgxpool.Pool, c *Configuration, migra
  expires_at=excluded.expires_at,enabled=true`, role, c.id, caps, c.ExpiresAt); err != nil {
 			return failure("CORE_QUERY_BINDING_UNAVAILABLE")
 		}
+		var scoped bool
+		if tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM fraud_query.schema_migrations WHERE version=2 AND sha256=$1)", queryScopeDigest()).Scan(&scoped) != nil {
+			return failure("CORE_QUERY_SCHEMA_MISMATCH")
+		}
 		name := pgx.Identifier{role}.Sanitize()
 		for _, statement := range []string{
 			"GRANT USAGE ON SCHEMA fraud_query TO " + name,
@@ -91,6 +97,53 @@ func queryAdmin(ctx context.Context, pool *pgxpool.Pool, c *Configuration, migra
 				return failure("CORE_QUERY_BINDING_UNAVAILABLE")
 			}
 		}
+		if scoped {
+			for _, signature := range []string{"context_scoped(text,text,text[],text[])", "read_scoped(text,text,text,timestamptz,timestamptz,bigint,bigint,bigint,timestamp,text,text,text[],text[])"} {
+				if _, err = tx.Exec(ctx, "GRANT EXECUTE ON FUNCTION fraud_query."+signature+" TO "+name); err != nil {
+					return failure("CORE_QUERY_BINDING_UNAVAILABLE")
+				}
+			}
+		}
+
+	}
+	if tx.Commit(ctx) != nil {
+		return failure("CORE_QUERY_ADMIN_COMMIT_UNCERTAIN")
+	}
+	return nil
+}
+
+// queryScopeAdmin applies only the additive read-scope lineage, never a source/ingest migration.
+func queryScopeAdmin(ctx context.Context, pool *pgxpool.Pool, c *Configuration) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return failure("CORE_QUERY_ADMIN_UNAVAILABLE")
+	}
+	defer tx.Rollback(context.Background())
+	if _, err = tx.Exec(ctx, "SET LOCAL lock_timeout='1s';SET LOCAL statement_timeout='30s'"); err != nil {
+		return failure("CORE_QUERY_ADMIN_UNAVAILABLE")
+	}
+	if err = verifyInspectionScope(ctx, tx, c); err != nil {
+		return err
+	}
+	var valid bool
+	if tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(15709001) AND EXISTS(SELECT FROM fraud_query.schema_migrations WHERE version=1 AND sha256=$1)
+ AND (SELECT nspowner=(SELECT oid FROM pg_roles WHERE rolname=current_user) FROM pg_namespace WHERE nspname='fraud_query')`, queryDigest()).Scan(&valid) != nil || !valid {
+		return failure("CORE_QUERY_SCHEMA_MISMATCH")
+	}
+	var exists bool
+	if tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM fraud_query.schema_migrations WHERE version=2)").Scan(&exists) != nil {
+		return failure("CORE_QUERY_SCHEMA_MISMATCH")
+	}
+	if !exists {
+		if _, err = tx.Exec(ctx, queryScopeSQL); err != nil {
+			return failure("CORE_QUERY_SCOPE_MIGRATION_UNAVAILABLE")
+		}
+		if _, err = tx.Exec(ctx, "INSERT INTO fraud_query.schema_migrations(version,sha256) VALUES(2,$1)", queryScopeDigest()); err != nil {
+			return failure("CORE_QUERY_SCOPE_MIGRATION_UNAVAILABLE")
+		}
+	}
+	if tx.QueryRow(ctx, "SELECT sha256=$1 FROM fraud_query.schema_migrations WHERE version=2", queryScopeDigest()).Scan(&valid) != nil || !valid {
+		return failure("CORE_QUERY_SCHEMA_MISMATCH")
 	}
 	if tx.Commit(ctx) != nil {
 		return failure("CORE_QUERY_ADMIN_COMMIT_UNCERTAIN")

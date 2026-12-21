@@ -1,6 +1,6 @@
 # Standalone operational Core queries
 
-PC00+PC01 use the existing fraud-worker and database with a separate read-only identity. Read [the executable contract](../portal/CORE_QUERY_CONTRACT.md). These commands are local synthetic examples; target migration/adoption remains a separate owner-manual approval. They do not create a Portal endpoint or connect a UI. Batch18 target measurement remains independently operator-owned.
+PC00+PC01 use the existing fraud-worker and database with a separate read-only identity. Read [the executable contract](../portal/CORE_QUERY_CONTRACT.md). These commands are local synthetic operator examples; target migration/adoption remains a separate owner-manual approval. The separately configured [PC02 boundary](portal-http.md) intersects verified user and service scope for HTTP; these operator commands do not establish user authorization or connect a UI. Batch18 target measurement remains independently operator-owned.
 
 ## Provision and verify independently
 

@@ -72,7 +72,7 @@ func decodeQueryCursor(c *Configuration, raw string, qc queryContext) (queryCurs
 	b, err := base64.RawURLEncoding.Strict().DecodeString(parts[0])
 	sig, sigErr := base64.RawURLEncoding.Strict().DecodeString(parts[1])
 	if err != nil || sigErr != nil || !hmac.Equal(sig, queryMAC(c, b)) || decodeClosed(b, &cursor, true) != nil ||
-		cursor.Version != 1 || cursor.Configuration != c.id || cursor.Instance != qc.Instance ||
+		cursor.Version != 1 || cursor.Configuration != cursorBinding(c, qc) || cursor.Instance != qc.Instance ||
 		cursor.IssuedAt.After(qc.SnapshotAt) || qc.SnapshotAt.Sub(cursor.IssuedAt) > 15*time.Minute {
 		return cursor, failure("CORE_QUERY_RESYNC_REQUIRED")
 	}
@@ -141,7 +141,7 @@ func queryFailure(r CoreQueryResponse, err error) (CoreQueryResponse, error) {
 	return r, failure(code)
 }
 
-func queryRead(ctx context.Context, tx pgx.Tx, c *Configuration, q CoreQuery, before, anchor int64) (queryRows, error) {
+func queryRead(ctx context.Context, tx pgx.Tx, c *Configuration, q CoreQuery, before, anchor int64, authority *QueryAuthority) (queryRows, error) {
 	var rows queryRows
 	var sid *int64
 	var st *time.Time
@@ -155,8 +155,13 @@ func queryRead(ctx context.Context, tx pgx.Tx, c *Configuration, q CoreQuery, be
 	from, _ := time.Parse(time.RFC3339Nano, q.From)
 	to, _ := time.Parse(time.RFC3339Nano, q.To)
 	var data []byte
-	err = tx.QueryRow(ctx, "SELECT fraud_query.read($1,$2,$3,$4,$5,$6,$7,$8::bigint,$9::timestamp,$10,$11)",
-		c.id, q.Resource, q.View, from, to, before, anchor, sid, st, q.Reference, q.Member).Scan(&data)
+	if authority == nil {
+		err = tx.QueryRow(ctx, "SELECT fraud_query.read($1,$2,$3,$4,$5,$6,$7,$8::bigint,$9::timestamp,$10,$11)",
+			c.id, q.Resource, q.View, from, to, before, anchor, sid, st, q.Reference, q.Member).Scan(&data)
+	} else {
+		err = tx.QueryRow(ctx, "SELECT fraud_query.read_scoped($1,$2,$3,$4,$5,$6,$7,$8::bigint,$9::timestamp,$10,$11,$12,$13)",
+			c.id, q.Resource, q.View, from, to, before, anchor, sid, st, q.Reference, q.Member, authority.Members, authority.Capabilities).Scan(&data)
+	}
 	if err != nil {
 		return rows, err
 	}
@@ -235,7 +240,7 @@ func queryPage(c *Configuration, q CoreQuery, qc queryContext, rows queryRows) (
 			before = rows.Items[n-1].EventID
 		}
 		if before != "0" {
-			value := encodeQueryCursor(c, queryCursor{Version: 1, Configuration: c.id, Instance: qc.Instance, IssuedAt: qc.SnapshotAt, Query: q, Anchor: rows.Anchor, Before: before})
+			value := encodeQueryCursor(c, queryCursor{Version: 1, Configuration: cursorBinding(c, qc), Instance: qc.Instance, IssuedAt: qc.SnapshotAt, Query: q, Anchor: rows.Anchor, Before: before})
 			next = &value
 		}
 	}
@@ -285,6 +290,10 @@ func queryFreshness(snapshot time.Time, source, receipt *time.Time, maxAge int) 
 
 // QueryCore executes only fixed, bounded, authorized read models, independently of a browser or HTTP server.
 func QueryCore(ctx context.Context, pool *pgxpool.Pool, c *Configuration, q CoreQuery) (CoreQueryResponse, error) {
+	return queryCore(ctx, pool, c, q, nil)
+}
+
+func queryCore(ctx context.Context, pool *pgxpool.Pool, c *Configuration, q CoreQuery, authority *QueryAuthority) (CoreQueryResponse, error) {
 	id, err := leaseToken()
 	r := CoreQueryResponse{Contract: CoreQueryContract, RequestID: id}
 	if err != nil || c == nil || len(c.Keys) == 0 || len(c.Keys[0].secret) != 32 {
@@ -309,11 +318,25 @@ func QueryCore(ctx context.Context, pool *pgxpool.Pool, c *Configuration, q Core
 	}
 	var data []byte
 	var qc queryContext
-	if err = tx.QueryRow(ctx, "SELECT fraud_query.context($1,$2)", c.id, q.Resource).Scan(&data); err != nil {
+	if authority == nil {
+		err = tx.QueryRow(ctx, "SELECT fraud_query.context($1,$2)", c.id, q.Resource).Scan(&data)
+	} else {
+		err = tx.QueryRow(ctx, "SELECT fraud_query.context_scoped($1,$2,$3,$4)", c.id, q.Resource, authority.Members, authority.Capabilities).Scan(&data)
+	}
+	if err != nil {
 		return queryFailure(r, err)
 	}
 	if json.Unmarshal(data, &qc) != nil || qc.QuerySchema != queryDigest() || qc.Configuration != c.id || qc.Mode != c.Mode {
 		return queryFailure(r, failure("CORE_QUERY_SOURCE_UNAVAILABLE"))
+	}
+	if authority != nil {
+		if qc.QueryScopeSchema != queryScopeDigest() {
+			return queryFailure(r, failure("CORE_QUERY_SOURCE_UNAVAILABLE"))
+		}
+		qc.cursorBinding = authorityBinding(c, authority)
+		if authority.ExpiresAt.Before(qc.ExpiresAt) {
+			qc.ExpiresAt = authority.ExpiresAt
+		}
 	}
 	before, anchor := int64(0), int64(0)
 	if q.Cursor != "" {
@@ -344,14 +367,14 @@ func QueryCore(ctx context.Context, pool *pgxpool.Pool, c *Configuration, q Core
 	if err != nil {
 		return queryFailure(r, err)
 	}
-	r.Metadata = &CoreQueryMetadata{Mode: qc.Mode, SnapshotAt: qc.SnapshotAt, Configuration: qc.Configuration, Members: qc.Members, ScopeExpires: qc.ExpiresAt}
+	r.Metadata = &CoreQueryMetadata{Mode: qc.Mode, SnapshotAt: qc.SnapshotAt, Configuration: cursorBinding(c, qc), Members: qc.Members, ScopeExpires: qc.ExpiresAt}
 	if q.Resource == "capabilities" {
 		r.State, r.Data = "AVAILABLE", coreCapabilities(qc)
 		r.Metadata.Coverage = QueryCoverage{Basis: "SERVER_CAPABILITY_REGISTRY", Retention: "NOT_APPLICABLE", KnownAtTimeHistory: "NOT_APPLICABLE", Consistency: "TRANSACTION_SNAPSHOT", RemainingScanComplete: true,
 			CountMeaning: "SERVER_REGISTRY_NOT_SOURCE_COUNTS", ScopedTotals: "NOT_APPLICABLE", UnavailableReasons: []string{}}
 		r.Metadata.Freshness = QueryFreshness{State: "NOT_APPLICABLE", Reason: "CONFIGURATION_AND_CAPABILITY_SNAPSHOT"}
 	} else {
-		rows, err := queryRead(ctx, tx, c, q, before, anchor)
+		rows, err := queryRead(ctx, tx, c, q, before, anchor, authority)
 		if err != nil {
 			return queryFailure(r, err)
 		}
@@ -390,7 +413,7 @@ func QueryCore(ctx context.Context, pool *pgxpool.Pool, c *Configuration, q Core
 				} else {
 					historyQuery := q
 					historyQuery.Resource, historyQuery.View = "transactions", "EVENT_HISTORY"
-					history, err := queryRead(ctx, tx, c, historyQuery, 0, anchor)
+					history, err := queryRead(ctx, tx, c, historyQuery, 0, anchor, authority)
 					if err != nil {
 						return queryFailure(r, err)
 					}
@@ -426,7 +449,7 @@ func QueryCore(ctx context.Context, pool *pgxpool.Pool, c *Configuration, q Core
 			}
 			r.Metadata.Coverage.Basis += "_BOUNDED_SAMPLE_AGGREGATES"
 			if !rows.ScanComplete && rows.ScanLast != "0" {
-				value := encodeQueryCursor(c, queryCursor{Version: 1, Configuration: c.id, Instance: qc.Instance, IssuedAt: qc.SnapshotAt, Query: q, Anchor: rows.Anchor, Before: rows.ScanLast})
+				value := encodeQueryCursor(c, queryCursor{Version: 1, Configuration: cursorBinding(c, qc), Instance: qc.Instance, IssuedAt: qc.SnapshotAt, Query: q, Anchor: rows.Anchor, Before: rows.ScanLast})
 				r.Metadata.NextCursor = &value
 			}
 			rows.Data["unsupportedFacts"] = unsupportedQueryFacts()
