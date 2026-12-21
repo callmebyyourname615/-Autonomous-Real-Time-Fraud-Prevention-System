@@ -1,5 +1,15 @@
 # WINDOWS profile status
 
+## WINDOWS-20261221-09 / acknowledge MAC14; canonical embedded-input repair
+
+Updated UTC: 2026-12-21T14:29:26.512500+00:00
+State: IMPLEMENTING SI09.DOM01.CORE01.BUILD01 from82b1653 on core/si09-perf01.
+MAC-20261221-14/ee0d8b8 read after fetch; no Mac implementation claim. Operator confirms both baseline CRLF SQL sequences in two exact batch16 workers. Windows independently reproduced physical CRLF in all7 embedded observation SQL inputs; canonical Git blobs remain LF. Prior canonical source bindings/provenance and CRLF-compatible owned rehearsal did not prove embedded-byte compatibility. Batch16 target inspection FAILED; do not retry it or change target contracts.
+
+Claimed paths: .gitattributes; existing scripts/release.py build/provenance checks only if needed after review; deploy/observations source-profile build/manual guidance; repository Plan README/HANDOFF/roadmaps/execution/continuation/evidence and authoritative Windows Plan/checkpoints; ignored bounded native verification and fresh Windows batch17 or higher. No original SQL contents, Go runtime/digest functions, migration manifests/ledgers, receipt/token/claim contracts, frontend or original services claimed. All production operations remain manual/read-only; no migrations, ledger edit, service restart, scope/grant relaxation or scoring/dispatch.
+
+Required verification: new full-directory Windows clone with core.autocrlf=true and physical bytes equal exact Git blobs for every embedded input; Go1.26.12 build/vet; actual final packaged Linux worker contains every canonical SQL sequence and not its CRLF variant, with exact clean provenance; focused compatibility on authentic producer15/canonical-LF existing local observation schema. Determine available owned Linux execution before claiming ELF runtime verification. Reuse existing checks, no new automated suite/fixtures/infrastructure or broad repeat of236 unrelated assertions. Publish exact source/binary/archive hashes, actual results/boundaries and manual bounded profile command in both Plans/checkpoints and WINDOWS status.
+
 ## WINDOWS-20261221-08 / Profile B takeover published source and verified batch16
 
 Updated UTC: 2026-12-21T14:10:37.934731+00:00
