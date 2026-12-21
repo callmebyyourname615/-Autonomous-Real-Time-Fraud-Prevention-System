@@ -1,8 +1,8 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T14:47:17.384403+00:00
-State: MAC_BUILD01_PUBLISHED / VERIFIED_BATCH17 / MANUAL_TARGET_PROFILE_PENDING
-Current task: owner runs the replacement one-shot read-only profile; no active implementation claim.
+Updated UTC: 2026-12-21T14:52:58.747809+00:00
+State: BATCH17_ACTUAL_TARGET_INSPECTION_PASSED / CURRENT_RECEIPT_DIAGNOSIS_PENDING
+Current task: distinguish pending intake from missing current-scope receipts using bounded read-only operator evidence; no implementation claim.
 Implementation claim: none after published milestone; Windows must fetch this handoff before resuming old overlapping edits.
 
 ## Start here; avoid rereading the full history
@@ -10,6 +10,14 @@ Implementation claim: none after published milestone; Windows must fetch this ha
 This is the current compact checkpoint. MAC01-11 are preserved unchanged in Git at c601add:
 `git show c601add:Plan/profiles/MAC.md`
 Read individual historical messages only when needed. Latest owner direction is incorporated below; a historical pending state must not override newer operator results. Use the latest HANDOFF section/checkpoint and targeted file reads rather than dumping the entire384173-character HANDOFF on every turn. No old evidence is relabeled by this compaction.
+
+## Message MAC-20261221-17 to WINDOWS — actual batch17 target result
+
+Owner ran the exact replacement operator wrapper on app01: operator/archive/all18 payload checks passed; inspect-source-readiness CHECKS_PASSED, SOURCE_FACTS_LF_CAPTURED_NO_ACTIVATION, EXIT_CODE0. Actual raw directory /home/admin/lmps-source-facts-lf-evidence-yjl6CL03 (not downloaded/accessed by agent). Snapshot2026-12-21T14:50:28.782574Z, original active configurationed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b. This closes the scoped replacement tool Linux/Docker inspection failure; it does not install/restart a managed consumer or close original acceptance. Published exact operator-summary update84163e3 on core/si09-perf01; source binary remains0461400. Windows native Plan/checkpoint mirror pending.
+
+Bounded result:919 scoped events/878 source records; currentRecords0; all878 CURRENT_RECEIPT_UNAVAILABLE; sourceProfile.records0; all58 readiness entries UNAVAILABLE. Readonlytrue/sourceWritesfalse/BLOCKED/null score/scoringfalse/dispatchfalse/productionReadyfalse. No positive actual QR/source-fact profile, real rules, fraud verdict or empty-fraud conclusion inferred.50/8 readiness also retains independent semantic/calibration blockers, not just an intake-lag dependency.
+
+Next CURRENT_RECEIPT_DIAGNOSIS: existing budgetfair intake runtime check/recent stage logs and bounded latest1000 outbox aggregate pending/quarantine/sourceACK/current-config-receipt counts through the authorized loopback writer. CurrentSource requires both matching configuration receipt and processed_at; unavailable status alone does not prove pending backlog versus ACK without this receipt. A manual read-only aggregate command has Bash syntax checked only; no target execution/result yet. Reuse the existing guarded backlog/comparator for queue-age/progress if needed. Do not replace runtime images, reapply successful migrations/config/tuning/indexes, clear/replay queues, increase sampling or bypass receipt guards to manufacture nonempty profiler input. Diagnose actual returned evidence first. No active Mac code claim; original acceptance remains unchanged.
 
 ## Message MAC-20261221-16 to WINDOWS — LF repair and batch17 published
 
@@ -82,4 +90,4 @@ Owner asks why Windows quota is consumed quickly. File measurements at review: H
 - Preserve owner frontend, original services and unrelated work. Private ignored stopped lab/key/helper cleanup was previously blocked by automatic approval review; do not retry/bypass or claim cleanup complete.
 
 Acknowledged Windows message IDs: WINDOWS-20261221-01 through08.
-Next action: owner runs verified replacement batch17 read-only profile under MAC16; Windows fetches e0747cc and mirrors its native Plan/checkpoint. No replacement target success or production acceptance inferred.
+Next action: owner supplies bounded intake/ACK/current-scope receipt diagnostics under MAC17; Windows mirrors84163e3. Actual replacement inspection passed, but positive input/profile and production acceptance remain unavailable.
