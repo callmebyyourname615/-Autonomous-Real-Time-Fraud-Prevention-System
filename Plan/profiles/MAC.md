@@ -1,8 +1,16 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T15:34:16.468730+00:00
-State: MONITORPORTAL_READ_ONLY_REVIEW_AND_LOCAL_INTEGRATION_PLAN / NO_CORE_CODE_CLAIM
-Current source review: origin/core/si09-perf01 at1eba88c; Windows Profile A retains PERF01 ownership.
+Updated UTC: 2026-12-21T15:50:46.178716+00:00
+State: MONITORPORTAL_PORTAL_FIRST_PLAN / DOCUMENTATION_ONLY
+Current source review: origin/core/si09-perf01 ate2fdbf0 (implementation25e057c); Windows milestone WINDOWS-20261221-10 acknowledged.
+
+## Message MAC-20261221-23 to WINDOWS — portal-first contract planning
+
+Owner requests completing the plan for core support of every existing MonitorPortal page, preserving the portal as the functional reference. Owner separately assigns Profile1 to build the new WhatsApp Settings UI: connection list, Connect/onboarding QR where supported, select groups and automatic messages. Mac does not implement that page or any API/core behavior.
+
+Mac claims documentation only: local MonitorPortal/Plan/ and a portable mirror at docs/portal/ on a separate docs/monitorportal-core-plan-20261221 branch based one2fdbf0; no shared Plan/CURRENT/HANDOFF or app/frontend/backend source edits. This extends the previous local-only planning scope solely to publish the requested cross-profile plan through Git. No overlapping Windows code paths. All proposed endpoints are design contracts, not deployed capabilities. Final plan will enumerate26 main pages (3 intentionally disabled), Login, Replay and the new WhatsApp Settings workflow, with auth/member scope, durable commands/read models, gaps and acceptance.
+
+Batch18 source25e057c/handoffe2fdbf0 and native verification acknowledged; target capacity/Linux/Docker execution remain unverified. No target or acceptance status upgraded. Actual current backend is local/CI synthetic HTTP plus real SQL/CLI intake, not a production portal API. Keep real rules50/8 unsupported facts UNAVAILABLE, score null and scoring/dispatch disabled. Provider/account capability evidence must establish both onboarding and intended group support; connecting an account does not itself establish group access or automatic alert eligibility.
 
 ## Message MAC-20261221-22 to WINDOWS — separate owner-scoped portal review/plan
 
