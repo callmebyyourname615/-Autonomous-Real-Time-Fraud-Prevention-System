@@ -1,0 +1,13 @@
+# Core review inputs and invariants
+
+The SI08 owner-read-only review joins existing source mapping inspection with a bounded baseline over SI07 immutable evaluation snapshots and candidate replay through the exact SI06 evaluator. No new database object, service, detector, policy registry or persistent collector is introduced. See [operations](../../deploy/observations/CORE_REVIEW.md).
+
+Call path: fraud-worker observation-action review-core -> existing private Configuration loader and admin writer endpoint -> reviewCore REPEATABLE READ READ ONLY transaction -> existing lineage/scope checks -> verified retained result/job snapshots -> EvaluateActivityRules(nil) structural verification -> exact descriptive statistics and optional EvaluateActivityRules(candidate) -> commit read-only transaction -> fresh scope/expiry check -> one JSON review. Errors publish no partial review. Existing actions retain their interfaces.
+
+Baseline and candidate dates use the database snapshot clock. Current configuration, schema/producer witnesses, same capture activation, exact member set, complete UTC windows, count conservation/monotonicity, protected input digest, binding and independently computed retained result must agree. Completed results from prior policy bindings remain available for descriptive review; old configuration records never cross into a new scope. Current registered selection is never changed.
+
+Lookback24h,1440 snapshots,1MiB per input and64MiB total bound computation. Samples stream through the reader; raw snapshots are not retained in the report. Count arithmetic is math/big; percentile ordering and nearest-rank selection are exact, and means are rational strings. Warm-up and missing cutoffs cannot depress quantiles through invented zeros. Partially captured60-minute windows do not become hourly samples.
+
+Registered original-byte policy digests/version conflicts and private-file validation reuse the existing functions. Candidate validity is checked at database review time, per frozen snapshot and before publication. No historical snapshot is forced into a candidate's declared date range. Candidate counters are prospective-review evidence only, not fraud labels or authorization to dispatch. Current actor/runtime readiness and complete ingestion are independent of historical descriptive evidence.
+
+Financial state/account/time/currency declarations, thresholds, provider contracts and production acceptance remain explicit missing inputs. The legacy synthetic financial scorer is not used on these real-source observations. Existing applied SQL hashes and all source/ACK/identity/preparation/activity/evaluation records remain unchanged.

@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-12-20",
+  "purpose": "source-observation-intake-only",
+  "selection": "Owner explicitly selected all 19 codes in the supplied recent-event sample.",
+  "participantMatch": "both sender and receiver must be in scope",
+  "completeMemberInventory": false,
+  "activated": false,
+  "members": [
+    "ACLE", "BCEL", "BFL", "BOC", "EASYTAX", "ICBC", "IDB", "ITMX", "JDB",
+    "LDB", "LFX", "LVB", "MJB", "Mmoney.JDB", "PSV", "STB", "Umoney.MB", "VMB", "VTB"
+  ]
+}

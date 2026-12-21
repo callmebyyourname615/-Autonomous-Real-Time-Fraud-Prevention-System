@@ -1,0 +1,502 @@
+package observations
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const (
+	workTimeout    = 3 * time.Second
+	cleanupTimeout = 3 * time.Second
+	cycleTimeout   = 20 * time.Second
+)
+
+// Only fixed stages and bounded error codes belong in logs; database errors can contain payment data.
+func logObservationStage(stage string, started time.Time, err error) {
+	elapsed := time.Since(started)
+	if elapsed < time.Second && (err == nil || errors.Is(err, pgx.ErrNoRows)) {
+		return
+	}
+	code := "OK"
+	var pgErr *pgconn.PgError
+	switch {
+	case err == nil || errors.Is(err, pgx.ErrNoRows):
+	case errors.Is(err, context.DeadlineExceeded):
+		code = "CONTEXT_DEADLINE"
+	case errors.Is(err, context.Canceled):
+		code = "CONTEXT_CANCELED"
+	case errors.As(err, &pgErr) && len(pgErr.Code) == 5:
+		code = pgErr.Code
+		for _, ch := range code {
+			if (ch < 'A' || ch > 'Z') && (ch < '0' || ch > '9') {
+				code = "UNAVAILABLE"
+				break
+			}
+		}
+	default:
+		code = "UNAVAILABLE"
+	}
+	log.Printf("observation database: stage=%s elapsed_ms=%d code=%s", stage, elapsed.Milliseconds(), code)
+}
+
+type claimed struct {
+	EventID      int64
+	SourceID     int64
+	TxTime       time.Time
+	ObservedAt   time.Time
+	Payload      []byte
+	SourceDigest string
+}
+
+func leaseToken() (string, error) {
+	var token [16]byte
+	if _, err := rand.Read(token[:]); err != nil {
+		return "", failure("OBSERVATION_RANDOM_SOURCE_UNAVAILABLE")
+	}
+	token[6] = token[6]&0x0f | 0x40
+	token[8] = token[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", token[:4], token[4:6], token[6:8], token[8:10], token[10:]), nil
+}
+
+func consume(ctx context.Context, pool *pgxpool.Pool, c *Configuration) (bool, bool, error) {
+	token, err := leaseToken()
+	if err != nil {
+		return false, false, err
+	}
+	var e claimed
+	started := time.Now()
+	err = pool.QueryRow(ctx, `SELECT event_id,source_id,source_txtime,observed_at,payload,source_digest
+  FROM fraud_ingest.claim_observation($1,$2::uuid)`, c.id, token).Scan(&e.EventID, &e.SourceID, &e.TxTime, &e.ObservedAt, &e.Payload, &e.SourceDigest)
+	logObservationStage("claim", started, err)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, false, nil
+	}
+	if err != nil {
+		return false, false, failure("OBSERVATION_CLAIM_UNAVAILABLE")
+	}
+	p, err := DecodeTyped(e.Payload, e.SourceID, e.TxTime, c.Mode == "SYNTHETIC")
+	a := AssessIdentifiers(p)
+	sender, receiver := []Token{}, []Token{}
+	if err == nil && a.SenderKind == "SOURCE_REPRESENTATION" {
+		sender, err = c.tokens(*p.FromMember, *p.FromAccount)
+	}
+	if err == nil && a.ReceiverKind == "SOURCE_REPRESENTATION" {
+		receiver, err = c.tokens(*p.ToMember, *p.ToAccount)
+	}
+	code := "INVALID_SOURCE_OBSERVATION"
+	if err == nil {
+		s, _ := json.Marshal(sender)
+		r, _ := json.Marshal(receiver)
+		var accepted bool
+		started = time.Now()
+		err = pool.QueryRow(ctx, "SELECT fraud_ingest.accept_observation_v2($1,$2,$3::uuid,$4,$5::jsonb,$6::jsonb,$7)",
+			c.id, e.EventID, token, e.SourceDigest, string(s), string(r), a.QRStructure).Scan(&accepted)
+		logObservationStage("accept", started, err)
+		if err == nil {
+			if !accepted {
+				return false, false, failure("OBSERVATION_LEASE_LOST")
+			}
+			return true, false, nil
+		}
+		code = "OBSERVATION_STORAGE_UNAVAILABLE"
+	}
+	// A commit reply can be lost: retry checks ownership and cannot alter an already ACKed event.
+	cleanup, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
+	defer cancel()
+	var released bool
+	started = time.Now()
+	err = pool.QueryRow(cleanup, "SELECT fraud_ingest.retry_observation($1,$2,$3::uuid,$4)", c.id, e.EventID, token, code).Scan(&released)
+	logObservationStage("retry", started, err)
+	if err != nil {
+		return false, false, failure("OBSERVATION_RETRY_UNAVAILABLE")
+	}
+	if !released {
+		return false, false, failure("OBSERVATION_COMMIT_OR_LEASE_UNCERTAIN")
+	}
+	return true, true, nil
+}
+
+func run(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action string) error {
+	work := consume
+	prefix, component := "OBSERVATION", "observation intake"
+	interval := time.Second
+	heartbeat := func(ctx context.Context, state string, accepted, retried int) error {
+		_, err := pool.Exec(ctx, "SELECT fraud_ingest.heartbeat($1,$2,$3,$4)", c.id, state, accepted, retried)
+		return err
+	}
+	if action == "run-evaluation" {
+		if _, err := evaluationStatus(ctx, pool, c); err != nil {
+			return err
+		}
+		instance, err := leaseToken()
+		if err != nil {
+			return err
+		}
+		work, prefix, component = evaluateOne, "EVALUATION", "volume evaluation"
+		interval = 5 * time.Second
+		heartbeat = func(ctx context.Context, state string, accepted, retried int) error {
+			_, err := pool.Exec(ctx, "SELECT fraud_processing.heartbeat_evaluation($1,$2::uuid,$3,$4,$5)", c.id, instance, state, accepted, retried)
+			return err
+		}
+	} else if action == "run-processing" {
+		if _, err := processingStatus(ctx, pool, c); err != nil {
+			return err
+		}
+		instance, err := leaseToken()
+		if err != nil {
+			return err
+		}
+		work, prefix, component = processOne, "PROCESSING", "source preparation"
+		heartbeat = func(ctx context.Context, state string, accepted, retried int) error {
+			_, err := pool.Exec(ctx, "SELECT fraud_processing.heartbeat($1,$2::uuid,$3,$4,$5)", c.id, instance, state, accepted, retried)
+			return err
+		}
+	} else if _, err := status(ctx, pool, c); err != nil {
+		return err
+	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = heartbeat(cleanup, "STOPPED", 0, 0)
+	}()
+	delay := interval
+	for ctx.Err() == nil {
+		if !c.ExpiresAt.After(time.Now()) {
+			return failure(prefix + "_SCOPE_EXPIRED")
+		}
+		cycle, cancel := context.WithTimeout(ctx, cycleTimeout)
+		deadline, _ := cycle.Deadline()
+		accepted, retried := 0, 0
+		budgetReached := false
+		var cycleErr error
+		for n := 0; n < 50 && cycle.Err() == nil; n++ {
+			// Leave room for a full item and its independent uncertain-commit cleanup.
+			if time.Until(deadline) < workTimeout+cleanupTimeout+time.Second {
+				budgetReached = true
+				break
+			}
+			one, stop := context.WithTimeout(cycle, workTimeout)
+			found, retry, err := work(one, pool, c)
+			stop()
+			if err != nil {
+				cycleErr = err
+				break
+			}
+			if !found {
+				break
+			}
+			if retry {
+				retried++
+			} else {
+				accepted++
+			}
+		}
+		if cycle.Err() != nil && ctx.Err() == nil && cycleErr == nil {
+			cycleErr = failure(prefix + "_CYCLE_DEADLINE")
+		}
+		cancel()
+		if ctx.Err() != nil {
+			break
+		}
+		state := "READY"
+		if cycleErr != nil || retried > 0 {
+			state = "DEGRADED"
+		}
+		beat, stop := context.WithTimeout(ctx, 3*time.Second)
+		err := heartbeat(beat, state, accepted, retried)
+		stop()
+		if err != nil {
+			cycleErr = failure(prefix + "_SCOPE_OR_HEARTBEAT_UNAVAILABLE")
+		}
+		if cycleErr != nil {
+			log.Printf("%s degraded: code=%s accepted=%d retried=%d", component, cycleErr.Error(), accepted, retried)
+			delay *= 2
+			if delay > 30*time.Second {
+				delay = 30 * time.Second
+			}
+		} else {
+			delay = interval
+			if budgetReached {
+				log.Printf("%s progress: code=%s_CYCLE_BUDGET_REACHED accepted=%d retried=%d", component, prefix, accepted, retried)
+			}
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+		case <-timer.C:
+		}
+	}
+	return nil
+}
+
+// Execute is an explicit observation-only mode; it never invokes synthetic payment handlers or dispatch.
+func Execute(path, action string) error {
+	switch action {
+	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current",
+		"migrate-processing", "configure-processing", "check-processing", "run-processing",
+		"migrate-normalization", "configure-normalization", "check-normalization",
+		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
+		"migrate-evaluation", "configure-evaluation", "recover-evaluation", "check-evaluation", "inspect-evaluations", "run-evaluation", "review-core",
+		"migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case":
+	default:
+		return failure("INVALID_OBSERVATION_ACTION")
+	}
+	if (action == "check" || action == "run" || action == "check-processing" || action == "run-processing" || action == "check-normalization" || action == "check-activity" || action == "inspect-activity" || action == "inspect-activity-rules" || action == "check-evaluation" || action == "inspect-evaluations" || action == "run-evaluation" || action == "check-signal-cases") && os.Getenv("LMPS_OBSERVATION_ADMIN_DATABASE_URL") != "" {
+		return failure("OBSERVATION_ADMIN_CREDENTIAL_FORBIDDEN_IN_RUNTIME")
+	}
+	if action == "run-evaluation" && os.Getenv("LMPS_OBSERVATION_ACTIVITY_RULES_FILE") != "" {
+		return failure("EVALUATION_RUNTIME_POLICY_SELECTION_FORBIDDEN")
+	}
+	c, err := Load(path)
+	if err != nil {
+		return err
+	}
+	defer c.Clear()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	startup, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	admin := action == "migrate" || action == "configure" || action == "inspect-identifiers" || action == "inspect-mapping" || action == "inspect-current" || action == "migrate-processing" || action == "configure-processing" || action == "migrate-normalization" || action == "configure-normalization" || action == "migrate-activity" || action == "configure-activity" || action == "migrate-evaluation" || action == "configure-evaluation" || action == "recover-evaluation" || action == "review-core" || action == "migrate-signal-cases" || action == "configure-signal-cases" || action == "list-signal-cases" || action == "inspect-signal-case" || action == "ack-signal-case" || action == "resolve-signal-case"
+	pool, err := openPool(startup, c, admin)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	report := map[string]any{"mode": c.Mode, "action": action, "configuration": c.id, "identityContract": IdentityContract, "productionReady": false, "scoringEnabled": false}
+	switch action {
+	case "migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case":
+		report["signalCasesContract"], report["activitySignalOnly"], report["sourceWrites"] = SignalCasesContract, true, false
+		report["dispatchEnabled"], report["accountVerified"], report["coreStatus"], report["score"] = false, false, "BLOCKED", nil
+		if action == "migrate-signal-cases" || action == "configure-signal-cases" {
+			err = signalCaseAdmin(startup, pool, c, action == "migrate-signal-cases")
+		} else if action == "check-signal-cases" {
+			var status signalCaseStatus
+			status, err = checkSignalCases(startup, pool, c)
+			report["runtime"], report["readOnly"] = status, true
+		} else {
+			var result any
+			result, err = signalCaseOperation(startup, pool, c, action)
+			if err == nil {
+				report["result"] = result
+			}
+			report["readOnly"] = action == "list-signal-cases" || action == "inspect-signal-case"
+		}
+	case "review-core":
+		var review CoreReview
+		review, err = reviewCore(startup, pool, c)
+		if err == nil {
+			report["review"] = review
+		}
+		report["reviewContract"] = CoreReviewContract
+		report["readOnly"], report["sourceWrites"], report["dispatchEnabled"], report["accountVerified"] = true, false, false, false
+		report["coreStatus"], report["score"] = "BLOCKED", nil
+	case "migrate-evaluation", "configure-evaluation", "recover-evaluation", "check-evaluation", "inspect-evaluations":
+		report["evaluationContract"] = EvaluationContract
+		report["activitySignalOnly"] = true
+		report["sourceWrites"] = false
+		report["dispatchEnabled"] = false
+		report["accountVerified"] = false
+		report["coreStatus"] = "BLOCKED"
+		report["score"] = nil
+		if action == "check-evaluation" {
+			var status EvaluationStatus
+			status, err = evaluationStatus(startup, pool, c)
+			report["runtime"] = status
+			report["readOnly"] = true
+			if err == nil && !status.Ready {
+				err = failure("EVALUATION_WORKER_NOT_READY")
+			}
+		} else if action == "inspect-evaluations" {
+			var raw []byte
+			var view struct {
+				Runtime EvaluationStatus `json:"runtime"`
+			}
+			if pool.QueryRow(startup, "SELECT fraud_processing.inspect_evaluations($1)", c.id).Scan(&raw) != nil || json.Unmarshal(raw, &view) != nil {
+				err = failure("EVALUATION_INSPECTION_UNAVAILABLE")
+			} else {
+				err = validateEvaluationStatus(view.Runtime)
+				if err == nil {
+					report["inspection"] = json.RawMessage(raw)
+				}
+			}
+			report["readOnly"] = true
+		} else {
+			var identifier string
+			identifier, err = evaluationAdmin(startup, pool, c, action)
+			if identifier != "" {
+				report["operationId"] = identifier
+			}
+		}
+	case "inspect-activity-rules":
+		var batch ActivityReport
+		batch, err = readActivity(startup, pool, c, true)
+		if err == nil {
+			var rules *ActivityRules
+			rules, err = loadActivityRules(os.Getenv("LMPS_OBSERVATION_ACTIVITY_RULES_FILE"), c, batch.SnapshotAt)
+			if err == nil {
+				var evaluation ActivityRuleEvaluation
+				evaluation, err = EvaluateActivityRules(batch, rules)
+				if err == nil {
+					report["evaluation"] = evaluation
+					report["runtime"] = batch.Runtime
+				}
+			}
+		}
+		report["activityRulesContract"] = ActivityRulesContract
+		report["activitySignalOnly"] = true
+		report["declarationOnly"] = true
+		report["readOnly"] = true
+		report["sourceWrites"] = false
+		report["dispatchEnabled"] = false
+		report["accountVerified"] = false
+		report["coreStatus"] = "BLOCKED"
+		report["score"] = nil
+	case "migrate-activity", "configure-activity", "check-activity", "inspect-activity":
+		report["activityContract"] = ActivityContract
+		report["accountVerified"] = false
+		report["coreStatus"] = "BLOCKED"
+		report["score"] = nil
+		report["sourceWrites"] = false
+		if action == "check-activity" || action == "inspect-activity" {
+			var r ActivityReport
+			r, err = readActivity(startup, pool, c, action == "inspect-activity")
+			if err == nil {
+				report["runtime"] = r.Runtime
+				report["windowBasis"] = r.WindowBasis
+				if action == "inspect-activity" {
+					report["windows"] = r.Windows
+				}
+				if !r.Runtime.Ready {
+					err = failure("ACTIVITY_NOT_READY")
+				}
+			}
+			report["readOnly"] = true
+		} else {
+			err = activityAdmin(startup, pool, c, action == "configure-activity")
+		}
+	case "migrate-normalization", "configure-normalization", "check-normalization":
+		report["normalizationContract"] = RuntimeNormalizationContract
+		report["declarationOnly"] = true
+		report["accountVerified"] = false
+		report["coreStatus"] = "BLOCKED"
+		report["score"] = nil
+		report["sourceWrites"] = false
+		if action == "check-normalization" {
+			var s NormalizationStatus
+			s, err = normalizationStatus(startup, pool, c)
+			report["runtime"] = s
+			if err == nil && !s.Ready {
+				err = failure("NORMALIZATION_WORKER_NOT_READY")
+			}
+		} else {
+			var binding string
+			binding, err = normalizationAdmin(startup, pool, c, action == "configure-normalization")
+			if binding != "" {
+				report["normalizationBinding"] = binding
+			}
+		}
+	case "migrate-processing", "configure-processing":
+		err = processingAdmin(startup, pool, c, action == "configure-processing")
+		report["processingContract"] = ProcessingContract
+		report["coverage"] = "NEW_TYPED_RECEIPTS_ONLY"
+		report["sourceWrites"] = false
+		report["coreStatus"] = "BLOCKED"
+		report["score"] = nil
+	case "check-processing":
+		var s ProcessingStatus
+		s, err = processingStatus(startup, pool, c)
+		report["runtime"] = s
+		report["processingContract"] = ProcessingContract
+		report["coreStatus"] = "BLOCKED"
+		report["score"] = nil
+		report["sourceWrites"] = false
+		if err == nil && !s.Ready {
+			err = failure("PROCESSING_WORKER_NOT_READY")
+		}
+	case "migrate":
+		err = migrate(startup, pool)
+	case "configure":
+		err = configure(startup, pool, c)
+	case "check":
+		var s Status
+		s, err = status(startup, pool, c)
+		report["runtime"] = s
+		if err == nil && !s.IntakeReady {
+			err = failure("OBSERVATION_WORKER_NOT_READY")
+		}
+	case "inspect-current":
+		var mapping *SourceMapping
+		var batch CurrentSourceBatch
+		mapping, err = loadSourceMapping(os.Getenv("LMPS_OBSERVATION_MAPPING_FILE"), c, time.Now().UTC())
+		if err == nil {
+			batch, err = ReadCurrentSources(startup, pool, c, mapping)
+		}
+		if err == nil {
+			report["batch"] = batch
+		}
+		report["currentSourceContract"] = CurrentSourceContract
+		report["coverage"] = "BOUNDED_SAMPLE"
+		report["sampleEventIdLimit"] = 1000
+		report["lookbackHours"] = 1
+		report["readOnly"] = true
+		report["sourceWrites"] = false
+		report["projectionOnly"] = true
+		report["accountVerified"] = false
+		report["coreStatus"] = "BLOCKED"
+		report["score"] = nil
+	case "inspect-identifiers", "inspect-mapping":
+		var groups []identifierGroup
+		var mapping *SourceMapping
+		if action == "inspect-mapping" {
+			mapping, err = loadSourceMapping(os.Getenv("LMPS_OBSERVATION_MAPPING_FILE"), c, time.Now().UTC())
+			report["sourceMappingContract"] = SourceMappingContract
+			report["mappingVersion"] = "UNMAPPED"
+			report["projectionOnly"] = true
+			report["coreStatus"] = "BLOCKED"
+			report["score"] = nil
+			if err == nil && mapping != nil {
+				report["mappingVersion"] = mapping.document.Version
+				report["mappingSha256"] = mapping.digest
+			}
+		}
+		if err == nil {
+			groups, err = inspectIdentifiers(startup, pool, c, mapping, action == "inspect-mapping")
+		}
+		if err == nil {
+			report["groups"] = groups
+		}
+		report["sampleLimitPerCohort"] = 100
+		report["lookbackHours"] = 24
+		report["structureContract"] = "lmps-offline-utf16-tlv-30-38-62-v1"
+		report["readOnly"] = true
+		report["mappingStatus"] = "UNMAPPED"
+		report["accountVerified"] = false
+		report["sourceWrites"] = false
+	case "run", "run-processing", "run-evaluation":
+		cancel()
+		return run(ctx, pool, c, action)
+	}
+	if err != nil {
+		report["code"] = err.Error()
+		_ = json.NewEncoder(os.Stdout).Encode(report)
+		return err
+	}
+	report["code"] = "CHECKS_PASSED"
+	if json.NewEncoder(os.Stdout).Encode(report) != nil {
+		return failure("OBSERVATION_REPORT_UNAVAILABLE")
+	}
+	return nil
+}

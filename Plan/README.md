@@ -14,6 +14,8 @@ Core score100 qualification, durable alerts, existing-worker local receipts and 
 
 ## Start every session here
 
+For a new Codex profile, use the [continuous core implementation prompt](CONTINUE_CORE_PROMPT.md), then read the current handoff and task prerequisites.
+
 Latest status, **21 December 2026**: shared-source integration is through **SI09 case installation/startup**. Intake and evaluator recovered in the supplied observation window; the case schema/guards/private-base denial passed, and the empty case list matches NO_RULESET. **Next task: SI09.OP02**, a positive post-capture read-only case audit. Actual MATCH/triage, confirmed financial/account mapping, real rules/scoring, capacity and production acceptance remain open. Do not repeat the successful migration for routine checking.
 
 | Progress measure | Passed / total | Percentage |
@@ -28,7 +30,7 @@ Use the [shared-source roadmap](SHARED_SOURCE_ROADMAP.md) for SI01–SI09 status
 
 Current mode is OBSERVATION_SHADOW, rule state NO_RULESET, normalization UNMAPPED, core BLOCKED and score null; scoring/dispatch/account verification/productionReady remain false. Read the newest [handoff](HANDOFF.md) first. Older recovery failures, pre-renewal scopes and pending-deploy notes below it are historical, superseded where later evidence says so. The authoritative Windows Plan was unavailable; this update covers the repository Plan and operator-supplied target facts.
 
-Shared-source notes in HANDOFF include local release/source paths. This publication covers Plan and its evidence summary; implementation/operational code remains a separate source-publication task. No original production acceptance checkbox is closed by deployment alone.
+Shared-source notes in HANDOFF include local release/evidence paths. Plan was published first; the subsequent owner-requested implementation publication includes the observation worker package, existing-worker CLI integration, operation scripts/SQL and architecture guides. Private artifacts, keys and runtime configuration remain excluded. Source publication does not activate a release or close original production acceptance.
 
 1. Read the latest entry and blockers in [HANDOFF.md](HANDOFF.md), then check the phase list below. For the first session, start with [P00.01.1](P00.md) to appoint owners and prepare data requests.
 2. Run `python3 progress.py` from this directory for a read-only summary of the Markdown checklists. Without Python, read the unchecked items directly.

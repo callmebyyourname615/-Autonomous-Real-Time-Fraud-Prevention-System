@@ -13,6 +13,7 @@ import (
 
 	"lmps-secure/packages/contracts"
 	velocity "lmps-secure/packages/features"
+	"lmps-secure/packages/observations"
 )
 
 type batch struct {
@@ -57,15 +58,29 @@ func features(b batch) ([]contracts.Observation, error) {
 	return result, nil
 }
 func main() {
-	if environment := os.Getenv("LMPS_ENV"); environment != "" && environment != "local" && environment != "ci" {
-		log.Fatal("Only local and CI synthetic environments are supported")
-	}
+	sourceConfig := flag.String("observation-config", "", "explicit source-observation intake configuration")
+	sourceAction := flag.String("observation-action", "check", "intake: check, migrate, configure, inspect-identifiers, inspect-mapping, inspect-current, run; preparation: migrate-processing, configure-processing, check-processing, run-processing; normalization: migrate-normalization, configure-normalization, check-normalization; member activity: migrate-activity, configure-activity, check-activity, inspect-activity, inspect-activity-rules; durable evaluation: migrate-evaluation, configure-evaluation, check-evaluation, inspect-evaluations, recover-evaluation, run-evaluation; read-only review: review-core; signal cases: migrate-signal-cases, configure-signal-cases, check-signal-cases, list-signal-cases, inspect-signal-case, ack-signal-case, resolve-signal-case")
 	config := flag.String("outbox-config", "", "run the synthetic notification worker using this configuration")
 	supervised := flag.Bool("supervised-stdin", false, "drain the owned worker when its supervisor closes stdin")
 	rules := flag.String("candidate-rules", "", "replay a signed synthetic candidate without database or dispatch access")
 	ruleSignature := flag.String("candidate-signature", "", "candidate artifact signature")
 	rulePublic := flag.String("candidate-public", "", "externally trusted Ed25519 public key")
 	flag.Parse()
+	if *sourceConfig != "" {
+		if *config != "" || *supervised || *rules != "" || *ruleSignature != "" || *rulePublic != "" || flag.NArg() != 0 {
+			log.Fatal("observation intake cannot be combined with synthetic worker modes")
+		}
+		if err := observations.Execute(*sourceConfig, *sourceAction); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if *sourceAction != "check" {
+		log.Fatal("observation action requires an explicit configuration")
+	}
+	if environment := os.Getenv("LMPS_ENV"); environment != "" && environment != "local" && environment != "ci" {
+		log.Fatal("Only local and CI synthetic environments are supported")
+	}
 	if *rules != "" || *ruleSignature != "" || *rulePublic != "" {
 		if *config != "" || *supervised || *rules == "" || *ruleSignature == "" || *rulePublic == "" {
 			log.Fatal("candidate replay requires three files and no outbox/supervisor mode")

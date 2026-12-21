@@ -1,7 +1,7 @@
 {
   "asOf": "2026-12-21",
   "evidenceScope": "Local repository records and operator-supplied outputs; no direct agent server inspection",
-  "publicationScope": "Plan documents and sanitized summary only; implementation and operations source not included",
+  "publicationScope": "Plan snapshot published first; subsequent owner-requested commit publishes observation implementation/operational source and architecture guides. Private runtime configuration and artifacts remain excluded.",
   "authoritativeWindowsPlanInspected": false,
   "progress": {
     "coreEngineering": {
