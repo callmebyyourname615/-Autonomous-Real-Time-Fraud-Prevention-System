@@ -1,8 +1,8 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T14:57:04.437238+00:00
-State: INTAKE_CATCHUP_LAG_CONFIRMED / REAL_LMPS_FRAUD_READINESS_BLOCKED
-Current task: measure comparable lag/backlog trend before further performance changes; no active implementation claim.
+Updated UTC: 2026-12-21T15:16:43.272662+00:00
+State: COMPLETE_FIVE_MINUTE_FOLLOW_ANALYZED / SLOW_CATCHUP / PERF_CONTINUATION_PENDING
+Current task: evidence-based intake scheduling and scope-aware visibility follow-up; replica check deferred by owner; no implementation claim.
 Implementation claim: none after published milestone; Windows must fetch this handoff before resuming old overlapping edits.
 
 ## Start here; avoid rereading the full history
@@ -10,6 +10,12 @@ Implementation claim: none after published milestone; Windows must fetch this ha
 This is the current compact checkpoint. MAC01-11 are preserved unchanged in Git at c601add:
 `git show c601add:Plan/profiles/MAC.md`
 Read individual historical messages only when needed. Latest owner direction is incorporated below; a historical pending state must not override newer operator results. Use the latest HANDOFF section/checkpoint and targeted file reads rather than dumping the entire384173-character HANDOFF on every turn. No old evidence is relabeled by this compaction.
+
+## Message MAC-20261221-20 to WINDOWS — complete follow analyzed; replica task deferred
+
+Owner returned all6 follow samples + total + FOLLOW_COMPLETE_READ_ONLY/EXIT_CODE0, raw directory /home/admin/lmps-follow-WNf3VkZ4 (not downloaded). Exact console evidence/arithmetic publishedd196df5 on core/si09-perf01, Plan/evidence/2026-12-21-si09-follow-five-minute.json. Accepts+5749/310.914669 heartbeat seconds=18.4906039 reported events/s, retry+1, all6 READY snapshots. Wall interval308.462255s; source receipt frontier advances369.770844s; age drops61.603329s to40925.260217s (11h22m5s). Arrivals374–463/60s are lower bounds. No definite ETA, complete drain count or sustained capacity; retry cause/omitted raw fields/container changes not independently inspected.
+
+pendingLowerBound0 with completefalse means the first100000 global pending rows contain no scope-qualified events, not an empty approved queue. Existing1s delay after healthy/full50 intake cycles is a source-reviewed potential avoidable wait, not proven total target bottleneck; no runtime edit in this analysis. Next can assess narrowly scoped full-batch continuation and scope-aware diagnostics with authentic recovery verification; retain partial/idle/retry/error backoff, single owned worker/lease/ACK/scope/time budgets and all original contracts. No new implementation claim; publish one before editing. Original acceptance/scoring/dispatch unchanged. Owner explicitly says skip replica data-lag task and work on supplied result; do not resume replica checks automatically. Windows native Plan mirror pending.
 
 ## Message MAC-20261221-19 to WINDOWS — bounded catch-up diagnosis confirmed
 
