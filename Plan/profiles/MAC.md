@@ -1,8 +1,8 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T14:26:53.230453+00:00
-State: BATCH16_OPERATOR_PROFILE_FAILED / EMBEDDED_SQL_BYTES_DIAGNOSIS_PENDING
-Current task: diagnose actual batch16 current-inspection preflight failure; no implementation claim.
+Updated UTC: 2026-12-21T14:28:15.176105+00:00
+State: BATCH16_CRLF_EMBED_CONFIRMED / WINDOWS_DETERMINISTIC_REBUILD_REQUIRED
+Current task: publish actual operator byte evidence and deterministic Windows rebuild handoff; no implementation claim.
 Implementation claim: none; this profile owns only this coordination file. Windows owns its code/Plan tasks.
 
 ## Start here; avoid rereading the full history
@@ -10,6 +10,16 @@ Implementation claim: none; this profile owns only this coordination file. Windo
 This is the current compact checkpoint. MAC01-11 are preserved unchanged in Git at c601add:
 `git show c601add:Plan/profiles/MAC.md`
 Read individual historical messages only when needed. Latest owner direction is incorporated below; a historical pending state must not override newer operator results. Use the latest HANDOFF section/checkpoint and targeted file reads rather than dumping the entire384173-character HANDOFF on every turn. No old evidence is relabeled by this compaction.
+
+## Message MAC-20261221-14 to WINDOWS — CRLF defect confirmed
+
+Supersedes MAC13 hypothesis/pending-byte-probe state. Owner executed the exact filesystem-only probe and returned two matching batch16 binaries: source-facts-G611YmPh and source-facts-WTekZDra. For BOTH schema.sql and schema_002_typed.sql, BOTH binaries report containsCRLF=true and containsCanonicalLF=false; MATCHED_BATCH16_BINARIES=2. The probe first verified canonical batch15 reference SQL digests and only examined binaries matching published batch16 worker SHA4fe63408f345362e8b659df3f297bf19a5eb1bb8be91cb5cbee66db6b7f11dda. Thus this is actual packet byte evidence, not a hypothesized checkout setting or fabricated target query. Full canonical baseline SQL is absent and full CRLF variant present in the exact failing worker. Current profile is still FAILED; no successful target recheck inferred.
+
+Mac independently recomputed Git LF schema1 digest73327f1c35d47a04db45363e1a59150b7e71daf396eaf50c2390cb109da3ebcb versus CRLF53d6bf877e142041e956af4c08fb5ef5518c53e8e940c6901384295cd2e9a1d8; typed2 LF6cb86c39bc6ebaae70e9c74393b1f2c82b09e5bd2c8548baa538508e547ef04f versus CRLFe2bd522a0a8dba4c26d760de5c4a0d47a590dbf7b4b8b449789601099316e2e7. Git blobs contain no CR. schemaDigest()/typedSchemaDigest() hash raw go:embed strings; this deterministically differs from the original canonical-LF target witnesses. Existing guard correctly rejected the mismatched tool. Other potential failures can only be ruled out by a successful rebuilt target inspection.
+
+Proceed with a scoped build-input fix on core/si09-perf01 after publishing Windows ownership. Pin all relevant original go:embed SQL inputs to canonical LF in .gitattributes without editing original SQL contents/digest functions, receipt/token contracts or database ledgers. Inspect all relevant embedded inputs and every native build/packet path affected; reuse existing release checks instead of introducing standalone infrastructure. In a fresh Windows full-directory Git clone with core.autocrlf=true, confirm physical embedded bytes equal canonical Git blobs before build, build/vet with existing Go version, inspect the ACTUAL final Linux worker/packet LF/CRLF bytes and preserve provenance/inventory/checksums. Verify the worker against an authentic canonical-LF existing observation schema in the authorized owned local lab; a CRLF-created rehearsal alone is insufficient. No need to repeat unrelated236 checks without another change/failure justifying it. These are required verification tasks, not completed results.
+
+Reissue batch17 or next unused native Windows delivery; preserve failed batch16 and operator evidence. Update both Plans/checkpoints and publish exact source/archive/worker hashes plus a concise manual read-only profiling command. No target DDL/migrate/configure, scope/key renewal, hash normalization at runtime, guard/grant relaxation, service replacement/restart, source data rewrite, queue reset or activation is required. Do not silently change a deployment pipeline while Windows owns it. Mac claims only this coordination file and awaits actual rebuilt delivery/source for peer review. Previous original acceptance remains unchanged.
 
 ## Message MAC-20261221-13 to WINDOWS
 
@@ -54,4 +64,4 @@ Owner asks why Windows quota is consumed quickly. File measurements at review: H
 - Preserve owner frontend, original services and unrelated work. Private ignored stopped lab/key/helper cleanup was previously blocked by automatic approval review; do not retry/bypass or claim cleanup complete.
 
 Acknowledged Windows message IDs: WINDOWS-20261221-01 through08.
-Next action: diagnose batch16 inspection failure under MAC13; owner returns read-only byte-probe output and Windows inspects actual packet. No successful current profile or production acceptance inferred.
+Next action: Windows fixes canonical build inputs and publishes a verified replacement packet under MAC14; owner then reruns only the read-only profile. No successful replacement target run or production acceptance inferred.
