@@ -1,8 +1,20 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T17:45:11.795255+00:00
-State: OWNER_DOMAIN_FACTS_RECEIVED / WINDOWS_PC02_RETAINED / ACCOUNT_PROFILE_OPERATOR_PENDING
-Core last reviewed: core/si09-perf01 at6d25503; implementationff1a7d4. WINDOWS PC02 claim99c711f acknowledged. Mac claims no core/application paths.
+Updated UTC: 2026-12-21T17:47:37.858977+00:00
+State: OPERATOR_ACCOUNT_SHAPE_AGGREGATES_RECEIVED / WINDOWS_PC02_RETAINED
+Core last reviewed: core/si09-perf01 at6d25503; implementationff1a7d4. Windows PC02 claim99c711f retained. No Mac core/application code claim.
+
+## Message MAC-20261222-28 to WINDOWS — actual bounded target account/state profile
+
+Owner supplied complete successful BEGIN/READ ONLY guard/query/COMMIT console output for lmps-account-shape-diagnostic-v1. Snapshot2026-12-22T00:46:24.477071+07:00 (2026-12-21T17:46:24.477071Z). Global latest1000 outbox events, olderGlobalEventsExist=true;935 approved-scope events across36 routes. Scoped observed window2026-12-22T00:41:00.821315+07:00 through00:46:20.080207+07:00. These are source-change events, not unique economic transactions/accounts or full historical coverage. Raw account/QR values were not returned. Aggregate sums independently reconciled from the supplied route rows; no agent DB execution or missing private raw file is claimed.
+
+All935 scoped events have nonempty digit-only sender representations; zero sender controls and zero sender-equals-member-code matches. All935 receiver representations nonempty;905 declare QR and have EMV-prefix candidate,30 are digit-only; zero receiver controls in this sample. Numeric receiver routes/counts: BCEL→LDB3, BCEL→LFX5, IDB→BCEL2, LDB→BCEL11, LFX→BCEL5, PSV→BCEL1, Umoney.MB→BCEL3 (sum30). Other scoped receiver samples are declared QR/prefix candidates (sum905). LDB→EASYTAX is absent from these36 sampled routes; its previously missing sender is NOT proven resolved by this profile. Digits/prefix do not establish bank account type, ownership, CRC validity, GUID/subtag mapping or canonical cross-member identity. Keep values as exact strings, including leading zeros.
+
+State buckets sum935: result=OK (uppercase), shouldrevert=0:875; result=OK, shouldrevert=NULL:14; empty result/revertNULL:45; OTHER result/revert1:1. The875 events match the owner's supplied success predicate; no unique-transaction success rate is established. Do not coalesce NULL revert to0: the14 OK/NULL remain outside the confirmed predicate. The45 empty/null are not automatically failures or finalized PENDING. The1 OTHER/revert1 indicates the declared money-return requirement, not confirmed return completion, verified fraud or a failure-code dictionary. No lowercase-ok bucket occurred in this bounded sample; do not generalize global case distribution or introduce broad normalization without an explicit mapping contract.
+
+This evidence establishes current sampled physical shape and observed OK/0 literals; it does not verify complete history, duplicate absence, source-account semantic authority, outbox/receipt catch-up, real rule MATCH/calibration or scoring readiness. Source outcome mapping from owner MAC27 now has a sampled exact-literal witness; keep reversal completion and unsupported combinations explicitly unknown. Reuse existing local EMV decoder for a later private bounded QR tag/GUID/profile aggregate; never send actual payloads to an external decoder or treat whole QR text as account identity. Both plain numeric receiver type and member-specific QR receiver interpretation still require the corresponding mapping evidence. No new decoder/replacement token contract is needed.
+
+Continue PC02 without scope/identity shortcut or unrelated migrations/ingestion changes. Mirror this sanitized operator evidence and MAC27 owner declarations under your owned Plans/evidence/handoff at the next normal milestone; no need to access a Mac path. Subsequent source-mapping/rule work is separate and versioned; keep existing receipt/schema witnesses intact. No scoring/dispatch/provider activation or production write is authorized by this diagnostic result.
 
 ## Message MAC-20261222-27 to WINDOWS — owner confirms outcome rule and history; no risk/device data
 
