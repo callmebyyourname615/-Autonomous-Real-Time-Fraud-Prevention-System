@@ -12,12 +12,34 @@ SET LOCAL idle_in_transaction_session_timeout = '10s';
 SET LOCAL plan_cache_mode = force_generic_plan;
 
 DO $$
+DECLARE body_digest text; fn pg_proc;
 BEGIN
- IF NOT EXISTS(SELECT FROM pg_proc p WHERE p.oid='fraud_ingest.claim_observation(text,uuid)'::regprocedure
-  AND p.prosecdef AND p.proowner=(SELECT relowner FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass)
-  AND encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=
-   '37c147cc84847e0c99d70cde8b6295c9d386521d5d19311e32cb2cb2c9bf34f7') THEN
+ SELECT * INTO fn FROM pg_proc WHERE oid='fraud_ingest.claim_observation(text,uuid)'::regprocedure;
+ body_digest:=encode(sha256(convert_to(fn.prosrc,'UTF8')),'hex');
+ IF NOT fn.prosecdef OR fn.proowner<>(SELECT relowner FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass) THEN
   RAISE EXCEPTION 'DUE_DIAGNOSTIC_CLAIM_BODY_MISMATCH';
+ END IF;
+ IF to_regclass('fraud_ingest.claim_tuning_revisions') IS NULL THEN
+  IF body_digest<>'37c147cc84847e0c99d70cde8b6295c9d386521d5d19311e32cb2cb2c9bf34f7' THEN
+   RAISE EXCEPTION 'DUE_DIAGNOSTIC_CLAIM_BODY_MISMATCH';
+  END IF;
+ ELSE
+  IF body_digest<>'2385455f968098cf80f7fcfc8819bfbc6542f614d173f1519cd86b35cc43b356'
+   OR fn.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, fraud_ingest']::text[]
+   OR NOT EXISTS(SELECT FROM pg_class WHERE oid='fraud_ingest.claim_tuning_revisions'::regclass
+    AND relowner=fn.proowner AND obj_description(oid,'pg_class')='lmps-observation-due-claim-tuning-v1')
+   OR NOT EXISTS(SELECT FROM pg_trigger WHERE tgrelid='fraud_ingest.claim_tuning_revisions'::regclass
+    AND tgname='immutable_claim_tuning_revision' AND tgtype=27 AND tgenabled='O'
+    AND tgfoid='fraud_ingest.immutable_record()'::regprocedure) THEN
+   RAISE EXCEPTION 'DUE_DIAGNOSTIC_CLAIM_BODY_MISMATCH';
+  END IF;
+  IF (SELECT count(*) FROM fraud_ingest.claim_tuning_revisions)<>1 OR NOT EXISTS(
+   SELECT FROM fraud_ingest.claim_tuning_revisions WHERE revision=1 AND function_oid=fn.oid
+    AND previous_body_sha256='37c147cc84847e0c99d70cde8b6295c9d386521d5d19311e32cb2cb2c9bf34f7'
+    AND body_sha256=body_digest AND function_acl=COALESCE(fn.proacl::text,'DEFAULT')
+    AND source_index_sha256=(SELECT source_index_sha256 FROM fraud_ingest.schema_migrations WHERE version=1)) THEN
+   RAISE EXCEPTION 'DUE_DIAGNOSTIC_CLAIM_BODY_MISMATCH';
+  END IF;
  END IF;
  IF NOT EXISTS(SELECT FROM fraud_ingest.principals p
   JOIN fraud_ingest.configurations c ON c.id=p.configuration AND c.consumer=p.login

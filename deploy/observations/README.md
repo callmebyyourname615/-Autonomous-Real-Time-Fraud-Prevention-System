@@ -1,12 +1,16 @@
 # Separate observation-consumer rollout
 
+## Scoped due-claim continuation
+
+The actual batch13 scope-prefix diagnosis and forward-only claim remedy are documented in [OUTBOX_DUE_CLAIMS.md](OUTBOX_DUE_CLAIMS.md). Use its reviewed apply/read-only audit files; preserve the already installed exhausted-retry index and original producer/intake lineages. Application is manual and does not activate scoring, dispatch or production readiness.
+
 ## Source checkout and current status
 
-SI09.PERF01 read-only continuation: [bounded backlog/throughput and generic due-strategy investigation](OUTBOX_BACKLOG.md). Run the guarded source SQL manually against the approved writer; compare aggregate snapshots offline. No migration, image change or automatic claim optimization is included. Target exclusion reasons and capacity remain unverified.
+SI09.PERF01 read-only continuation: [bounded backlog/throughput and generic due-strategy investigation](OUTBOX_BACKLOG.md). Run the guarded source SQL manually against the approved writer; compare aggregate snapshots offline. The separately reviewed manual due-claim SQL is linked above. Target batch13 identified scope-prefix exclusions; changed-target claim performance and sustained capacity remain unverified.
 
 This directory contains operational source and guides, not a built release packet. Scripts that check SHA256SUMS and invoke Docker must run from their verified, versioned operator packet with the matching worker binary; do not run historical install/renewal scripts merely after cloning the repository. The source can be compiled from the repository root with `GOTOOLCHAIN=go1.26.12 go build ./apps/fraud-worker`; Linux operator packets use CGO_ENABLED=0, GOOS=linux and GOARCH=amd64. Existing immutable packets and their attestations are retained separately and are not replaced by this source publication.
 
-As of21December2026, the operator reports SI09 installation/startup passed with the existing evaluator retained. The budgetfair intake and supplementary retry-limit index are installed and bounded runtime recovery passed. Next is the post-capture case audit; the remaining due scan, backlog/capacity, real mapping/rules/scoring and production acceptance are open. See the [current Plan](../../Plan/SHARED_SOURCE_ROADMAP.md), [case operations](SIGNAL_CASES.md), [cycle-budget recovery](INTAKE_BUDGET.md) and [retry-index operation](OUTBOX_CLAIM_INDEX.md). NO_RULESET/UNMAPPED, null score and disabled scoring/dispatch remain deliberate safeguards.
+As of21December2026, the operator reports SI09 installation/startup passed with the existing evaluator retained. The budgetfair intake and supplementary retry-limit index are installed and bounded runtime recovery passed. The bounded post-capture audit now passes100 results/zero mismatches; actual MATCH/triage, changed-target due-claim performance, backlog/capacity, real mapping/rules/scoring and production acceptance remain open. See the [current Plan](../../Plan/SHARED_SOURCE_ROADMAP.md), [case operations](SIGNAL_CASES.md), [cycle-budget recovery](INTAKE_BUDGET.md) and [retry-index operation](OUTBOX_CLAIM_INDEX.md). NO_RULESET/UNMAPPED, null score and disabled scoring/dispatch remain deliberate safeguards.
 
 The older candidate/first-install paragraphs below describe historical packets and their prerequisites. Their pending-status statements do not override the newest operator evidence in Plan/HANDOFF.md. The operational contract is maintained in [source observation intake](../../docs/operations/source-observation-intake.md); some older guide/review filenames below refer to generated files inside their release packet.
 

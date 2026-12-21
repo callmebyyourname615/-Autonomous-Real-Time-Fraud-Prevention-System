@@ -1,5 +1,7 @@
 # Continuous core implementation prompt
 
+Current Windows continuation: actual batch13 evidence is local at C:/Users/Advice/Desktop/lmps-si09-evidence-GPPVVG5W. Scoped SI09.OP02 is passed (100 post-capture results/zero mismatches; no MATCH). SI09.PERF01.CLAIM01 forward-only SQL and actual Go engine/recovery verification62 assertions are complete locally; do not repeat or replace them with SELECT parity. Read newest HANDOFF/checkpoint and coordination status for exact publication/packet and remaining manual target measurement/capacity gates. All original acceptance counts and disabled scoring/dispatch remain unchanged.
+
 Paste the following into the next Codex profile. This is a continuation of the existing project, not a new architecture or release approval.
 
 ```text

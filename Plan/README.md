@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-Latest SI09 target evidence: OP02 bounded post-capture audit passes100 results with zero mismatches; actual scope-prefix bottleneck identified from batch13. Next SI09.PERF01.CLAIM01 implements and locally verifies a forward-only claim remedy. MATCH/triage, sustained capacity and all original acceptance gates remain open; see newest HANDOFF.
+Latest SI09 target evidence: scoped OP02 passes100 post-capture results/zero mismatches. Actual batch13 scope-prefix diagnosis now has a separately witnessed forward-only claim implementation with62 local actual-engine/recovery assertions. Target tuned-claim/capacity acceptance and real MATCH/triage remain open; see newest HANDOFF.
 
 Windows profile B continuation: both branches reconciled; AF01 delivery registration, lease/case compatibility, signed inquiry, controlled upgrade recovery and backend-only release build are repaired and locally verified (64 focused assertions). Signed clean-source Windows batch14 is exported and verified; see latest HANDOFF for exact path/checksums and blocked local cleanup. Producer15 is authenticated locally. Actual target diagnostics/audit, claim optimization and all original acceptance gates remain open; counts are unchanged.
 
@@ -24,7 +24,7 @@ Current local continuation (21 December 2026): SI09.PERF01.LOCAL01 bounded read-
 
 For a new Codex profile, use the [continuous core implementation prompt](CONTINUE_CORE_PROMPT.md), then read the current handoff and task prerequisites.
 
-Latest status, **21 December 2026**: shared-source integration is through **SI09 case installation/startup**. Intake and evaluator recovered in the supplied observation window; the case schema/guards/private-base denial passed, and the empty case list matches NO_RULESET. **Next task: SI09.OP02**, a positive post-capture read-only case audit. Actual MATCH/triage, confirmed financial/account mapping, real rules/scoring, capacity and production acceptance remain open. Do not repeat the successful migration for routine checking.
+Latest status, **21 December 2026**: shared-source integration is through scoped **SI09.OP02** bounded post-capture audit (100 results/zero mismatches). **SI09.PERF01.CLAIM01** is implemented and locally verified; next is reviewed manual packet handling and actual tuned target measurements under existing approvals. NO_RULESET has no real MATCH/triage proof; mappings/policy/capacity/production gates remain open.
 
 | Progress measure | Passed / total | Percentage |
 |---|---:|---:|

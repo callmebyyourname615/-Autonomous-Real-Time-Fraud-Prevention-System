@@ -1,5 +1,7 @@
 # Recommended execution order
 
+Current Windows continuation: actual batch13 evidence is local at C:/Users/Advice/Desktop/lmps-si09-evidence-GPPVVG5W. Scoped SI09.OP02 is passed (100 post-capture results/zero mismatches; no MATCH). SI09.PERF01.CLAIM01 forward-only SQL and actual Go engine/recovery verification62 assertions are complete locally; do not repeat or replace them with SELECT parity. Read newest HANDOFF/checkpoint and coordination status for exact publication/packet and remaining manual target measurement/capacity gates. All original acceptance counts and disabled scoring/dispatch remain unchanged.
+
 Windows continuation update: AF01 integration/operations repairs and signed batch14 now have64 scoped local assertions plus exported-release verification. This does not supply SI09 target diagnostics/audit, actual due optimization, provider integration or acceptance. Read the newest HANDOFF; all existing checkboxes/counts remain unchanged.
 
 Current local checkpoint (21 December 2026): SI09.PERF01.LOCAL01/LOCAL02 diagnostics and safe complete-versus-capped pending comparison are implemented/verified; AF01.LOCAL01 existing shared core and actual standalone worker have scoped failure/recovery evidence. Target prefix causes, authentic producer15, actual-path optimization/capacity, SI09.OP02 and full destination/provider/operator acceptance remain open. Both Windows/repository Plans are updated; counts are unchanged.

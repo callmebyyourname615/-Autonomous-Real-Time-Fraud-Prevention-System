@@ -1,5 +1,7 @@
 # Shared ESlip / fraud observation roadmap
 
+SI09.PERF01.CLAIM01: forward-only member-pair head/revalidated oldest-lock/original SKIP LOCKED fallback is implemented with62 scoped actual-engine/recovery assertions. Existing producer/intake ledgers, function OID/ACL and receipts/ACK remain intact. Manual target application/changed-claim and sustained capacity acceptance remain open.
+
 SI09.OP02 bounded post-capture audit is now operator-verified (100 results, all relevant mismatch counters0, guards/private-base denial true). NO_RULESET has no MATCH cases; OP03/capacity/production acceptance remain open. Actual batch13 diagnosis and next claim implementation are in the newest HANDOFF.
 
 Windows continuation update: AF01 integration/operations repairs and signed batch14 now have64 scoped local assertions plus exported-release verification. This does not supply SI09 target diagnostics/audit, actual due optimization, provider integration or acceptance. Read the newest HANDOFF; all existing checkboxes/counts remain unchanged.
@@ -29,7 +31,7 @@ The denominators measure different work and must not be added or averaged. SI de
 | SI06 — Volume-rule parser/inspection | Default one-shot NO_RULESET inspection passed; policy validation implemented. | No actual threshold or real rule execution is established. |
 | SI07 — Durable minute evaluation | Deployed; bounded NO_RULESET result audit and later runtime recovery passed. | Outage gaps are retained; real policy/MATCH and long-run capacity remain open. |
 | SI08 — Core review | Default read-only source/baseline review passed. | Real private-candidate replay, approved declarations and calibration remain open. |
-| SI09 — Signal cases | Migration/startup passed; matching case schema, enabled guards and private-base denial; empty list under NO_RULESET. | Positive post-capture target audit and actual MATCH/ACK/resolve evidence are pending. |
+| SI09 — Signal cases | Migration/startup passed; matching case schema, enabled guards and private-base denial; empty list under NO_RULESET. | Scoped positive post-capture audit passes100 results/zero mismatches; actual MATCH/ACK/resolve evidence remains pending. |
 
 Latest SI09 capture: `2026-12-21T08:13:31.4163Z`. The evaluator was READY at completed minute `08:13Z`; intake remained READY with accepted `921526 -> 921551` and cumulative retries unchanged at `2637` around installation. The already retained `08:13Z` result predates case capture, so startup alone does not demonstrate a new result through the case wrapper.
 
