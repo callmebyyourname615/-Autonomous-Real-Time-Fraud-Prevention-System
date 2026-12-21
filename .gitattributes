@@ -1,3 +1,4 @@
 *.go text eol=lf
 go.mod text eol=lf
 go.sum text eol=lf
+database/source-contracts/015_shared_fraud_feed.sql text eol=lf

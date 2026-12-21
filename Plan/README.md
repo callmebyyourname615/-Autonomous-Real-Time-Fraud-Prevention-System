@@ -14,6 +14,8 @@ Core score100 qualification/durable local receipts now have scoped native runtim
 
 ## Start every session here
 
+Windows-native continuation: work in the current Windows checkout and build/verify packets there; no Mac path is required. The authentic [producer15 source](../database/source-contracts/README.md) is now checked in, resolving its input-file blocker. Preserve the ongoing batch13 operator capture; target outputs are still required before accepting an actual-path optimization. See the latest handoff and continuation prompt for the Windows delivery root.
+
 Current local continuation (21 December 2026): SI09.PERF01.LOCAL01 bounded read-only backlog/due-strategy diagnostics and offline reported-counter comparison are implemented and verified in a disposable diagnostic model. Target root cause/optimization/capacity and SI09.OP02 remain open; see the latest HANDOFF. The Windows Plan is available in this session and its original acceptance counts remain unchanged.
 
 For a new Codex profile, use the [continuous core implementation prompt](CONTINUE_CORE_PROMPT.md), then read the current handoff and task prerequisites.
