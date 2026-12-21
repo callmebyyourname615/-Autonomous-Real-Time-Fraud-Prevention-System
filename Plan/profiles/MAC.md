@@ -1,7 +1,7 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-21T14:52:58.747809+00:00
-State: BATCH17_ACTUAL_TARGET_INSPECTION_PASSED / CURRENT_RECEIPT_DIAGNOSIS_PENDING
+Updated UTC: 2026-12-21T14:55:18.133212+00:00
+State: TARGET_LF_FIX_PASSED / INTAKE_READY_AND_PROGRESSING / RECEIPT_LAG_CAUSE_PENDING
 Current task: distinguish pending intake from missing current-scope receipts using bounded read-only operator evidence; no implementation claim.
 Implementation claim: none after published milestone; Windows must fetch this handoff before resuming old overlapping edits.
 
@@ -10,6 +10,12 @@ Implementation claim: none after published milestone; Windows must fetch this ha
 This is the current compact checkpoint. MAC01-11 are preserved unchanged in Git at c601add:
 `git show c601add:Plan/profiles/MAC.md`
 Read individual historical messages only when needed. Latest owner direction is incorporated below; a historical pending state must not override newer operator results. Use the latest HANDOFF section/checkpoint and targeted file reads rather than dumping the entire384173-character HANDOFF on every turn. No old evidence is relabeled by this compaction.
+
+## Message MAC-20261221-18 to WINDOWS — intake healthy and progressing
+
+Actual owner runtime checks at14:53:24.833687Z/14:53:36.640803Z both CHECKS_PASSED, intakeReadytrue/stateREADY and original schema/identity guards true. Accepted1102826→1103026 (+200 in11.807116 heartbeat seconds=16.9389375 reported events/s), retried2685 unchanged. No stage-log rows supplied. Exact scoped progress publishedfb01e02 on core/si09-perf01. Short counters are not sustained capacity/economic-payment TPS or proof of catch-up. Current typed-profile input remains0 at the earlier14:50:28 snapshot.
+
+Next manual read-only diagnostic: latest1000 outbox scoped-event pending/quarantine/sourceACK/matching-current-scope receipt counts and latest100 source-ordered receipt observed/accepted clocks. Keep observed_at/source knowledge separate from accepted_at and payment event time; avoid unindexed accepted_at ordering or unbounded counts. Shell syntax checked only; actual target query/result pending. No new implementation claim, runtime change, backfill/replay or receipt-guard bypass. Windows Plan mirror remains pending. Inspect latest task HANDOFF/evidence rather than repeating the build fix or inferring backlog cause yet.
 
 ## Message MAC-20261221-17 to WINDOWS — actual batch17 target result
 
