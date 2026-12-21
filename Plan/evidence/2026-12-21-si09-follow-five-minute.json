@@ -1,0 +1,145 @@
+{
+  "taskId": "SI09.PERF01.FOLLOW_5M",
+  "evidenceKind": "Actual owner-pasted full six-sample follow output; raw evidence directory not accessed/downloaded by agent",
+  "evidenceDirectory": "/home/admin/lmps-follow-WNf3VkZ4",
+  "completionMarker": "FOLLOW_COMPLETE_READ_ONLY",
+  "exitCode": 0,
+  "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+  "samples": [
+    {
+      "sample": "00",
+      "checkedAt": "2026-12-21T15:03:33.209011Z",
+      "runtimeObservedAt": "2026-12-21T15:03:29.971627Z",
+      "accepted": 1114315,
+      "retried": 2696,
+      "sourceAgeSeconds": 40986.863546,
+      "receiptObservedAt": "2026-12-21T03:40:28.183502Z",
+      "arrivalsLast60sLowerBound": 428,
+      "state": "READY",
+      "pendingLowerBound": 0,
+      "pendingSampleComplete": false,
+      "receiptSample": 100
+    },
+    {
+      "sample": "01",
+      "checkedAt": "2026-12-21T15:04:35.159021Z",
+      "runtimeObservedAt": "2026-12-21T15:04:35.098859Z",
+      "accepted": 1115465,
+      "retried": 2696,
+      "sourceAgeSeconds": 40982.220884,
+      "receiptObservedAt": "2026-12-21T03:41:34.402449Z",
+      "arrivalsLast60sLowerBound": 383,
+      "state": "READY",
+      "pendingLowerBound": 0,
+      "pendingSampleComplete": false,
+      "receiptSample": 100
+    },
+    {
+      "sample": "02",
+      "checkedAt": "2026-12-21T15:05:36.790082Z",
+      "runtimeObservedAt": "2026-12-21T15:05:36.184064Z",
+      "accepted": 1116614,
+      "retried": 2697,
+      "sourceAgeSeconds": 40969.509406,
+      "receiptObservedAt": "2026-12-21T03:42:48.657036Z",
+      "arrivalsLast60sLowerBound": 397,
+      "state": "READY",
+      "pendingLowerBound": 0,
+      "pendingSampleComplete": false,
+      "receiptSample": 100
+    },
+    {
+      "sample": "03",
+      "checkedAt": "2026-12-21T15:06:38.331258Z",
+      "runtimeObservedAt": "2026-12-21T15:06:37.329721Z",
+      "accepted": 1117764,
+      "retried": 2697,
+      "sourceAgeSeconds": 40950.784989,
+      "receiptObservedAt": "2026-12-21T03:44:09.010072Z",
+      "arrivalsLast60sLowerBound": 374,
+      "state": "READY",
+      "pendingLowerBound": 0,
+      "pendingSampleComplete": false,
+      "receiptSample": 100
+    },
+    {
+      "sample": "04",
+      "checkedAt": "2026-12-21T15:07:39.963952Z",
+      "runtimeObservedAt": "2026-12-21T15:07:37.691875Z",
+      "accepted": 1118914,
+      "retried": 2697,
+      "sourceAgeSeconds": 40932.234242,
+      "receiptObservedAt": "2026-12-21T03:45:29.266022Z",
+      "arrivalsLast60sLowerBound": 463,
+      "state": "READY",
+      "pendingLowerBound": 0,
+      "pendingSampleComplete": false,
+      "receiptSample": 100
+    },
+    {
+      "sample": "05",
+      "checkedAt": "2026-12-21T15:08:41.671266Z",
+      "runtimeObservedAt": "2026-12-21T15:08:40.886296Z",
+      "accepted": 1120064,
+      "retried": 2697,
+      "sourceAgeSeconds": 40925.260217,
+      "receiptObservedAt": "2026-12-21T03:46:37.954346Z",
+      "arrivalsLast60sLowerBound": 401,
+      "state": "READY",
+      "pendingLowerBound": 0,
+      "pendingSampleComplete": false,
+      "receiptSample": 100
+    }
+  ],
+  "total": {
+    "contract": "lmps-outbox-throughput-comparison-v1",
+    "status": "MEASURED_REPORTED_COMPLETIONS",
+    "reason": "HEARTBEAT_COUNTER_WINDOW",
+    "acceptedDelta": 5749,
+    "retriedDelta": 1,
+    "heartbeatSeconds": 310.914669,
+    "reportedAcceptedPerSecond": 18.490603928372387,
+    "reportedRetriedPerSecond": 0.003216316564336821,
+    "pending": {
+      "beforeLowerBound": 0,
+      "afterLowerBound": 0,
+      "delta": null,
+      "status": "CAPPED_SAMPLES_ONLY"
+    },
+    "capacityAccepted": false,
+    "productionReady": false
+  },
+  "derived": {
+    "sampleWallSeconds": 308.462255,
+    "receiptedSourceObservedAdvanceSeconds": 369.770844,
+    "sourceAgeBeforeSeconds": 40986.863546,
+    "sourceAgeAfterSeconds": 40925.260217,
+    "sourceAgeReductionSeconds": 61.603329,
+    "endingLag": "11h22m5s",
+    "sampledArrivalsPer60sLowerBoundRange": [
+      374,
+      463
+    ],
+    "allSixRuntimeSamplesReady": true
+  },
+  "interpretation": [
+    "Reported intake completions advance steadily; snapshots are READY, with one reported retry between samples01/02. Retry cause is not supplied.",
+    "Receipt-source observation frontier advances about6m10s over5m8s wall time; its age drops about1m2s. This is slow catch-up in this observed window, not sustained-workload acceptance.",
+    "pendingLowerBound=0 with complete=false means no scoped events in the capped first100000 global pending/nonquarantined rows. It does not mean the authorized queue is empty or allow pending subtraction; missing/out-of-scope rows occupy that sampled prefix.",
+    "Source age follows the newest observed source among100 source-ordered receipts, not necessarily oldest eligible queue age or latest accepted event. No backlog count, definite drain rate or catch-up ETA can be inferred.",
+    "Read-only code review finds the existing worker waits its1s intake interval after healthy cycles including a full50-item cycle. This is a potential avoidable fixed pause; target evidence does not attribute total latency to it, and no runtime change has been made.",
+    "Any next intake optimization must retain original receipt/ACK/lease/retry/error backoff, scope, database time budgets and original services, with authentic local recovery verification before a new manual target packet."
+  ],
+  "ownerSteering": "Owner explicitly deferred replica data-lag checking; analyze this supplied follow result instead. No replica diagnostics executed or requested by this continuation.",
+  "limitations": [
+    "No raw backlog/lag snapshots, container-before/after or retained consumer logs downloaded yet; their omitted fields cannot be invented.",
+    "Arrivals are lower bounds from recent retained IDs and short60s samples, not a validated exact interval ingress rate/economic-payment TPS.",
+    "Snapshot READINESS does not exclude intermittent degradation between samples; one retry cause remains unknown.",
+    "Real LMPS50 rules/8 composites stay UNAVAILABLE; scoring/dispatch disabled. Catch-up work does not implement or approve those rules."
+  ],
+  "acceptanceUnchanged": "CR14/20; original6/147; AF01 0/25",
+  "productionReady": false,
+  "capacityAccepted": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false
+}
