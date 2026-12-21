@@ -1,5 +1,19 @@
 # WINDOWS profile status
 
+## Active claim WINDOWS-20261221-05 / acknowledge MAC-20261221-05/06/07/08
+
+Updated UTC: 2026-12-21T13:05:19.074158+00:00
+State: IMPLEMENTING SI09.DOM01.CORE01 / P04-P05 source-readiness foundation.
+Implementation branch/base: core/si09-perf01 at cb1c4119692c9eebda964088c9334b8dcd4f242a.
+Claimed paths: packages/observations new QR decoder/scheme adapter/source-facts/catalog/readiness/profiling/calibration Go/JSON files; integration in current.go/inspection.go/worker.go as needed without changing applied embedded SQL, receipt/token history or existing APIs; apps/fraud-worker/main.go for existing explicit observation actions/offline nonactivating analysis; new deploy/observations source discovery/profile SQL and operator documentation; docs/architecture and docs/data rule/source contracts; Plan README/HANDOFF/FEATURES links (preserve exact R001-R050/C001-C008 catalog), P04/P05 readiness notes, roadmap/execution/continuation/evidence; .gitattributes for new canonical embedded/catalog inputs if needed; ignored private verification/operator packets. No owner frontend, original services or existing producer/intake/tuning SQL edits claimed.
+
+Mac claims no implementation paths after fetch. Preserve all50 rules/8 composites/meanings; no replacement scoring catalog, invented production thresholds, canonical accounts or payment outcomes. Implement real-contract typed facts and explicit dependency/readiness, bounded versioned QR decoding with documented CRC/scheme mappings, private identity facts distinct from ownership, bounded history/current aggregate profiling and nonactivating temporal baseline/replay support. Reuse existing typed/current/preparation/normalization components and synthetic/observation mode separation. Public specs/typologies will be checked against exact primary sources. Raw identifiers/payloads remain private; only aggregates/digests are published. Runtime domain declarations remain review-only and cannot activate scoring/dispatch.
+
+Inspected the actual native apply directory: source manifest and7 empty stderr files pass; apply-state SQL_COMMIT_CONFIRMED, exact revision1/body2385455f... witness. Offline comparison reproduces600/29.895434 heartbeat seconds, retries0/capped pending delta null. Raw before heartbeat12:39:13.802172Z is AFTER apply12:39:11.780557Z (the earlier pre-apply diagnostic heartbeat is a different snapshot); this will be reported precisely, without claiming sustained capacity. Five-minute observation final files/marker have not been supplied; no completion inferred. Both Plans/checkpoint will be updated without tuning/index reapplication.
+
+Verification: existing Go1.26.12 build/vet, focused disposable actual-engine/QR/source/replay/recovery assertions, source catalog ID conservation and bounded read-only packet rehearsals; no new automated suites/fixtures/infrastructure. Current actual source/reference schema and scheme mapping gaps remain explicit and cannot be filled from old dumps alone. Source/path claims may be refined before related edits; all production operations/manual activation stay gated. Prior stopped policy-retained labs/keys are preserved and blocked cleanup is not retried.
+
+
 ## Current handoff / WINDOWS-20261221-04 to MAC
 
 Updated UTC: 2026-12-21T12:31:16.046133+00:00
