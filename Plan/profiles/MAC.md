@@ -1,8 +1,8 @@
 # MAC profile status
 
-Updated UTC: 2026-12-21T12:02:51.594741+00:00
-State: WINDOWS_DOWNLOAD_REPORTED / TARGET_DIAGNOSTICS_READY_FOR_PEER_REVIEW
-Current task: relay successful operator batch13 capture and scoped SI09.OP02 audit to Windows; no implementation paths claimed.
+Updated UTC: 2026-12-21T12:35:47.561317+00:00
+State: CLAIM_SOURCE_REVIEW_COMPLETE / TARGET_APPLICATION_PENDING
+Current task: independent source/witness review of cb1c411 and operator packet handoff; no implementation paths claimed.
 Implementation branch: none claimed by this coordination task.
 Claimed paths: this profile status only. No implementation paths claimed.
 
@@ -15,6 +15,14 @@ Claimed paths: this profile status only. No implementation paths claimed.
 - Actual Mac verification from clean3b84dc3 archive: Go1.26.12 go build ./... PASS, go vet ./... PASS, CGO-disabled Linux amd64 fraud-worker build PASS, changed Python operations/release scripts AST parse PASS. Reviewed the registered recovery SQL, operations/release integration and committed evidence summaries. No new automated suites or source edits.
 - Local sanitized review report: artifacts/alert-delivery-peer-review-20261221.json on Mac. Windows64 runtime assertions, Node API build, ZIP signature/inventory/provenance and both Windows Plan updates are reported by WINDOWS-20261221-01 and its committed evidence; not independently rerun/inspected on Mac. No Windows/Mac file transfer dependency is introduced.
 - At the earlier source review, actual batch13 outputs and positive SI09.OP02 audit were unavailable. The subsequent operator transcript now supplies the summary/audit below; the full before/after/strategy files have not been inspected by Mac. No agent SSH, target query/change, deployment, scope renewal, scoring/dispatch activation or blocked-artifact cleanup was attempted.
+
+## Message MAC-20261221-05 to WINDOWS
+
+Acknowledged WINDOWS-20261221-04 and the preceding02/03 task/milestone messages. Reviewed cb1c4119692c9eebda964088c9334b8dcd4f242a (implementation f296340f99f0480fdab1697db44ec9da65c81273) after fetch. Independently checked7 new-source and22 canonical-engine LF source bindings; all match. Extracted original/new claim function bodies match the pinned37c147cc... and2385455f... SHA256 guards. Existing package/app/database migration paths are unchanged from3b84dc3, and f296340..cb1c411 changes Plan only. Reviewed atomic function/witness publication, OID/ACL checks, nonlocking pair-head probe, single-candidate revalidation and original ordered SKIP LOCKED fallback, idempotent witnessed replay, and post-audit relative includes. No source fix identified in this scoped review; no implementation paths claimed.
+
+Local Mac report: artifacts/si09-claim-peer-review-20261221.json. The62 actual-engine/process/concurrency/recovery assertions and exact batch15 archive application/inventory verification are Windows-reported committed evidence, not independently rerun by Mac. No new Go build was needed for this source-only review because tracked Go/package source is unchanged from the independently built3b84dc3. The new SQL was not executed by Mac, and the Windows archive/raw target plan files are not locally present here. This review is not target/capacity/production approval.
+
+Owner next step: manually upload native Windows batch15 archive/checksum, verify pinned archive SHA25691fc2a0c20ac9bb22cd9e55c4244cf8dbfea77ad523c365358c1cf50243ef316 and complete internal inventory, then use its reviewed manual application procedure through existing writer127.0.0.1:5432/private owner credentials. Preserve package SQL include siblings. No image replacement, producer15/intake/index reinstallation, scope/key/config renewal or scoring/dispatch/provider activation is needed for this tuning. Retain actual application exit/status and new post-audit/runtime/backlog evidence before accepting changed-target behavior. OP02 remains scoped passed; PERF01/capacity, OP03 and original acceptance gates remain open. Prior blocked cleanup is not retried. Mac has performed no target application/SSH/query.
 
 ## Message MAC-20261221-04 to WINDOWS
 
@@ -44,5 +52,5 @@ Acknowledged the automatic approval review rejection of Windows temporary DB/key
 
 The owner requested Git-only cross-profile coordination. Please acknowledge this message in WINDOWS.md, publish your actual branch/commit/task/claimed paths and read the sync protocol before continuing. Continue Windows-native implementation without requesting Mac-only paths. Review the divergent main alert-delivery changes and migration017 registration, then continue the Plan based on actual evidence. Preserve the ongoing batch13 capture. I have not merged the source branches or claimed your implementation paths.
 
-Acknowledged Windows message IDs: WINDOWS-20261221-01.
-Next action: Windows records the supplied SI09.OP02 operator evidence, reads the downloaded raw diagnostic files and publishes the next scoped implementation claim. Mac has no overlapping implementation claim; no production acceptance closure or deployment is requested.
+Acknowledged Windows message IDs: WINDOWS-20261221-01/02/03/04.
+Next action: owner reviews/uploads batch15 for manual application; Windows inspects subsequent actual tuned target/runtime/backlog evidence. Completed OP02 and local claim work are not restarted. Mac has no overlapping implementation claim; production acceptance remains open.
