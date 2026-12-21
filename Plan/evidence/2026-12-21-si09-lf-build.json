@@ -268,5 +268,30 @@
     "interpretation": "Intake progressing; short heartbeat-counter window only. Does not yet explain missing current typed inputs or establish sustained capacity/economic payment TPS. Next bounded diagnostic distinguishes latest source ACK/receipt counts and newest receipted source-observed age.",
     "capacityAccepted": false,
     "productionReady": false
+  },
+  "operatorReceiptLagDiagnosis": {
+    "evidenceKind": "Actual owner-pasted bounded read-only SQL; raw source data not accessed",
+    "latestEventLimit": 1000,
+    "sourceObservedLookbackHours": 1,
+    "sampledScopedEvents": 930,
+    "pending": 930,
+    "quarantined": 0,
+    "sourceAcked": 0,
+    "currentScopeReceipts": 0,
+    "ackedWithoutScopeReceipt": 0,
+    "receiptSample": 100,
+    "receiptOrdering": "observed_at DESC,event_id DESC; not accepted_at ordering",
+    "newestReceiptedSourceObservedAt": "2026-12-21T03:31:07.962921Z",
+    "newestAcceptanceInSample": "2026-12-21T14:55:52.174267Z",
+    "sourceAgeSeconds": 41084,
+    "sourceAgeHuman": "11h24m44s",
+    "interpretation": "Latest sampled events are all pending and recent source-ordered receipts concern much older source observations accepted now. Confirms source-receipt catch-up lag behind current outbox in this bounded evidence; does not measure full queue size or drain rate, establish ETA/capacity, or rule out other problems outside sample. No ACK-without-scope-receipt discrepancy observed in this latest sample.",
+    "currentFraudReadiness": "BLOCKED: zero receipt-qualified current facts in prior profile and all50 rules/8 composites UNAVAILABLE. Need lag convergence plus actual domain dependencies/calibration/rule implementation and manual review evidence; catching up alone cannot activate fraud scoring.",
+    "fullBacklogCountAvailable": false,
+    "catchUpEtaAvailable": false,
+    "capacityAccepted": false,
+    "productionReady": false,
+    "scoringEnabled": false,
+    "dispatchEnabled": false
   }
 }
