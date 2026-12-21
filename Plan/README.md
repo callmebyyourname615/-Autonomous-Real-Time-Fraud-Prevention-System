@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+Start the owner-authorized Windows profile A continuation at [CURRENT.md](CURRENT.md). It contains the compact verified state, next code task and context budget; read only the latest relevant HANDOFF section, then follow dependency links as needed.
+
 Latest complete five-minute follow: +5749 reported accepts/310.914669 heartbeat seconds (18.49 events/s), retries+1; receipt-source age decreased only61.60s over308.46s wall time and remains11h22m5s. Capped global-prefix pending0 is not an empty approved queue. Replica diagnostics deferred by owner. See latest HANDOFF/evidence for scope, next intake scheduling/measurement work and unchanged blocked real-LMPS fraud/production gates.
 
 Current real-LMPS fraud readiness: BLOCKED. Owner evidence confirms healthy intake consuming older source observations with41084s source-receipt lag while930/930 latest scoped sample events remain pending. Latest current profile has0 qualified inputs and50 rules/8 composites remain UNAVAILABLE. No real risk score/verdict, activated scoring/dispatch, capacity/catch-up ETA or production readiness is established. Next is comparable lag/backlog measurement plus the existing real-domain/rule/calibration gates; see newest HANDOFF.
