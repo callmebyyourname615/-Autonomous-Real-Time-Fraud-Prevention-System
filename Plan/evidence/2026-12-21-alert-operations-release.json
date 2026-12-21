@@ -1,0 +1,88 @@
+{
+  "taskIds": [
+    "AF01.INTEGRATION02",
+    "AF01.RELEASE02",
+    "AF01.OPERATIONS02"
+  ],
+  "scope": "Local synthetic engineering and Windows review delivery; production acceptance unchanged",
+  "productionExecution": false,
+  "sourceCommit": "2702b51709e90c1c76827514711238ccc75fa600",
+  "runtimeAssertions": {
+    "destination": 38,
+    "signedInquiry": 9,
+    "controlledUpgradeRecovery": 17,
+    "total": 64
+  },
+  "upgradeRecovery": {
+    "scope": "Actual signed-release owned loopback operations; source001-016 provisioning, encrypted full-cluster backup and two-database001-018/case upgrade. Exception boundary injections, not power-loss proof.",
+    "productionExecution": false,
+    "checks": [
+      "clean-source complete signed release verifies exact commit and provenance",
+      "legacy baseline created from authentic first16 sources without deleting applied history",
+      "legacy case baseline has no new extension",
+      "interruption after sandbox commit retains upgrade fence",
+      "real encrypted full-cluster backup witness retained",
+      "normal operations refuse interrupted journal",
+      "all pending sandbox migrations and ledger rows committed together",
+      "case failure leaves its original schema intact",
+      "abort after sandbox commit is denied",
+      "interruption after case commit retains same recovery journal",
+      "case extension and compatibility repair committed with exact ledger",
+      "recovery completes and clears journal only after both databases",
+      "recovery never replays committed sandbox migrations",
+      "recovery never replays committed case migrations",
+      "recovered case compatibility version is installed",
+      "fully current release returns up-to-date without another backup",
+      "upgrade retains exact private configuration witness and OFF policy"
+    ],
+    "result": "PASS",
+    "assertions": 17,
+    "releaseCommit": "2702b51709e90c1c76827514711238ccc75fa600",
+    "releaseManifestSha256": "8f0d011dfed0bfba4266d1c0e32cd2d49b0ae3be74bf79fdb433d832c9898fa6"
+  },
+  "delivery": {
+    "batch": 14,
+    "directory": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\14",
+    "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\14\\lmps-core-alert-ops-2702b51-windows.zip",
+    "archiveSha256": "d004a73a9f915b799925d5e463ed0e9781c3767feea53846958e1fa7a1618c8f",
+    "archiveBytes": 27806297,
+    "sourceCommit": "2702b51709e90c1c76827514711238ccc75fa600",
+    "releaseManifestSha256": "8f0d011dfed0bfba4266d1c0e32cd2d49b0ae3be74bf79fdb433d832c9898fa6",
+    "externalPublicKeySha256": "29c3d525d70f81331c7958b5828952cd146c86b2029f31a87d93551380f19620",
+    "packetFileCount": 841,
+    "releaseFileCount": 833,
+    "checks": {
+      "releaseSignatureInventoryProvenance": "PASS",
+      "archiveCrcPathsUniqueEntries": "PASS",
+      "allPacketFileHashes": "PASS",
+      "sourceArchiveNoFrontend": "PASS",
+      "runtimeAssertions": 38,
+      "signedInquiryAssertions": 9,
+      "upgradeRecoveryAssertions": 17
+    },
+    "productionExecution": false,
+    "activation": false
+  },
+  "postExportVerification": "PASS: extracted archive signature, full inventory, binary provenance, authentic producer15 bytes and final archive hash",
+  "credentialScanReview": {
+    "result": "PASS",
+    "plaintextScanFindings": 12,
+    "classification": "All12 findings are actual file SHA256 entries in the release/packet manifests; each rehashed against its file",
+    "credentialFindings": 0,
+    "limitation": "Plaintext scan does not guarantee absence of binary-embedded secrets"
+  },
+  "cleanup": "All owned servers/processes stopped. Successful trace/upgrade helpers already removed their scratch databases/keys. Automatic tool approval review rejected explicit removal of the retained failed lab, disposable signing private key and helper files with blocked by policy; these remain only under ignored local artifacts and are not in Git or delivery.",
+  "limitations": [
+    "New local evidence is not target batch13 evidence, SI09.OP02 acceptance, real MATCH, provider delivery or capacity",
+    "Upgrade fault injections are exceptions at commit boundaries, not host/power-loss or Patroni recovery",
+    "Release uses a disposable local signing identity, not managed production custody; its private key remains local because cleanup was blocked",
+    "Go1.26.12 local VCS discovery ignores this worktree gitdir file; clean full-directory local clone supplied actual provenance, with verifier unchanged",
+    "Actual due/claim optimization remains unimplemented pending target diagnostics"
+  ],
+  "acceptance": {
+    "core": "14/20",
+    "original": "6/147",
+    "af01": "0/25"
+  },
+  "nextTask": "Validate actual target batch13 and post-capture audit when supplied; select justified forward-only due optimization with authentic producer15 actual-worker/concurrency/recovery verification. Keep financial mappings/policy/provider contracts explicit and gates open."
+}

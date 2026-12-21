@@ -1,5 +1,7 @@
 # AF01 - Alert-first core and WhatsApp notifications
 
+Windows continuation update: AF01 integration/operations repairs and signed batch14 now have64 scoped local assertions plus exported-release verification. This does not supply SI09 target diagnostics/audit, actual due optimization, provider integration or acceptance. Read the newest HANDOFF; all existing checkboxes/counts remain unchanged.
+
 ## Shared-source checkpoint — 21 December 2026
 
 SI09 observation case infrastructure is installed, but its NO_RULESET/null-score/disabled-dispatch state does not exercise the complete-score100 alert predicate or WhatsApp delivery. AF01 accepted progress remains 0/25. See [shared-source status](SHARED_SOURCE_ROADMAP.md); preserve this separate workstream and its original prerequisites.

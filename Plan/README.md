@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-Windows profile B continuation: branches reconciled; AF01.INTEGRATION02 repaired 017 registration, forward-only lease/case compatibility and operations integration. New local destination trace38 plus signed inquiry9 assertions pass; two-database upgrade recovery/delivery verification is next. Producer15 is now authenticated locally. Target diagnostics/audit, actual claim optimization and all acceptance counts remain unchanged; see latest HANDOFF.
+Windows profile B continuation: both branches reconciled; AF01 delivery registration, lease/case compatibility, signed inquiry, controlled upgrade recovery and backend-only release build are repaired and locally verified (64 focused assertions). Signed clean-source Windows batch14 is exported and verified; see latest HANDOFF for exact path/checksums and blocked local cleanup. Producer15 is authenticated locally. Actual target diagnostics/audit, claim optimization and all original acceptance gates remain open; counts are unchanged.
 
 Initial edition, 17 December 2026 · [Executive overview](index.html) · [Latest handoff and next steps](HANDOFF.md)
 

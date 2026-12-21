@@ -1,5 +1,7 @@
 # Shared ESlip / fraud observation roadmap
 
+Windows continuation update: AF01 integration/operations repairs and signed batch14 now have64 scoped local assertions plus exported-release verification. This does not supply SI09 target diagnostics/audit, actual due optimization, provider integration or acceptance. Read the newest HANDOFF; all existing checkboxes/counts remain unchanged.
+
 Status snapshot: 21 December 2026. This workstream records the authorized shared-source observation integration separately from the original production acceptance plan. Latest target facts are operator-supplied; they were not collected through a direct agent connection. The earlier Mac snapshot could not access the authoritative Windows Plan; the current Windows continuation inspected and updated both Plan copies.
 
 ## Progress denominators
