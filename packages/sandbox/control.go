@@ -308,7 +308,7 @@ func (s Store) Reconcile(ctx context.Context, proof Reconciliation, body, signat
 
 func (h *ControlHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	if r.Method != http.MethodPost || (r.URL.Path != "/sandbox/alerts" && r.URL.Path != "/sandbox/inquiry" && r.URL.Path != "/sandbox/reconcile" && r.URL.Path != "/sandbox/recovery" && r.URL.Path != "/sandbox/dispatch/command" && r.URL.Path != "/sandbox/dispatch/status") || r.URL.RawQuery != "" {
+	if r.Method != http.MethodPost || (r.URL.Path != "/sandbox/alerts/deliveries" && r.URL.Path != "/sandbox/alerts" && r.URL.Path != "/sandbox/inquiry" && r.URL.Path != "/sandbox/reconcile" && r.URL.Path != "/sandbox/recovery" && r.URL.Path != "/sandbox/dispatch/command" && r.URL.Path != "/sandbox/dispatch/status") || r.URL.RawQuery != "" {
 		http.NotFound(w, r)
 		return
 	}
@@ -324,7 +324,7 @@ func (h *ControlHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	admission := h.payment.admission
 	if r.URL.Path == "/sandbox/dispatch/command" {
 		admission = h.dispatchAdmission
-	} else if r.URL.Path == "/sandbox/dispatch/status" || r.URL.Path == "/sandbox/alerts" {
+	} else if r.URL.Path == "/sandbox/dispatch/status" || r.URL.Path == "/sandbox/alerts" || r.URL.Path == "/sandbox/alerts/deliveries" {
 		admission = h.dispatchStatusAdmission
 	}
 	select {
@@ -354,6 +354,10 @@ func (h *ControlHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
+	if r.URL.Path == "/sandbox/alerts/deliveries" {
+		h.alertDeliveryInquiry(w, r, ctx, body)
+		return
+	}
 	if r.URL.Path == "/sandbox/alerts" {
 		h.alertInquiry(w, r, ctx, body)
 		return

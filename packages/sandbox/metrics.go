@@ -34,7 +34,7 @@ func (s Store) observe(stage string, duration time.Duration, failed bool) {
 		return
 	}
 	switch stage {
-	case "admission", "core_circuit", "authentication", "decision_transaction", "dispatch_claim", "dispatch", "outcome_persistence", "response_signing", "outbox_delivery", "analysis_refresh":
+	case "admission", "core_circuit", "authentication", "decision_transaction", "dispatch_claim", "dispatch", "outcome_persistence", "response_signing", "outbox_delivery", "analysis_refresh", "alert_delivery":
 	default:
 		return // Never allow a request, member, account or error string to become a label.
 	}

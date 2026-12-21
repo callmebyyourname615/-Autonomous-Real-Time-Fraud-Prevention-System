@@ -36,6 +36,7 @@ type reconciliationConfiguration struct {
 type noticeConfiguration = sandbox.NoticeConfiguration
 
 type coreConfiguration struct {
+	AlertDeliveries  bool   `json:"alertDeliveries"`
 	BehaviorAnalysis  bool   `json:"behaviorAnalysis"`
 	ActivityCounters  bool   `json:"activityCounters"`
 	Score100Alerts    bool   `json:"score100Alerts"`
@@ -366,6 +367,20 @@ func serveCore(configPath string, supervised bool) error {
 		}
 		store.Score100Alerts = true
 	}
+	if config.AlertDeliveries {
+		if !config.Score100Alerts || !config.ExternalOutbox {
+			return errors.New("alert delivery requires score100 qualification and the independent worker")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		var ready bool
+		err := pool.QueryRow(ctx, `SELECT has_function_privilege(current_user,'sandbox.alert_delivery_inquiry(text,timestamptz,timestamptz)','EXECUTE')
+		 AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='sandbox.score100_alerts'::regclass AND tgname='enqueue_alert_deliveries' AND tgenabled IN('O','A'))`).Scan(&ready)
+		cancel()
+		if err != nil || !ready {
+			return errors.New("alert delivery migration or query permission unavailable")
+		}
+		store.AlertDeliveries = true
+	}
 	handler, err := sandbox.NewMockHandler(store, keys, config.Profiles, signer,
 		config.CoreURL, hex.EncodeToString(pin[:]), client)
 	if err != nil {
@@ -435,6 +450,7 @@ func serveCore(configPath string, supervised bool) error {
 	mux.Handle("/sandbox/transfers", handler)
 	mux.Handle("POST /sandbox/inquiry", controls)
 	mux.Handle("POST /sandbox/alerts", controls)
+	mux.Handle("POST /sandbox/alerts/deliveries", controls)
 	mux.Handle("POST /sandbox/reconcile", controls)
 	mux.Handle("POST /sandbox/recovery", controls)
 	mux.Handle("POST /sandbox/dispatch/command", controls)

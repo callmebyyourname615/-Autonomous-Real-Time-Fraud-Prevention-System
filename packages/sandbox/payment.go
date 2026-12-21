@@ -136,6 +136,7 @@ type Store struct {
 	BehaviorAnalysis bool
 	ActivityCounters bool
 	Score100Alerts   bool
+	AlertDeliveries  bool
 	Rules            *RuleCatalog
 	RiskContext      bool
 	Profiles         *ProfileCatalog
