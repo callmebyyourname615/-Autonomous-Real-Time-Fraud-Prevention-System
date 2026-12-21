@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## AF01.RELEASE02 - backend-only SBOM build repair - 21 December 2026
+
+- The clean-source release build exposed a workspace SBOM coupling: API-only local installation leaves the owner's frontend absent, while npm's installed-tree SBOM also insists on omitted build dependencies in a production-only staging directory. Moved generation into the existing isolated API runtime staging area and selected npm's verified local --package-lock-only option with --omit=dev. No frontend source or dependency contract changed. Runtime installation remains locked npm ci with lifecycle scripts disabled; archive/direct-dependency verification and all release signatures/provenance checks are retained.
+- Focused actual copy_core_inventory execution passed with 98 installed runtime packages and 96 locked production SBOM components; no fraud-web, TypeScript or @types/node components. API and Go runtime/recovery evidence from AF01.INTEGRATION02 remains scoped to unchanged paths. The incomplete unsigned build attempts are not deliveries. Windows batch14 directory is reserved, with no final archive/checksum claimed yet.
+- Next: clean-source signed build with this fix, then actual encrypted-backup/two-database interrupted-upgrade recovery and final packet verification. Accepted counts and target blockers remain unchanged.
+
 ## AF01.INTEGRATION02 ? merged delivery integration and actual recovery verification ? 21 December 2026
 
 - Refreshed origin: main c108f32 and SI09 continuation 8e6d04b, merged normally as 0da13fb. Preserved the uncommitted historical handoff in both a temporary backup and retained Git stash; resolved it by keeping both entries. Original checkout and apps/fraud-web remain untouched. Authenticated checked-in producer15 SHA256 b71022c934f916da305b8fa297c4ce7c77faa0d0f6acc410c590ef8c47f86459; never applied it to the already migrated target or the separate synthetic lineage.

@@ -193,6 +193,9 @@ def copy_core_inventory(bundle):
             shutil.copy2(bundle / name, stage / name)
         subprocess.run([npm, "ci", "--prefix", str(stage), "--workspace", "@lmps/fraud-api", "--omit=dev",
                         "--ignore-scripts", "--no-audit", "--no-fund"], cwd=ROOT, check=True)
+        sbom = subprocess.check_output([npm, "sbom", "--workspace", "@lmps/fraud-api",
+                                        "--package-lock-only", "--omit=dev", "--sbom-format", "cyclonedx"], cwd=stage)
+        (bundle / "api-sbom.json").write_bytes(sbom)
         workspace = stage / "node_modules/@lmps/fraud-api"
         if workspace.resolve() != (stage / "apps/fraud-api").resolve():
             raise RuntimeError("Unexpected API workspace link")
@@ -310,10 +313,6 @@ def create(bundle, key, expected_commit=None):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     copy_core_inventory(bundle)
-    npm = "npm.cmd" if os.name == "nt" else "npm"
-    sbom = subprocess.check_output([npm, "sbom", "--workspace", "@lmps/fraud-api",
-                                    "--omit=dev", "--sbom-format", "cyclonedx"], cwd=ROOT)
-    (bundle / "api-sbom.json").write_bytes(sbom)
     go_inventory = subprocess.check_output(["go", "version", "-m", *map(str, binaries)], cwd=ROOT)
     (bundle / "go-build.txt").write_bytes(go_inventory)
     for binary in binaries:
