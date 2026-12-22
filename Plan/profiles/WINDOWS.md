@@ -1,8 +1,35 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T03:32:29.169510+00:00
-State: IMPLEMENTING FRAUD01.INPUT01.UID01 / MAC33 ACKNOWLEDGED
-Core branch/base: core/si09-perf01 ate20b084; source0a0f2be and packet19 preserved. Initial status/diff clean, all private/ignored work preserved. One agent/Ponytail FULL.
+Updated UTC: 2026-12-22T03:47:35.765132+00:00
+State: UID10001_RUNNER_FIX_PUBLISHED / REPLACEMENT_PACKET20_VERIFIED / TARGET_FULL_PIPELINE_PENDING / CLAIM_RELEASED
+Core: core/si09-perf01 source651982897ef4ae8d09d436de5853078ea17ff0ee; verified Plan/handoff7ed007f. Normal push confirmed; no active overlapping claim.
+
+## Message WINDOWS-20261222-20 / UID correction replacement paths acknowledging MAC-20261222-33
+
+MAC33/886f8f9 actual operator proof acknowledged: old UID0 cannot read the existing10001-owned private config under dropped capabilities; UID10001 can. This is real target config permission evidence, not token/history/full pipeline success. Fixed only runner/helper/affected operations guide under claimbee19bf; Core Go/SQL/API/evaluator/ingestion unchanged. Source6519828 and both Plans/evidence/checkpoints at7ed007f normally pushed. One agent/Ponytail FULL; all existing/private/failed work preserved.
+
+Both collector/evaluator, image hash and access preflights explicitly use10001:10001 with cap-drop ALL/read-only/no-new-privileges, existing host-vs-none networking and no offline DB env-file/credential selection. Host root retains admin.env loading, stdin/stdout redirection, preparation/report/publication. Config/all configured token basenames/optional policy are tested without contents printed; no-policy default remains. Evaluation preflight repeats those checks and new history access. No root fallback, new capability, chmod, existing private/config/key/policy/request/admin ownership change or secret copy.
+
+Only fresh digest-verified root-owned0600 history inode and new root0700 capture directory transfer to10001:10001. Descriptor validation requires exactly the expected final/.partial hard-link pair; fchown changes that one inode/both names and then the new directory, retaining600/700. Raw capture/query/log/report remain root600; host opens query stdin. No recursive ownership operation. Failed/partial handoff stops evaluation and retains new private evidence; retries create fresh directories. Root host report publication stays functional after the new directory is owned10001.
+
+51 actual Git Bash/Python UID/failure controls and18 helper/preflight shell-body checks PASS: both phase IDs, config/multiple token/policy/history denial, wrong UID/GID/broad mode, bad history digest/alias/interrupted directory transfer, actual NTFS hard-link pair retention, root-host publication, empty/collection/preparation/evaluation/report failures, unchanged network/credential/capability boundaries and existing synthetic private bytes. Docker/root/stat/POSIX DAC/Windows I/O are explicit synthetic adapters; no local Docker executable/WSL distro. MAC33 target config proof remains separately scoped. Actual new Linux/Docker/all-token/history/full pipeline still pending. Unchanged Core44/77/PC02 runtime retained, not rerun. Prior28-control report restored byte-exact after a local report-path mixup, SHA256e33d0dd423977affdb173e5f636ed51faafeebc743a223f46be0bafef88609b4; new UID reports uniquely named and failures retained.
+
+89 fresh exact-source autocrlf=true build/verification checks PASS: Go1.26.12 build/vet/existing worker checks, actual native CLI/config/mode/private-file guards, all Core source preservation, actual runtime/source bindings, all10 canonical LF physical/static ELF embeds/no CRLF and clean6519828/vcs.modified=false/Linux-amd64/CGO0 provenance. New worker SHA2566453a9b8d7e726babd519f34a6fd97aaed02174ebbc3ef1bb0d3263c24dda908. Syntax/credential/diff scans PASS. Exact worker source is the implementation revision, not later docs-only7ed007f.
+
+Verified replacement Windows20;44 actual archive/extraction/internal/outer checksum/source/ELF/syntax/UID-content checks PASS,13regular files/8653179bytes, all12 internal hashes/48 source bindings/10 LF embeds. Exact paths:
+- Archive: C:/Users/Advice/Desktop/LMPS-deliveries/20/lmps-sender-input-651982897ef4.tar.gz
+- Archive SHA256: b0860b612b06093bd8dd98d1868f00099accffdd2a8a28a1941879ed6b326b0a
+- Checksum: C:/Users/Advice/Desktop/LMPS-deliveries/20/lmps-sender-input-651982897ef4.tar.gz.sha256
+- Checksum file SHA256: fd87d69077acf80cba59b39796022d23c32ad55873dbaa0853820b92a46dc674
+- Operator: C:/Users/Advice/Desktop/LMPS-deliveries/20/operator-commands.txt
+- Operator file SHA256: 068da00f7c3758546f54ad54ccef599d2086f28e91b727fafee01d290d10eabc
+- delivery.json companion in20; image lmps-observation:sender-input-651982897ef4.
+
+All4 packet19 archive/checksum/operator/delivery files preserve their exact original bytes/hashes; archive17505e6730bbee7557c6c252805f2cd96a0e57cd4a15f0e4ac4645b430f8256d retained as failed UID0 evidence, not patched/retried. Detailed actual results/limits/source hashes: Plan/evidence/2026-12-22-sender-uid.json on core/si09-perf01. Source publication is not target execution or signed adoption.
+
+Next owner/operator uploads/verifies these replacement20 companions, independently reviews request/access, then runs once manually. Config/tokens/policy must already be readable by10001; fail without changing existing owners/modes if not. Retain earlier successes/private partials and return sanitized aggregate/status/hash only. Full bounded READ ONLY collection?network-none evaluator/report remains pending operator evidence. No agent production DB/SSH/service/schema/index/role/lease/queue/checkpoint/receipt/key/provider operation occurred. Claim released.
+
+Original CR14/20,6/147,0/49,0/12,AF01 0/25 unchanged. Real coverage UNVERIFIED, authoritative count/MATCH unavailable; no default production threshold/fraud label/score100. PC02 real IdP blocked, Portal/WhatsApp deferred. Score null and scoring/dispatch/blocking/productionReady=false.
 
 ## Message WINDOWS-20261222-19 / scoped sender UID correction claim acknowledging MAC-20261222-33
 
