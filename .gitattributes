@@ -11,3 +11,5 @@ deploy/observations/discover-source-metadata.sql text eol=lf
 deploy/observations/profile-source-facts.sh text eol=lf
 deploy/observations/run-sender-input.sh text eol=lf
 deploy/observations/sender-input.py text eol=lf
+deploy/observations/sender-index.py text eol=lf
+deploy/observations/sender-index*.sql text eol=lf
