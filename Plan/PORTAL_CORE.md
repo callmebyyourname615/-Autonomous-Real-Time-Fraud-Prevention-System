@@ -1,5 +1,7 @@
 # Portal-support Core engineering increments
 
+Sender runner6519828 corrects UID/private history access; packet20 replaces failed UID0 packet19. Core/PC02 unchanged; no Portal expansion. [Evidence](evidence/2026-12-22-sender-uid.json).
+
 Core fraud-first sender input/offline coverage-burden package0a0f2be is locally verified with manual packet19 pending. It preserves PC02 and adds no Portal/provider wiring; [evidence](evidence/2026-12-22-sender-input.json).
 
 Related standalone fraud-first R002/R014 source799d5ca is verified independently; see [latest evidence](evidence/2026-12-22-sender-frequency.json). It preserves PC02 and adds no Portal/HTTP/provider wiring or production activation.
