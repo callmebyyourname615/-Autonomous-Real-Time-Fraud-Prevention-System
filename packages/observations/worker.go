@@ -249,7 +249,7 @@ func run(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action strin
 // Execute is an explicit observation-only mode; it never invokes synthetic payment handlers or dispatch.
 func Execute(path, action string) error {
 	switch action {
-	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history", "evaluate-sender-frequency", "query-core", "query-portal", "migrate-query", "migrate-query-scope", "configure-query",
+	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history", "evaluate-sender-frequency", "collect-sender-input", "query-core", "query-portal", "migrate-query", "migrate-query-scope", "configure-query",
 		"migrate-processing", "configure-processing", "check-processing", "run-processing",
 		"migrate-normalization", "configure-normalization", "check-normalization",
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
@@ -277,6 +277,9 @@ func Execute(path, action string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if action == "collect-sender-input" {
+		return collectSenderFile(ctx, c)
+	}
 	if action == "query-portal" {
 		return executePortalQuery(ctx, c)
 	}

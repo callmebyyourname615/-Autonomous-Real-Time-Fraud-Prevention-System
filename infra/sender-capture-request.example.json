@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "lmps-sender-input-request-v1",
+  "senderMember": "REPLACE_WITH_EXPLICIT_APPROVED_MEMBER",
+  "observedFrom": "1970-01-01T00:00:00Z",
+  "observedTo": "1970-01-01T00:00:00Z",
+  "eventFrom": "1970-01-01T00:00:00Z",
+  "eventTo": "1970-01-01T00:00:00Z",
+  "maxRevisions": 1000,
+  "maxTargets": 100
+}

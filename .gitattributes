@@ -9,3 +9,5 @@ packages/observations/emv_currencies.json text eol=lf
 packages/observations/*.sql text eol=lf
 deploy/observations/discover-source-metadata.sql text eol=lf
 deploy/observations/profile-source-facts.sh text eol=lf
+deploy/observations/run-sender-input.sh text eol=lf
+deploy/observations/sender-input.py text eol=lf
