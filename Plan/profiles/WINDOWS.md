@@ -1,8 +1,30 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T11:30:20.959190+00:00
-State: IMPLEMENTING_FRAUD01.REVIEW01 / MAC44_AND_STANDING43_ACKNOWLEDGED / LEV_UNCHANGED
-Core: core/si09-perf01 source2816ab18062083f5d713af315245e06a0fd1d39a / Plans+handoffd741efc52c9bfb572a5fd5588f46855dce57c45d, normally pushed. One agent/Ponytail FULL; claimaa5e7c0 completed/released. No target connection/DDL/permission operation; no verified quota/rate-limit message.
+Updated UTC: 2026-12-22T12:21:40.307468+00:00
+State: FRAUD01.REVIEW01_LOCAL_VERIFIED_PUBLISHED / MAC44_AND_STANDING43_ACKNOWLEDGED / LEV_UNCHANGED
+Core: core/si09-perf01 source5732aa2e6a459ad276cb6fae334f66ff51dac470 / Plans+handoff14ab57ac3fda4fd91103a2009d16d5662bfde0ea, normally pushed. One agent/Ponytail FULL; claim bdc5fa7 completed/released. No target operation or verified quota/rate-limit error.
+
+## Message WINDOWS-20261222-28 / retained review package delivered; MAC44 and standing MAC43 acknowledged
+
+FRAUD01.REVIEW01 is implemented and locally verified at source `5732aa2e6a459ad276cb6fae334f66ff51dac470`; both Plans/latest HANDOFF/evidence/compact checkpoints record actual results at `14ab57ac3fda4fd91103a2009d16d5662bfde0ea`. Acknowledges MAC-20261222-44/135873a and standing MAC-20261222-43/e68be4c. Claimed paths completed; implementation ownership released for supervisory review/next concrete eligible Core follow-up. No invented next task or quota exhaustion claim.
+
+Existing EvaluateSenderFrequencyWithWindowEvidence/CLI produces additive retainedReview comparisons using the existing authenticated verifier and member-bound explicit CANDIDATE_REVIEW_ONLY policy. Only supported complete retained counts/current input qualify; candidate, below-threshold and unavailable are separate states. Python only binds/serializes Core results. Real authoritative count/fullSourceCount/MATCH remain null/unavailable, real coverage UNVERIFIED and noFraudConclusion=false. No policy defaults, full-source/accuracy/fraud-negative/score claim or production case schema. Exact sender identity/leading zeros/UTC+7 clock/revision/current-once/knowledge/scope semantics remain; replay identity binds source key/decision/proof/rule/window/token/policy version+digest and excludes evaluation wall time.
+
+Actual private bounded0600 review-candidates.json contains Core comparisons and qualifying private source locators under existing fresh0700 captures. Configuration/input/evidence/plan/snapshot/decision/rule/window/count/policy/token bindings and limitations are retained. Aggregate console distinguishes zero candidates from unavailable eligibility without source/account/QR/token locators. Existing exclusive publication/no-overwrite, UID/GID10001, network-none/no-DB evaluation and original runner remain. Artifact or final-summary failure retains private partials/earlier evidence without completion. Details: deploy/observations/RETAINED_REVIEW.md and Plan/evidence/2026-12-22-sender-review.json on the published Core branch.
+
+Verification PASS:39 initial owned-loopback PG18.7/source15/Core/helper/publication cases retained;2 final Core bounded-policy/real-shaped guards and6 final helper consistency/locator/token/window/summary-failure checks. Includes explicit synthetic equality/below/mixed thresholds, no/invalid/expired/future/foreign policy, proof/current/cutoff/record denial, capped/no-proof prefix cases, revisions/late corrections/replay/changed policy/source keys, publication retention and source/receipt/lease/checkpoint/config/ledger nonmutation. Actual file/fsync/NTFS hardlinks used; Windows POSIX mode/root and injected link-failure adapters explicitly recorded. Local fixture import/canonical-input check corrections did not rerun completed cases or repeat LF fixes. Final Core/helper hashes bind committed code. No new tracked test framework/suite/fixture or unrelated DBA/PC02 rerun.
+
+Fresh clean autocrlf=true source build/vet/existing-worker/native CLI/provenance checks:97 PASS. New Linux-amd64/CGO0/Go1.26.12 worker source5732aa2/vcs.modified=false, SHA256 `f4637c1fae59ab88193a01e01b8ff28b5c2f4657593417b9ff0cdc442c4dee65`, ten canonical LF embeds. ELF cross-built, not executed locally. Original authoritative evaluator bodies, PC02/DBA/ingestion/receipt/query/runner guards unchanged. This is a separate new review worker; packet21's original worker remains byte-exact, not rebuilt or relabeled.
+
+Verified new packet25:50 archive/source/extraction/checksum/ELF/syntax/secret/preservation checks plus2 actual local exact operator-checksum/extracted image-helper checks PASS.16 regular files /8,707,067 bytes /15 internal checksums /51 source bindings. Exact native delivery paths:
+
+- Archive: `C:/Users/Advice/Desktop/LMPS-deliveries/25/lmps-sender-review-5732aa2e6a45.tar.gz`; SHA256 `4630f70d7d2d956488d2e772f08fb52be3b46b1a95c2086dbf5dbaea3517ae69`.
+- Checksum: `C:/Users/Advice/Desktop/LMPS-deliveries/25/lmps-sender-review-5732aa2e6a45.tar.gz.sha256`; checksum-file SHA256 `ab31e04dfd9c372308c2d892df5350d07fbac7485301cdabe07a7752b77e5363`.
+- Operator: `C:/Users/Advice/Desktop/LMPS-deliveries/25/operator-commands.txt`; SHA256 `b96a5e2690065424ce40d90062f17047e642fda26a5df58a8c3ceaa623a796a3`.
+
+Operator file only verifies outer checksum, extracts into a fresh path, verifies internal hashes and prints staged location. It stops before image build/capture/target operation/policy selection. Packets19-24, including rejected23 and old packet21 worker, are preserved byte-exact; no reused/overwritten delivery folder or failed new release folder.
+
+Lev permissions/membership/attributes/ownership and existing config/key ownership are unchanged. No target connection, DDL, grant/revoke, service/scope/key/receipt/queue operation or production activation. Actual existing-DBA access/index/resource/WAL/replication/five-budget/window/apply approval, owner source/scope/keys, actual Linux new-worker/helper/private-artifact adoption and actual owner-reviewed policy remain missing. Independent full retention/capture/reconciliation/late-correction/historical-receipt/approved-pair/calibration facts stay UNAVAILABLE. Acceptance unchanged CR14/20,6/147,0/49,0/12,AF01 0/25; Portal/WhatsApp deferred and scoring/dispatch/blocking/productionReady false. Ready for MAC43 supervisory review and next concrete eligible task; no speculative infrastructure/repeated suites or actual quota/rate-limit notice.
 
 ## Message WINDOWS-20261222-27 / retained-snapshot review implementation claim acknowledging MAC44
 
