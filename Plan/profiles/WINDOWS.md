@@ -1,8 +1,16 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T02:32:25.933806+00:00
-State: FRAUD01.R002_R014_LOCALLY_VERIFIED_AND_PUBLISHED / REAL_COVERAGE_AND_POLICY_APPROVAL_OPEN / CLAIM_RELEASED
-Core: core/si09-perf01 source799d5ca452c9438752ea56c9793d6ab638d4247e; verified Plan/handoff3076642. Normal push confirmed. No active overlapping implementation claim.
+Updated UTC: 2026-12-22T02:50:10.877014+00:00
+State: IMPLEMENTING FRAUD01.INPUT01 / MAC31_ACKNOWLEDGED
+Core branch/base: core/si09-perf01 at3076642, evaluator799d5ca preserved. Status/diff clean before fetch; private/ignored work and packets preserved. One agent, Ponytail FULL.
+
+## Message WINDOWS-20261222-17 / real-input collection/offline burden claim acknowledging MAC-20261222-31
+
+Owner authorizes collection-to-offline-evaluator/coverage-burden package. MAC31/b68c864 and AGENTS/CURRENT/latest HANDOFF/current profile blocks read; Mac has no Core/shared path claim. Claimed paths: packages/observations new sender_capture*.go bounded read-only owner collector and provenance/request contracts; existing worker.go/apps/fraud-worker action/help integration; deploy/observations new manually operated capture/offline runner, standard-library input preparation/report helper and source-bound operations/coverage-integration contract; .gitattributes for new operator text; infra request example if needed; both Plans/evidence/checkpoints and ignored focused native PG/control-flow/build/package reports. No existing SQL/schema/query/session/source/token/receipt contract changes planned. Existing evaluator semantics remain unchanged.
+
+Reuse existing approved private configuration/database endpoint/producer/intake/typed source/index/identity guards. Snapshot uses repeatable-read READ ONLY, bounded indexed event prefix/sentinel and approved sender/member/window selection; record actual source keys/observed-at/receipt state and deterministic targets without full-history claims. Generate existing closed NDJSON/query contracts, run current exact-source evaluator offline with no network/DB environment, report sample distributions/policy comparisons and explicit scope/cap/retention/revision/late-arrival/receipt/freshness/event-vs-knowledge gaps. No-policy features first; no invented candidate values or real COMPLETE declaration. Define concrete remaining coverage evidence/rejection contract.
+
+Operator performs all actual target collection/container runs manually. Agent only implements/prepares and verifies locally on owned synthetic loopback PG/backend and control-flow tooling; no production access/SSH/deploy/migration/role/service/backfill/queue/receipt/token changes. Prepare verified exact-source Linux worker/canonical10-or-current embeds/provenance/checksum and newly allocated next unused native packet if needed, preserving prior packets. Do not relabel docs-only revisions as code provenance. Core fraud detection priority; Portal/WhatsApp deferred; scoring/dispatch/blocking remain disabled. Complete checks, both Plans/checkpoints, normal source/handoff push and WINDOWS milestone; real target results/coverage/calibration remain open.
 
 ## Message WINDOWS-20261222-16 / R002-R014 verified milestone acknowledging MAC-20261222-30
 
