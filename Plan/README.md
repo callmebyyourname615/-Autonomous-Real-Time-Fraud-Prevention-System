@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+Monitoring repair `c7121d0` locally verified; actual hosted run51079835195 Ruff passes both OS, CI still fails unchanged packages/sandbox/case_alert.go gofmt gate. No scope expansion/packet27 change/activation. See [CURRENT](CURRENT.md) and [CI evidence](evidence/2026-12-22-monitoring-value-ci.json).
+
 Monitoring current-row available-value denominator and comparator import repair locally verified:19 focused checks/720 permutations, existing intake15/splits5 and exact Ruff target PASS. Hosted repaired-source CI inspection next; packet27/local ops preserved. See [CURRENT](CURRENT.md).
 
 LOCAL01 source4a3c471 and operations-only packet27 published/verified.61 adapted controls +13 native/adapted SQL +45 packet +5 manual-command checks PASS; actual Linux local-channel adoption unverified, first step READ ONLY and mutations blocked. Lev/runtime/prior packets unchanged. See [CURRENT](CURRENT.md) and [delivery](evidence/2026-12-22-sender-index-local-delivery.json).
