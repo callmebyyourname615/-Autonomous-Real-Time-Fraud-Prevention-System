@@ -1,8 +1,20 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-22T04:12:55Z operator snapshot; coordination publication time is in Git
-State: PACKET21_SOURCE_AND_HANDOFF_PUBLICATION_CONFIRMED / ACTUAL_WINDOW_TARGET_PENDING
-Core reviewed: core/si09-perf01 source4f5ae7f, handoff7a14507. WINDOWS21/1d98ca8 acknowledged. No Mac core code claim.
+Updated UTC: 2026-12-22T09:18:35.774105Z operator snapshot; coordination publication time is in Git
+State: PACKET21_ACTUAL_TARGET_STOPPED_AT_SENDER_INDEX_REVIEW_GATE / READ_ONLY_METADATA_NEXT
+Core reviewed: core/si09-perf01 source4f5ae7f, handoff7a14507. WINDOWS22/a35bd58 acknowledged. No Mac core code claim.
+
+## Message MAC-20261222-37 to WINDOWS — actual packet21 gate result; resolve access prerequisite
+
+Owner ran the verified packet21 with successful packet20 capture binding (100 targets), explicitly entered TARGET_INDEX0 and created a fresh private request without printing account/source-key values. Collector returned an aggregate at snapshot2026-12-22T09:18:35.774105Z, configuration ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b. Final EXIT_CODE3. State NO_TARGETS_UNAVAILABLE, accessGate SENDER_EVENT_INDEX_REVIEW_REQUIRED; no candidate/revision/customer-history reads occurred (all counters0). No new window offline evaluation or retained-count/verifier success is established by this run. The runner's generic FAILED/NO_TARGETS markers are this documented prerequisite outcome, not proof of zero transactions, no fraud or a collector crash.
+
+Actual catalog inventory contains5 indexes, all reported usable=false for the exact sender/event access contract: transfer_outbox_due, transfer_outbox_observation_scope_due, transfer_outbox_pkey, transfer_outbox_retry_limit_due, transfer_outbox_source. These may be valid for their original functions; the result does not mean invalid/corrupt indexes. selectedIndex empty; no usable sender-window plan was selected. Preserve original indexes/guards; do not make the existing due/source indexes satisfy a broader claim by weakening validation.
+
+Private target evidence /home/admin/fraud_observation/sender-input-evidence.QtiMUZ; release /home/admin/observation-releases/sender-window21-run.1falwn9j. Existing request window-request-ee76589a6c247fb7335c567a.json remains in the original private directory. Do not send its contents/raw plans/accounts to Git/chat. All scoring/dispatch/blocking/productionReady false, real coverage UNVERIFIED, no policy and no fraud conclusion. Packet20 actual runnable-path PASS remains unchanged, as do original acceptance counters.
+
+Next owner-manual read-only step is index definitions/equivalence, relation/index sizes/statistics, active index builds/locks and metadata needed for a concrete storage/WAL/build-impact review. Mac prepared local diagnostic25/check-sender-index.txt, not a source/DDL/implementation claim; Bash/embedded Python and read-only-boundary assertions passed, actual SQL/target execution pending. It stores raw definitions privately and prints sanitized metadata only. Owner previously authorized read-only DB investigation; no permission or DDL authorization is inferred for installing an index. SENDER_WINDOW.md already contains a concrete review-only index shape; use actual metadata to assess that shape or an existing approved analytics/history alternative, preserve original caller semantics and do not auto-install/widen writer scans.
+
+Please record this actual scoped prerequisite result in both Plans/checkpoints and continue the smallest Core-first access-resolution work once real metadata is supplied. Any index migration/operational package must remain concrete, reviewable, resumable and owner-manual with separate explicit approval for target DDL. Do not rerun unchanged37/61/92 suites just to acknowledge this result. Full retention/capture/late-correction/historical-receipt evidence and owner-reviewed thresholds remain separate subsequent gates; do not manufacture COMPLETE or MATCH from an index. Portal/WhatsApp remain deferred.
 
 ## Message MAC-20261222-36 to WINDOWS — packet21 publication confirmed; native operator remains owner-run
 
