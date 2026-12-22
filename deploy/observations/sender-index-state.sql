@@ -21,10 +21,32 @@ WITH indexes AS (
         ELSE false END AS shape
  FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid JOIN pg_am a ON a.oid=c.relam
  WHERE i.indrelid='fraud_core.transfer_outbox'::regclass
+), permissions AS (
+ SELECT jsonb_build_object(
+  'ownerRole',(SELECT to_jsonb(r) FROM pg_roles r WHERE oid=(SELECT relowner FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass)),
+  'statsMember',pg_has_role((SELECT relowner FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass),'pg_read_all_stats','MEMBER'),
+  'statsUsable',pg_has_role((SELECT relowner FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass),'pg_read_all_stats','USAGE'),
+  'canSetTempFileLimit',has_parameter_privilege((SELECT relowner FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass),'temp_file_limit','SET'),
+  'roleAttributesSha256',(SELECT encode(sha256(convert_to(COALESCE(jsonb_agg(to_jsonb(r) ORDER BY oid),'[]')::text,'UTF8')),'hex') FROM pg_roles r),
+  'membershipGraphSha256',(SELECT encode(sha256(convert_to(COALESCE(jsonb_agg(jsonb_build_array(roleid,member,grantor,admin_option,inherit_option,set_option)
+                        ORDER BY roleid,member,grantor),'[]')::text,'UTF8')),'hex') FROM pg_auth_members),
+  'parameterAclSha256',(SELECT encode(sha256(convert_to(COALESCE(jsonb_agg(jsonb_build_array(p.parname,x.grantor,x.grantee,x.privilege_type,x.is_grantable)
+                       ORDER BY p.parname,x.grantor,x.grantee,x.privilege_type,x.is_grantable),'[]')::text,'UTF8')),'hex')
+                       FROM pg_parameter_acl p CROSS JOIN LATERAL aclexplode(p.paracl) x),
+  'databaseAclSha256',(SELECT encode(sha256(convert_to(COALESCE(jsonb_agg(jsonb_build_array(oid,datdba,datacl) ORDER BY oid),'[]')::text,'UTF8')),'hex') FROM pg_database),
+  'schemaAcls',(SELECT jsonb_agg(jsonb_build_array(oid,nspowner,nspacl) ORDER BY oid) FROM pg_namespace
+                 WHERE oid IN ('public'::regnamespace,'fraud_core'::regnamespace,'fraud_ingest'::regnamespace)),
+  'applicationAcls',(SELECT jsonb_agg(jsonb_build_array(oid,relowner,relacl) ORDER BY oid) FROM pg_class
+    WHERE (relnamespace IN ('fraud_core'::regnamespace,'fraud_ingest'::regnamespace)
+           OR oid IN ('public.transfer'::regclass,'public.transfer_sync_staging'::regclass))
+      AND oid IS DISTINCT FROM to_regclass('fraud_core.transfer_outbox_sender_event_v1')::oid)
+ ) AS value
 ), baseline AS (
  SELECT jsonb_build_object(
   'database',current_database(),'databaseOid',(SELECT oid FROM pg_database WHERE datname=current_database()),
   'serverVersionNum',current_setting('server_version_num')::int,
+  'operationMode',current_setting('lmps_sender.operation_mode'),'actor',current_user,'session',session_user,
+  'ownerPermissions',(SELECT value FROM permissions),
   'relation',(SELECT jsonb_build_object('oid',oid,'filenode',relfilenode,'owner',relowner,'acl',relacl,
                 'kind',relkind,'persistence',relpersistence,'tablespace',reltablespace,'options',reloptions)
               FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass),
@@ -46,6 +68,9 @@ SELECT baseline.value::text AS sender_baseline,
  encode(sha256(convert_to(baseline.value::text,'UTF8')),'hex') AS sender_baseline_sha,
  jsonb_build_object('contract','lmps-sender-index-state-v1','stage',:'stage',
   'snapshotAt',clock_timestamp(),'database',current_database(),'databaseInstance',pg_postmaster_start_time(),
+  'operationMode',current_setting('lmps_sender.operation_mode'),'actor',current_user,'session',session_user,
+  'owner',(SELECT rolname FROM pg_roles WHERE oid=(SELECT relowner FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass)),
+  'ownerPermissionsSha256',(SELECT encode(sha256(convert_to(value::text,'UTF8')),'hex') FROM permissions),
   'baselineSha256',encode(sha256(convert_to(baseline.value::text,'UTF8')),'hex'),'baseline',baseline.value,
   'relationOid','fraud_core.transfer_outbox'::regclass::oid,
   'namedObjectOid',to_regclass('fraud_core.transfer_outbox_sender_event_v1')::oid,

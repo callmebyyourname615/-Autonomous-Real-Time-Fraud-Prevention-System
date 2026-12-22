@@ -5,6 +5,8 @@ SET default_transaction_read_only=on;
 SET statement_timeout='5s';
 SET lock_timeout='1s';
 SELECT set_config('lmps_sender.action',:'action',false),
+       set_config('lmps_sender.operation_mode',:'operation_mode',false),
+       set_config('lmps_sender.expected_actor',:'expected_actor',false),set_config('lmps_sender.expected_owner',:'expected_owner',false),
        set_config('lmps_sender.database',:'database',false),
        set_config('lmps_sender.expected_baseline',:'baseline',false),
        set_config('lmps_sender.witness',:'witness',false),
@@ -15,7 +17,7 @@ SELECT set_config('lmps_sender.action',:'action',false),
        set_config('lmps_sender.max_xact_age',:'max_xact_age',false);
 BEGIN READ ONLY;
 DO $guard$
-DECLARE digest text;
+DECLARE digest text; original_owner oid; original_owner_name name; operation_mode text:=current_setting('lmps_sender.operation_mode');
 BEGIN
  IF current_setting('lmps_sender.action') NOT IN ('REVIEW','VERIFY','APPLY','RECOVER')
  OR current_setting('lmps_sender.mutating')::bool IS DISTINCT FROM (current_setting('lmps_sender.action') IN ('APPLY','RECOVER'))
@@ -24,15 +26,27 @@ BEGIN
  IF current_database() NOT IN ('lapnet_eslip_db','fraud_observation_lab')
  OR current_database()<>current_setting('lmps_sender.database') OR pg_is_in_recovery()
  OR current_user<>session_user THEN RAISE EXCEPTION 'SENDER_INDEX_PRIMARY_DATABASE_IDENTITY_REQUIRED'; END IF;
+ SELECT c.relowner,r.rolname INTO original_owner,original_owner_name FROM pg_class c JOIN pg_roles r ON r.oid=c.relowner
+ WHERE c.oid='fraud_core.transfer_outbox'::regclass AND c.relkind='r' AND c.relpersistence='p';
+ IF original_owner IS NULL THEN RAISE EXCEPTION 'SENDER_INDEX_ORDINARY_PERSISTENT_TABLE_OWNER_REQUIRED'; END IF;
+ IF operation_mode='OWNER' THEN
+  IF original_owner_name<>current_user THEN RAISE EXCEPTION 'SENDER_INDEX_ORDINARY_PERSISTENT_TABLE_OWNER_REQUIRED'; END IF;
+ ELSIF operation_mode='DBA' THEN
+  IF current_user<>current_setting('lmps_sender.expected_actor') OR original_owner_name<>current_setting('lmps_sender.expected_owner')
+  OR current_user=original_owner_name OR NOT pg_has_role(current_user,original_owner,'USAGE')
+  OR (current_database()='lapnet_eslip_db' AND original_owner_name<>'lev')
+  THEN RAISE EXCEPTION 'SENDER_INDEX_EXPLICIT_EXISTING_DBA_ACTOR_OWNER_OR_CAPABILITY_MISMATCH'; END IF;
+  IF NOT has_parameter_privilege(current_user,'temp_file_limit','SET')
+  THEN RAISE EXCEPTION 'SENDER_INDEX_EXISTING_DBA_TEMP_BUDGET_CAPABILITY_REQUIRED'; END IF;
+ ELSE RAISE EXCEPTION 'SENDER_INDEX_EXPLICIT_OPERATION_MODE_REQUIRED'; END IF;
  IF NOT pg_has_role(current_user,'pg_read_all_stats','USAGE') AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname=current_user)
  THEN RAISE EXCEPTION 'SENDER_INDEX_COMPLETE_ACTIVITY_VISIBILITY_REQUIRED'; END IF;
  IF current_setting('lmps_sender.action')<>'REVIEW' AND NOT pg_try_advisory_lock(15701000)
  THEN RAISE EXCEPTION 'OBSERVATION_ADMIN_OPERATION_BUSY'; END IF;
- IF NOT EXISTS(SELECT FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass
-  AND relkind='r' AND relpersistence='p' AND relowner=(SELECT oid FROM pg_roles WHERE rolname=current_user))
- THEN RAISE EXCEPTION 'SENDER_INDEX_ORDINARY_PERSISTENT_TABLE_OWNER_REQUIRED'; END IF;
  IF (SELECT count(*) FROM pg_index WHERE indrelid='fraud_core.transfer_outbox'::regclass)>64
  OR (SELECT count(*) FROM pg_proc WHERE pronamespace IN ('fraud_core'::regnamespace,'fraud_ingest'::regnamespace))>256
+ OR (SELECT count(*) FROM pg_roles)>4096 OR (SELECT count(*) FROM pg_auth_members)>8192
+ OR (SELECT count(*) FROM pg_parameter_acl)>1024
  THEN RAISE EXCEPTION 'SENDER_INDEX_CATALOG_INVENTORY_CAPPED'; END IF;
  IF (SELECT sha256 FROM fraud_core.schema_migrations WHERE version=15) IS DISTINCT FROM
   'b71022c934f916da305b8fa297c4ce7c77faa0d0f6acc410c590ef8c47f86459'
@@ -62,6 +76,7 @@ BEGIN
 END $guard$;
 \set stage BEFORE_OPERATION
 \ir sender-index-state.sql
+SELECT set_config('lmps_sender.owner_permissions_before',(:'sender_state'::jsonb->>'ownerPermissionsSha256'),false) \gset
 DO $preflight$
 DECLARE s jsonb:=current_setting('lmps_sender.state')::jsonb; a text:=current_setting('lmps_sender.action');
 BEGIN
@@ -120,6 +135,8 @@ COMMIT;
  DO $postflight$
  DECLARE s jsonb:=current_setting('lmps_sender.state')::jsonb; a text:=current_setting('lmps_sender.action');
  BEGIN
+  IF s->>'ownerPermissionsSha256' IS DISTINCT FROM current_setting('lmps_sender.owner_permissions_before')
+  THEN RAISE EXCEPTION 'SENDER_INDEX_OWNER_PERMISSIONS_CHANGED_REVIEW_REQUIRED'; END IF;
   IF s->>'baselineSha256'<>current_setting('lmps_sender.expected_baseline')
   THEN RAISE EXCEPTION 'SENDER_INDEX_ORIGINAL_CATALOG_OR_GUARDS_CHANGED_REVIEW_REQUIRED'; END IF;
   IF a='APPLY' AND (s->'index'='null' OR NOT (s->'index'->>'shape')::bool
@@ -131,7 +148,7 @@ COMMIT;
  END $postflight$;
  COMMIT;
 \endif
-SELECT pg_advisory_unlock(15701000);
+SELECT CASE WHEN current_setting('lmps_sender.action')<>'REVIEW' THEN pg_advisory_unlock(15701000) ELSE true END;
 SELECT jsonb_build_object('contract','lmps-sender-index-result-v1','action',current_setting('lmps_sender.action'),
  'catalogVerified',current_setting('lmps_sender.action') IN ('APPLY','VERIFY'),
  'pilotPlanVerified',false,'realCoverage','UNVERIFIED','scoringEnabled',false,'dispatchEnabled',false,'blockingEnabled',false);

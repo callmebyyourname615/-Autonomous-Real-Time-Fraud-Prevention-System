@@ -2,6 +2,35 @@
 
 FRAUD01.WINDOW01.INDEX01 is an operational package, not a migration or startup hook. It reuses packet21's unchanged worker/runner, source4f5ae7f, worker SHA256483fe833e9c6c12bd52b989030c696c2fb51570342e2bcd5e2a3a5d3715feb61. No worker is rebuilt or relabeled. Core remains fraud-first; Portal/WhatsApp/scoring/dispatch/blocking remain deferred. No target DDL is authorized by publishing this package.
 
+## Explicit existing-DBA path; lev remains unchanged
+
+MAC42/8b663c5 records the binding owner decision to keep lev's permissions, memberships, attributes and ownership exactly unchanged. MAC41's grant proposal is withdrawn; no grants happened and no compensating revocation is needed. Actual diagnostic29/EXIT0 at10:34:59.454555Z reports current/session/table-owner lev, nonsuperuser, inherit=true, stats MEMBER/USAGE=false/direct grants[], temp_file_limit SET=false. Packet22 REVIEW exited3 at10:31:43.812988Z with COMPLETE_ACTIVITY_VISIBILITY_REQUIRED before catalog state; that is not a DDL failure or index-absence proof. Preserve its evidence and packets19–22.
+
+The original owner mode and admin.env remain unchanged and still fail closed for this restricted lev connection. New DBA mode requires an **explicit existing approved** connection in a separate private0700/0600 JSON file under /home/admin/fraud_observation/private. No target DBA access is currently supplied or assumed. Do not send credentials in chat, change admin.env/config/keys, create/grant a DBA role, alter lev or inject the DBA URI into any worker/runtime. No identity fallback or retry occurs. No SET ROLE or SESSION AUTHORIZATION is used.
+
+Start from sender-index-dba-connection.example.json, which is deliberately invalid. The closed profile binds contract lmps-sender-index-dba-connection-v1, database, exact expectedActor and expectedOwner, private connectionUri, packageSourceCommit=packet.json.sourceCommit, scriptSetSha256, expiresAt within24h, existingAccessApproved=true and private existing-access review file/digest. For this production database expectedOwner must be lev; actor must be a different already authorized role, not an invented production identity. URI user must match expectedActor. Missing/expired/unapproved/foreign profile fails without falling back to lev or another DBA. The native packet operator requires this basename and defaults to READ ONLY review, then stops before DDL.
+
+```sh
+sudo python3 ./sender-index.py --dba-config approved-existing-dba-UNIQUE.json review
+```
+
+SQL separately verifies current_user=session_user=expectedActor and the actual persistent table owner=expectedOwner. Even a superuser is rejected if not the explicitly bound actor. The actor needs existing usable owner authority (or existing superuser authority), full activity visibility and temp_file_limit SET capability; nothing is granted. New index ownership is inherited from the original table owner by PostgreSQL, never reassigned by this package. Normal owner mode still requires the connected role to own the table itself.
+
+For DBA APPLY/RECOVER use sender-index-dba-approval.example.json's contract lmps-sender-index-dba-approval-v1 and the original resource/budget/expiry/package/baseline fields, plus operationMode=DBA, expectedActor, expectedOwner, connectionConfigSha256 and accessReviewSha256 matching the exact private profile. Existing DBA access approval authorizes neither DDL nor a budget: resource evidence, coordinated window and separate owner apply/recovery approval are still required.
+
+```sh
+# Owner/operator only after separate approved prerequisites; not invoked by the native bootstrap.
+sudo python3 ./sender-index.py --dba-config approved-existing-dba-UNIQUE.json apply approved-dba-apply-UNIQUE.json
+sudo python3 ./sender-index.py --dba-config approved-existing-dba-UNIQUE.json verify
+sudo python3 ./sender-index.py --dba-config approved-existing-dba-UNIQUE.json recover approved-dba-recovery-UNIQUE.json
+```
+
+DBA recovery adds applyConnectionConfigSha256 from the original attempt, alongside the original OID/filenode/attempt/independent-identification fields below. The recovery approval binds the current approved profile; original apply actor/owner must match it. Thus an expired access profile can be separately renewed for the same actor/owner without erasing the original connection evidence. Switching actor, owner or mode requires independent investigation, not automatic adoption.
+
+Each private state records true actor/session/owner and ownerPermissionsSha256. Before/after comparisons include lev's role attributes and effective stats/temp permissions, a conservative cluster role-attribute/membership graph and parameter-ACL fingerprint, database ACLs and original application/schema/object owners/ACLs, plus all existing index/function/trigger/ledger witnesses. Permission drift raises OWNER_PERMISSIONS_CHANGED and catalog drift fails preservation; neither is repaired automatically. This conservative fingerprint may also stop on unrelated cluster role/ACL changes during the approved window. No role passwords are queried; pg_roles masks them. Application credentials/config/keys and existing permission state are never rewritten.
+
+After separately approved DBA apply/verify, run the exact existing packet21 pilot below using its original restricted lev connection. The worker is not given the DBA profile. Actual retained-window facts still do not establish full-source completeness, a threshold or MATCH.
+
 ## Actual prerequisite and approval boundary
 
 Owner-returned MAC37 packet21 run exited3 at09:18:35.774105Z with SENDER_EVENT_INDEX_REVIEW_REQUIRED, all candidate/revision counters0. This establishes missing access, not zero activity or verifier/evaluator success. The original private request is window-request-ee76589a6c247fb7335c567a.json, release /home/admin/observation-releases/sender-window21-run.1falwn9j; preserve both.
@@ -10,7 +39,9 @@ MAC38 diagnostic25 EXIT_CODE0/read-only metadata at09:24:16.259866Z reports prim
 
 Owner approval follows publication of this verified reviewable package. Before any apply, the DBA/owner must review the **actual DB server's** destination index tablespace, temp and WAL space, build/sort/WAL/replication/I/O impact, storage reserve, monitoring/cancellation responsibility and an exclusive coordinated DDL maintenance window. Record real measurements/limits and approval reference in a new private0600 resource-review.txt (directory0700). No example number is an approved budget. The controller verifies that private document's digest and explicit approval flags; it cannot independently measure remote filesystem headroom or impose a WAL/I/O ceiling. Missing resource facts remain UNVERIFIED and block approval. No parameter/role grant or storage change is performed.
 
-## Review without mutation
+## Shared guard reference and unchanged owner-mode commands
+
+The unflagged commands in the reference sections below select OWNER mode. Restricted production lev remains denied and must not be elevated. Use the explicit DBA profile/commands above for the approved separate-actor path; all resource, concurrency, evidence and recovery requirements below still apply.
 
 Require existing trusted host psql/libpq supporting PostgreSQL18, host Python3, host root, existing private admin.env containing one unquoted LMPS_OBSERVATION_ADMIN_DATABASE_URL with an explicit PostgreSQL URI (host/user/database, existing SSL settings), owner/primary connection and current original producer15/intake1/intake2/scope-index/pkey/source-index/trigger witnesses. URI connection fields and supported SSL/channel-binding/target-session options are passed as explicit libpq environment values; unknown/duplicate options or keyword DSNs fail closed without changing existing files. Complete activity visibility (superuser or inherited pg_read_all_stats) is required so hidden transaction columns cannot imply safety. Apply also requires permission to set its explicit temp_file_limit. Missing binaries/permissions fail closed; no installation or privilege escalation is attempted. Existing admin/config/key/token files and owners/modes remain unchanged.
 

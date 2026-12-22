@@ -71,7 +71,44 @@ def packet():
     return metadata, scripts
 
 
-def approval(path, action, metadata, scripts):
+def role_name(value):
+    return isinstance(value, str) and 0 < len(value.encode("utf-8")) <= 63 and not any(ord(c) < 32 for c in value)
+
+
+def dba_connection(path, metadata, scripts):
+    raw = read(path, 65536)
+    value = decode(raw)
+    fields = {"contract", "database", "expectedActor", "expectedOwner", "connectionUri", "packageSourceCommit",
+              "scriptSetSha256", "expiresAt", "existingAccessApproved", "accessReviewFile", "accessReviewSha256"}
+    require(set(value) == fields and value["contract"] == "lmps-sender-index-dba-connection-v1"
+            and value["database"] == metadata["database"] and value["packageSourceCommit"] == metadata["sourceCommit"]
+            and value["scriptSetSha256"] == scripts and value["existingAccessApproved"] is True,
+            "SENDER_INDEX_EXPLICIT_EXISTING_DBA_CONFIGURATION_REQUIRED")
+    require(role_name(value["expectedActor"]) and role_name(value["expectedOwner"])
+            and value["expectedActor"] != value["expectedOwner"]
+            and (value["database"] != "lapnet_eslip_db" or value["expectedOwner"] == "lev"),
+            "SENDER_INDEX_DBA_ACTOR_AND_ORIGINAL_OWNER_REQUIRED")
+    now = datetime.datetime.now(datetime.timezone.utc)
+    require(now < private.instant(value["expiresAt"]) <= now + datetime.timedelta(hours=24), "SENDER_INDEX_DBA_ACCESS_EXPIRED")
+    name = value["accessReviewFile"]
+    require(isinstance(name, str) and re.fullmatch("[A-Za-z][A-Za-z0-9_.-]{0,80}", name)
+            and digest(value["accessReviewSha256"])
+            and sha(read(Path(path).parent / name, 1024 * 1024)) == value["accessReviewSha256"],
+            "SENDER_INDEX_DBA_ACCESS_REVIEW_REQUIRED")
+    require(connection_environment(value["connectionUri"], value["database"])["PGUSER"] == value["expectedActor"],
+            "SENDER_INDEX_DBA_URI_ACTOR_MISMATCH")
+    value["configSha256"] = sha(raw)
+    return value
+
+
+def connection_witness(connection):
+    if connection is None:
+        return {"operationMode": "OWNER"}
+    return {"operationMode": "DBA", "expectedActor": connection["expectedActor"], "expectedOwner": connection["expectedOwner"],
+            "connectionConfigSha256": connection["configSha256"], "accessReviewSha256": connection["accessReviewSha256"]}
+
+
+def approval(path, action, metadata, scripts, connection=None):
     value = decode(read(path, 65536))
     fields = {"contract", "action", "operationId", "expiresAt", "database", "baselineSha256", "packageSourceCommit",
               "scriptSetSha256", "maintenanceWindow", "reviewEvidenceFile", "reviewEvidenceSha256", "headroomReviewed",
@@ -80,8 +117,15 @@ def approval(path, action, metadata, scripts):
     if action == "RECOVER":
         fields |= {"indexOid", "indexRelFileNode", "applyEvidenceDirectory", "applyEvidenceSha256",
                    "independentlyIdentifiedNewObject", "identityReviewFile", "identityReviewSha256"}
-    require(set(value) == fields and value["contract"] == CONTRACT and value["action"] == action,
+    witness = connection_witness(connection)
+    if connection is not None:
+        fields |= set(witness)
+        if action == "RECOVER":
+            fields.add("applyConnectionConfigSha256")
+    require(set(value) == fields and value["contract"] == ("lmps-sender-index-dba-approval-v1" if connection else CONTRACT) and value["action"] == action,
             "SENDER_INDEX_EXPLICIT_ACTION_APPROVAL_REQUIRED")
+    require(connection is None or all(value[key] == expected for key, expected in witness.items()),
+            "SENDER_INDEX_DBA_APPROVAL_ACTOR_OWNER_CONNECTION_MISMATCH")
     require(re.fullmatch("[0-9a-f]{32}", value["operationId"]) and digest(value["baselineSha256"])
             and value["database"] == metadata["database"]
             and value["packageSourceCommit"] == metadata["sourceCommit"] and value["scriptSetSha256"] == scripts,
@@ -104,7 +148,7 @@ def approval(path, action, metadata, scripts):
     return value
 
 
-def recovery_identity(root, value):
+def recovery_identity(root, value, connection=None):
     name = value["applyEvidenceDirectory"]
     require(isinstance(name, str) and re.fullmatch(r"sender-index-evidence\.[A-Za-z0-9_-]{6,32}", name)
             and value["independentlyIdentifiedNewObject"] is True
@@ -118,6 +162,14 @@ def recovery_identity(root, value):
     require(attempt["action"] == "APPLY" and attempt["operationId"] == value["operationId"]
             and attempt["baselineSha256"] == value["baselineSha256"]
             and attempt["scriptSetSha256"] == value["scriptSetSha256"], "SENDER_INDEX_RECOVERY_ATTEMPT_MISMATCH")
+    original_connection = attempt.get("connection", {"operationMode": "OWNER"})
+    current_connection = connection_witness(connection)
+    require((connection is None and original_connection == current_connection)
+            or (connection is not None and all(original_connection.get(key) == current_connection[key]
+                                              for key in ["operationMode", "expectedActor", "expectedOwner"])
+                and digest(value["applyConnectionConfigSha256"])
+                and original_connection.get("connectionConfigSha256") == value["applyConnectionConfigSha256"]),
+            "SENDER_INDEX_RECOVERY_ACTOR_OWNER_CONNECTION_MISMATCH")
     log = read(directory / "psql.stdout", 8 * 1024 * 1024)
     require(sha(log) == attempt["stdoutSha256"] and sha(read(directory / "psql.stderr", 1024 * 1024)) == attempt["stderrSha256"])
     events = events_in(log)
@@ -136,10 +188,13 @@ def events_in(log):
     return events
 
 
-def run(action, root, metadata, scripts, value):
+def run(action, root, metadata, scripts, value, connection=None):
     directory = Path(tempfile.mkdtemp(prefix="sender-index-evidence.", dir=root))
     database = value["database"] if value else metadata["database"]
     parameters = {"action": action, "database": database, "baseline": value["baselineSha256"] if value else "",
+                  "operation_mode": "DBA" if connection else "OWNER",
+                  "expected_actor": connection["expectedActor"] if connection else "",
+                  "expected_owner": connection["expectedOwner"] if connection else "",
                   "script_set": scripts,
                   "witness": ("lmps-sender-event-index-v1:" + value["operationId"] + ":" + scripts + ":" + value["baselineSha256"]) if value else "",
                   "recovery_oid": str(value.get("indexOid", 0)) if value else "0",
@@ -152,13 +207,19 @@ def run(action, root, metadata, scripts, value):
                           idle_timeout=str(value["buildTimeoutSeconds"] + 30) + "s")
     else:
         parameters.update(maintenance_mem="1MB", temp_limit="1MB", build_timeout="1s", build_lock_timeout="1s", idle_timeout="30s")
-    publish(directory, "request.json", encoded({"action": action, "sourceCommit": metadata["sourceCommit"], "scriptSetSha256": scripts, "approval": value}))
+    witness = connection_witness(connection)
+    publish(directory, "request.json", encoded({"action": action, "sourceCommit": metadata["sourceCommit"], "scriptSetSha256": scripts,
+                                                "connection": witness, "approval": value}))
     # Credentials stay in the child environment; never pass DSNs in argv or print libpq errors.
-    lines = read(root / "admin.env", 65536).decode().splitlines()
-    matches = [v.split("=", 1)[1] for v in lines if v.startswith("LMPS_OBSERVATION_ADMIN_DATABASE_URL=")]
-    require(len(matches) == 1 and matches[0] and not any(c in matches[0] for c in "\r\n\0"), "SENDER_INDEX_PRIVATE_OWNER_CONNECTION_REQUIRED")
+    if connection is None:
+        lines = read(root / "admin.env", 65536).decode().splitlines()
+        matches = [v.split("=", 1)[1] for v in lines if v.startswith("LMPS_OBSERVATION_ADMIN_DATABASE_URL=")]
+        require(len(matches) == 1 and matches[0] and not any(c in matches[0] for c in "\r\n\0"), "SENDER_INDEX_PRIVATE_OWNER_CONNECTION_REQUIRED")
+        uri = matches[0]
+    else:
+        uri = connection["connectionUri"]
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PG", "LMPS_OBSERVATION_"))}
-    env.update(connection_environment(matches[0], database))
+    env.update(connection_environment(uri, database))
     env.update(PGCONNECT_TIMEOUT="5", PGAPPNAME="lmps-sender-index-manual", PGPASSFILE=str(directory / "no-password-file"))
     args = ["psql", "-X", "--no-password", "-qAt", "--set", "ON_ERROR_STOP=1"]
     for name, val in parameters.items():
@@ -191,6 +252,9 @@ def run(action, root, metadata, scripts, value):
             result = result or 1
         states = [e for e in events if e.get("contract") == "lmps-sender-index-state-v1"]
         summary = {"contract": "lmps-sender-index-summary-v1", "action": action, "state": status, "exitCode": result,
+                   "operationMode": witness["operationMode"],
+                   "actor": states[-1]["actor"] if states else None, "owner": states[-1]["owner"] if states else None,
+                   "ownerPermissionsSha256": states[-1]["ownerPermissionsSha256"] if states else None,
                    "baselineSha256": states[-1]["baselineSha256"] if states else None,
                    "indexPresent": states[-1]["namedObjectOid"] is not None if states else None,
                    "activeBuilds": states[-1]["activeBuilds"] if states else None,
@@ -200,6 +264,7 @@ def run(action, root, metadata, scripts, value):
         result = 1
     finally:
         attempt = {"contract": "lmps-sender-index-attempt-record-v1", "action": action, "operationId": value["operationId"] if value else None,
+                   "connection": witness,
                    "baselineSha256": value["baselineSha256"] if value else None, "scriptSetSha256": scripts,
                    "startedAt": started, "result": result, "state": status,
                    "stdoutSha256": sha((directory / "psql.stdout").read_bytes()) if (directory / "psql.stdout").exists() else None,
@@ -213,18 +278,24 @@ def run(action, root, metadata, scripts, value):
 def main(argv):
     require(os.name == "posix" and os.geteuid() == 0, "SENDER_INDEX_MANUAL_HOST_ROOT_REQUIRED")
     os.umask(0o077)
+    dba_name = None
+    if argv[:1] == ["--dba-config"]:
+        require(len(argv) >= 3 and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}\.json", argv[1]),
+                "SENDER_INDEX_PRIVATE_DBA_CONFIG_BASENAME_REQUIRED")
+        dba_name, argv = argv[1], argv[2:]
     require(len(argv) in [1, 2] and argv[0] in ["review", "verify", "apply", "recover"], "SENDER_INDEX_ACTION_REQUIRED")
     action = argv[0].upper()
     require(len(argv) == (2 if action in ["APPLY", "RECOVER"] else 1), "SENDER_INDEX_APPROVAL_BASENAME_REQUIRED")
     root = Path(os.environ.get("LMPS_SENDER_OPERATOR_ROOT", "/home/admin/fraud_observation")).resolve()
     metadata, scripts = packet()
+    connection = dba_connection(root / "private" / dba_name, metadata, scripts) if dba_name else None
     value = None
     if action in ["APPLY", "RECOVER"]:
         require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}\.json", argv[1]), "SENDER_INDEX_PRIVATE_APPROVAL_BASENAME_REQUIRED")
-        value = approval(root / "private" / argv[1], action, metadata, scripts)
+        value = approval(root / "private" / argv[1], action, metadata, scripts, connection)
         if action == "RECOVER":
-            recovery_identity(root, value)
-    return run(action, root, metadata, scripts, value)
+            recovery_identity(root, value, connection)
+    return run(action, root, metadata, scripts, value, connection)
 
 
 if __name__ == "__main__":
