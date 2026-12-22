@@ -1,0 +1,105 @@
+{
+  "taskId": "FRAUD01.INPUT01.TARGET_PACKET20",
+  "recordedAt": "2026-12-22T04:22:04.066049+00:00",
+  "source": "Owner complete app01 output summarized in MAC-20261222-35 /81b03b4; not independent agent execution",
+  "state": "SCOPED_TARGET_COLLECTION_OFFLINE_EVALUATOR_REPORT_PASS",
+  "exitCode": 0,
+  "snapshotAt": "2026-12-22T04:12:55.459333Z",
+  "packet": 20,
+  "workerSource": "651982897ef4ae8d09d436de5853078ea17ff0ee",
+  "workerSha256": "6453a9b8d7e726babd519f34a6fd97aaed02174ebbc3ef1bb0d3263c24dda908",
+  "archiveSha256": "b0860b612b06093bd8dd98d1868f00099accffdd2a8a28a1941879ed6b326b0a",
+  "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+  "inputSha256": "bd1c5c56108d053d5530af46bddf0043a08e5ba7ef0cc08c6162ce5bd92d85c9",
+  "privateEvidenceDirectory": "/home/admin/fraud_observation/sender-input-evidence.WkMnJT",
+  "privateReleaseDirectory": "/home/admin/observation-releases/sender-input20-run.PbqclNkF",
+  "rawFilesDownloaded": false,
+  "request": {
+    "senderMember": "BCEL",
+    "observedFrom": "2026-12-22T03:57:34Z",
+    "observedTo": "2026-12-22T04:12:34Z",
+    "eventFrom": "2026-12-22T03:12:34Z",
+    "eventTo": "2026-12-22T04:12:34Z",
+    "maxRevisions": 1000,
+    "maxTargets": 100,
+    "policy": "UNAVAILABLE_NONE_SELECTED"
+  },
+  "aggregate": {
+    "globalScanned": 1000,
+    "globalPrefixCapped": true,
+    "approvedPairMatching": 895,
+    "senderMemberMatching": 385,
+    "capturedRevisions": 257,
+    "distinctCapturedKeys": 243,
+    "selectedTargets": 100,
+    "targetCohortCapped": true,
+    "revisionCapOverflow": false,
+    "missingSender": 0,
+    "eventAfterKnowledge": 0,
+    "conflictingSourceKeys": 0,
+    "oldestEventAt": "2026-12-22T04:11:45Z",
+    "newestEventAt": "2026-12-22T04:12:25Z",
+    "eventSpanSeconds": 40,
+    "newestObservedAt": "2026-12-22T04:12:25.921689Z",
+    "eventFrontierAgeSeconds": 30.459333,
+    "observationFrontierAgeSeconds": 29.537644,
+    "pending": 257,
+    "missingCurrentScopeReceipt": 257,
+    "verifiedReceiptAndACK": 0,
+    "quarantined": 0,
+    "ackWithoutCurrentScopeReceipt": 0
+  },
+  "rules": {
+    "R002": {
+      "availableDescriptiveSamples": 100,
+      "distribution": [
+        {
+          "count": 1,
+          "targets": 98
+        },
+        {
+          "count": 2,
+          "targets": 2
+        }
+      ],
+      "coverage": "UNVERIFIED",
+      "policy": "UNAVAILABLE",
+      "authoritativeMatches": null,
+      "falsePositiveRate": null,
+      "fraudAccuracy": null,
+      "recall": null
+    },
+    "R014": {
+      "availableDescriptiveSamples": 100,
+      "distribution": [
+        {
+          "count": 1,
+          "targets": 98
+        },
+        {
+          "count": 2,
+          "targets": 2
+        }
+      ],
+      "coverage": "UNVERIFIED",
+      "policy": "UNAVAILABLE",
+      "authoritativeMatches": null,
+      "falsePositiveRate": null,
+      "fraudAccuracy": null,
+      "recall": null
+    }
+  },
+  "noFraudConclusion": false,
+  "limits": [
+    "Exact packet20/no-policy path only; no sustained capacity or other policy/environment claim",
+    "100 targets are source transactions, not100 sender accounts",
+    "Capped40s prefix does not establish full60s/300s sender history or equal true activity",
+    "Receipt gap is current sample/configuration, not corrupt/stopped ingestion or no receipts elsewhere",
+    "No approved threshold/MATCH/fraud label/score/activation"
+  ],
+  "score": null,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false
+}

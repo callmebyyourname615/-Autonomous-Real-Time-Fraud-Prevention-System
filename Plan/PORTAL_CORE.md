@@ -1,5 +1,7 @@
 # Portal-support Core engineering increments
 
+Fraud-first FRAUD01.WINDOW01 is implemented at4f5ae7f: bounded private exact-sender300s collection, actual index/plan review gate and offline authenticated retained-query evidence over existing R002/R014.37 actual PG/Core +61 adapted runner +4 legacy compatibility +92 fresh-source build +48 packet checks PASS; new packet21 verified. Full real coverage/count/MATCH remain unavailable, no default thresholds. Packet20 actual app01 EXIT_CODE0 is recorded separately as scoped no-policy path success, not complete history. See [CURRENT](CURRENT.md), latest HANDOFF and [evidence](evidence/2026-12-22-sender-window.json). Portal/WhatsApp and scoring/dispatch/blocking remain deferred.
+
 Sender runner6519828 corrects UID/private history access; packet20 replaces failed UID0 packet19. Core/PC02 unchanged; no Portal expansion. [Evidence](evidence/2026-12-22-sender-uid.json).
 
 Core fraud-first sender input/offline coverage-burden package0a0f2be is locally verified with manual packet19 pending. It preserves PC02 and adds no Portal/provider wiring; [evidence](evidence/2026-12-22-sender-input.json).
