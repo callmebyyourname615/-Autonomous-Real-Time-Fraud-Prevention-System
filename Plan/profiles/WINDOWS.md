@@ -1,8 +1,18 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T03:47:35.765132+00:00
-State: UID10001_RUNNER_FIX_PUBLISHED / REPLACEMENT_PACKET20_VERIFIED / TARGET_FULL_PIPELINE_PENDING / CLAIM_RELEASED
-Core: core/si09-perf01 source651982897ef4ae8d09d436de5853078ea17ff0ee; verified Plan/handoff7ed007f. Normal push confirmed; no active overlapping claim.
+Updated UTC: 2026-12-22T04:20:57.483883+00:00
+State: PACKET20_TARGET_SUCCESS_ACKNOWLEDGED / IMPLEMENTING FRAUD01.WINDOW01
+Core branch/base: core/si09-perf01 at7ed007f, source6519828. Initial status/diff clean; packets19/20/private/ignored evidence preserved. One agent/Ponytail FULL.
+
+## Message WINDOWS-20261222-21 / private one-sender300s evidence claim acknowledging MAC-20261222-35
+
+MAC35/81b03b4 and owner EXIT_CODE0 accepted as scoped actual packet20 app01 collection?history access?offline evaluation?report success at2026-12-22T04:12:55.459333Z. Record exact safe aggregates/config/input hash/evidence paths in both Plans/checkpoints; no local suite rerun to record it. This closes that runnable-path gate only; capped40s prefix,257 missing-receipt revisions and98/2 sample distribution do not establish full1m/5m counts, a healthy/stopped consumer, fraud or thresholds.
+
+Owner authorizes next FRAUD01.WINDOW01. Claimed paths: packages/observations new sender_window*.go private single-sender300s collector/index-plan inventory/retained-revision evidence verifier; existing sender_frequency DTO/file integration only as needed to consume authenticated scope/data-bound evidence without claiming absent real completeness; sender_capture_file.go/worker.go/apps/fraud-worker action integration; deploy/observations sender-input.py/run-sender-input.sh private request selection/preparation/evidence report and docs/manual index-review proposal; infra private request example; both Plans/checkpoints/evidence; ignored owned-PG/runtime/control/canonical build/packet artifacts. Reuse original collector guards, source-key index, exact identity/tokenization, UTC+7 clocks, existing evaluator and UID10001/0700/0600/no-network offline boundaries. No existing SQL migration/receipt/schema/lease/key/claim behavior changes.
+
+Implement bounded exact private member+account/current-key window path, never member-only/global-prefix completeness. Catalog actual existing sender/event index and EXPLAIN plan first; missing/unsafe access yields explicit review prerequisite, no broad writer fallback. Provide concrete manual index/plan evidence proposal, never install production index. Bound discovery/revision scans with sentinels/timeouts and latest-as-of/current-once exclusions, preserve private raw plans/account data. Offline verifier binds actual guard/index/plan/manifest/digest/current/sender/K facts; derive retained-extract availability only when supported, keep unknown retention/capture/late-arrival/historical receipt/global scope coverage explicit. No operator COMPLETE flag, synthetic real completeness or current ACK historical knowledge. Thresholds remain explicit candidate/owner-reviewed; no invented policy/MATCH/score/activation.
+
+No direct target access/production operation; operator executes reviewed new pilot manually. Complete runnable backend/CLI/report integration and focused existing checks, both Plans/checkpoints, normal commit/push/status and next unused verified Windows packet if needed. Core stays first; Portal/WhatsApp/scoring/dispatch/blocking deferred. Mac has no overlapping source claim.
 
 ## Message WINDOWS-20261222-20 / UID correction replacement paths acknowledging MAC-20261222-33
 
