@@ -41,11 +41,27 @@ WITH indexes AS (
            OR oid IN ('public.transfer'::regclass,'public.transfer_sync_staging'::regclass))
       AND oid IS DISTINCT FROM to_regclass('fraud_core.transfer_outbox_sender_event_v1')::oid)
  ) AS value
+), local_node AS (
+ SELECT CASE WHEN current_setting('lmps_sender.operation_mode')='LOCAL_OS_POSTGRES'
+              THEN btrim(pg_read_file('/etc/machine-id',0,128,true),E' \t\r\n') END AS machine,
+        CASE WHEN current_setting('lmps_sender.operation_mode')='LOCAL_OS_POSTGRES'
+              THEN btrim(pg_read_file('/proc/sys/kernel/random/boot_id',0,128,true),E' \t\r\n') END AS boot
 ), instance AS (
- SELECT jsonb_build_object('contract','lmps-sender-index-instance-v1',
+ SELECT CASE WHEN current_setting('lmps_sender.operation_mode')='LOCAL_OS_POSTGRES' THEN
+  jsonb_build_object('contract','lmps-sender-index-local-instance-v1',
+   'nodeMachineSha256',CASE WHEN machine ~ '^[0-9a-f]{32}$' AND machine<>repeat('0',32)
+                          THEN encode(sha256(convert_to(machine,'UTF8')),'hex') END,
+   'nodeBootSha256',CASE WHEN boot ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        AND boot<>'00000000-0000-0000-0000-000000000000'
+                       THEN encode(sha256(convert_to(boot,'UTF8')),'hex') END,
+   'socketDirectory',current_setting('unix_socket_directories'),'serverPort',current_setting('port')::int,
+   'postmasterStartEpoch',extract(epoch FROM pg_postmaster_start_time()),
+   'database',current_database(),'databaseOid',(SELECT oid FROM pg_database WHERE datname=current_database()))
+ ELSE jsonb_build_object('contract','lmps-sender-index-instance-v1',
   'serverAddress',inet_server_addr()::text,'serverPort',inet_server_port(),
   'postmasterStartEpoch',extract(epoch FROM pg_postmaster_start_time()),
-  'database',current_database(),'databaseOid',(SELECT oid FROM pg_database WHERE datname=current_database())) AS value
+  'database',current_database(),'databaseOid',(SELECT oid FROM pg_database WHERE datname=current_database())) END AS value
+ FROM local_node
 ), baseline AS (
  SELECT jsonb_build_object(
   'database',current_database(),'databaseOid',(SELECT oid FROM pg_database WHERE datname=current_database()),
@@ -74,7 +90,10 @@ SELECT baseline.value::text AS sender_baseline,
  jsonb_build_object('contract','lmps-sender-index-state-v1','stage',:'stage',
   'snapshotAt',clock_timestamp(),'database',current_database(),'databaseInstance',pg_postmaster_start_time(),
   'backendInstance',instance.value,
-  'instanceSha256',CASE WHEN instance.value->>'serverAddress' IS NOT NULL AND instance.value->>'serverPort' IS NOT NULL
+  'instanceSha256',CASE WHEN (current_setting('lmps_sender.operation_mode')='LOCAL_OS_POSTGRES'
+                    AND instance.value->>'nodeMachineSha256' IS NOT NULL AND instance.value->>'nodeBootSha256' IS NOT NULL
+                    OR current_setting('lmps_sender.operation_mode')<>'LOCAL_OS_POSTGRES'
+                    AND instance.value->>'serverAddress' IS NOT NULL) AND instance.value->>'serverPort' IS NOT NULL
                    AND instance.value->>'postmasterStartEpoch' IS NOT NULL
                   THEN encode(sha256(convert_to(instance.value::text,'UTF8')),'hex') END,
   'operationMode',current_setting('lmps_sender.operation_mode'),'actor',current_user,'session',session_user,

@@ -1,3 +1,9 @@
+# Current continuation - LOCAL01 operations engineering verified; Linux adoption blocked
+
+Explicit local OS-postgres operations path implemented under MAC51/WINDOWS34.61 adapted controls +13 actual owned Windows PostgreSQL/explicitly adapted SQL checks PASS; no Linux socket/OS identity/target proof. Existing TCP witnesses/lev/runtime/packets preserved. Next is exact source publication/new operations-only packet27orhigher, then owner-manual guarded READ ONLY review. No real profile/approval/resource/expiry/policy invented. See [evidence](evidence/2026-12-22-sender-index-local.json), [contract](../deploy/observations/SENDER_INDEX.md) and newest HANDOFF.
+
+## Previous verified handoff
+
 # Current continuation - packet26 read-only handoff completed
 
 Owner MAC49 transfer completed after outgoing release5b33ce2. Incoming claimed only MAC48 at WINDOWS32/71390e0 and completed the additive packet26 command companion. No runtime/worker/new packet or target operation; preserve original lev and all private work.

@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -19,6 +21,7 @@ spec.loader.exec_module(private)
 require, read, publish, decode = private.require, private.private_read, private.publish, private.decode
 CONTRACT = "lmps-sender-index-approval-v1"
 FILES = ["sender-index.py", "sender-index.sql", "sender-index-state.sql", "sender-input.py"]
+LOCAL_CONTRACT = "lmps-sender-index-local-postgres-v1"
 
 
 def sha(data):
@@ -101,11 +104,69 @@ def dba_connection(path, metadata, scripts):
     return value
 
 
+def local_connection(path, metadata, scripts):
+    raw = read(path, 65536)
+    value = decode(raw)
+    fields = {"contract", "database", "expectedActor", "expectedOwner", "osUser", "socketDirectory", "port",
+              "packageSourceCommit", "scriptSetSha256", "expiresAt", "existingAccessApproved", "accessReviewFile", "accessReviewSha256"}
+    require(set(value) == fields and value["contract"] == LOCAL_CONTRACT
+            and value["database"] == metadata["database"] == "lapnet_eslip_db"
+            and value["expectedActor"] == value["osUser"] == "postgres" and value["expectedOwner"] == "lev"
+            and value["socketDirectory"] == "/var/run/postgresql" and type(value["port"]) is int and value["port"] == 5432
+            and value["packageSourceCommit"] == metadata["sourceCommit"] and value["scriptSetSha256"] == scripts
+            and value["existingAccessApproved"] is True, "SENDER_INDEX_EXPLICIT_LOCAL_POSTGRES_PROFILE_REQUIRED")
+    now = datetime.datetime.now(datetime.timezone.utc)
+    require(now < private.instant(value["expiresAt"]) <= now + datetime.timedelta(hours=24), "SENDER_INDEX_LOCAL_ACCESS_EXPIRED")
+    name = value["accessReviewFile"]
+    require(isinstance(name, str) and re.fullmatch("[A-Za-z][A-Za-z0-9_.-]{0,80}", name)
+            and digest(value["accessReviewSha256"])
+            and sha(read(Path(path).parent / name, 1024 * 1024)) == value["accessReviewSha256"],
+            "SENDER_INDEX_LOCAL_ACCESS_REVIEW_REQUIRED")
+    value["configSha256"] = sha(raw)
+    return value
+
+
+def local_command(args, database):
+    require(os.name == "posix" and sys.platform == "linux" and os.geteuid() == 0,
+            "SENDER_INDEX_LOCAL_LINUX_ROOT_REQUIRED")
+    import pwd
+    account = pwd.getpwnam("postgres")
+    require(account.pw_uid > 0 and account.pw_gid > 0, "SENDER_INDEX_EXISTING_OS_POSTGRES_REQUIRED")
+    executables = [shutil.which(name, path="/usr/sbin:/usr/bin:/sbin:/bin") for name in ("runuser", "env", "psql")]
+    for executable in executables:
+        require(executable is not None, "SENDER_INDEX_LOCAL_EXECUTABLE_REQUIRED")
+        path = Path(executable).resolve()
+        require(path.is_file() and all(p.stat().st_uid == 0 and not p.stat().st_mode & 0o022
+                                      for p in [path, *path.parents]), "SENDER_INDEX_TRUSTED_LOCAL_EXECUTABLE_REQUIRED")
+    staging = Path(tempfile.mkdtemp(prefix="lmps-sender-index-sql."))
+    # Only fresh, secret-free SQL gets postgres group read; original private files stay root-only.
+    for name in ("sender-index.sql", "sender-index-state.sql"):
+        path = staging / name
+        with path.open("xb") as out:
+            out.write((HERE / name).read_bytes())
+            out.flush(); os.fsync(out.fileno())
+        os.chown(path, 0, account.pw_gid)
+        os.chmod(path, 0o440)
+    os.chown(staging, 0, account.pw_gid)
+    os.chmod(staging, 0o750)
+    env = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"}
+    child = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "PGHOST": "/var/run/postgresql", "PGPORT": "5432",
+             "PGUSER": "postgres", "PGDATABASE": database, "PGCONNECT_TIMEOUT": "5", "PGTARGETSESSIONATTRS": "read-write",
+             "PGAPPNAME": "lmps-sender-index-local", "PGPASSFILE": str(staging / "no-password-file"),
+             "PGSYSCONFDIR": str(staging)}
+    args = [executables[0], "-u", "postgres", "--", executables[1], "-i",
+            *[key + "=" + val for key, val in child.items()], executables[2], *args[1:-1], str(staging / "sender-index.sql")]
+    return args, env, staging
+
+
 def connection_witness(connection):
     if connection is None:
         return {"operationMode": "OWNER"}
-    return {"operationMode": "DBA", "expectedActor": connection["expectedActor"], "expectedOwner": connection["expectedOwner"],
-            "connectionConfigSha256": connection["configSha256"], "accessReviewSha256": connection["accessReviewSha256"]}
+    value = {"operationMode": "DBA", "expectedActor": connection["expectedActor"], "expectedOwner": connection["expectedOwner"],
+             "connectionConfigSha256": connection["configSha256"], "accessReviewSha256": connection["accessReviewSha256"]}
+    if connection.get("contract") == LOCAL_CONTRACT:
+        value.update(operationMode="LOCAL_OS_POSTGRES", osUser=connection["osUser"], socketDirectory=connection["socketDirectory"], port=connection["port"])
+    return value
 
 
 def approval(path, action, metadata, scripts, connection=None):
@@ -122,7 +183,8 @@ def approval(path, action, metadata, scripts, connection=None):
         fields |= set(witness)
         if action == "RECOVER":
             fields.add("applyConnectionConfigSha256")
-    require(set(value) == fields and value["contract"] == ("lmps-sender-index-dba-approval-v1" if connection else CONTRACT) and value["action"] == action,
+    contract = "lmps-sender-index-local-approval-v1" if witness["operationMode"] == "LOCAL_OS_POSTGRES" else ("lmps-sender-index-dba-approval-v1" if connection else CONTRACT)
+    require(set(value) == fields and value["contract"] == contract and value["action"] == action,
             "SENDER_INDEX_EXPLICIT_ACTION_APPROVAL_REQUIRED")
     require(connection is None or all(value[key] == expected for key, expected in witness.items()),
             "SENDER_INDEX_DBA_APPROVAL_ACTOR_OWNER_CONNECTION_MISMATCH")
@@ -170,6 +232,9 @@ def recovery_identity(root, value, connection=None):
                 and digest(value["applyConnectionConfigSha256"])
                 and original_connection.get("connectionConfigSha256") == value["applyConnectionConfigSha256"]),
             "SENDER_INDEX_RECOVERY_ACTOR_OWNER_CONNECTION_MISMATCH")
+    if current_connection["operationMode"] == "LOCAL_OS_POSTGRES":
+        require(all(original_connection.get(k) == current_connection[k] for k in ("osUser", "socketDirectory", "port")),
+                "SENDER_INDEX_RECOVERY_LOCAL_CHANNEL_MISMATCH")
     log = read(directory / "psql.stdout", 8 * 1024 * 1024)
     require(sha(log) == attempt["stdoutSha256"] and sha(read(directory / "psql.stderr", 1024 * 1024)) == attempt["stderrSha256"])
     events = events_in(log)
@@ -193,9 +258,11 @@ def events_in(log):
 def run(action, root, metadata, scripts, value, connection=None):
     directory = Path(tempfile.mkdtemp(prefix="sender-index-evidence.", dir=root))
     database = value["database"] if value else metadata["database"]
+    witness = connection_witness(connection)
+    local = witness["operationMode"] == "LOCAL_OS_POSTGRES"
     parameters = {"action": action, "database": database, "baseline": value["baselineSha256"] if value else "",
                   "instance": value["instanceSha256"] if value else "",
-                  "operation_mode": "DBA" if connection else "OWNER",
+                  "operation_mode": witness["operationMode"],
                   "expected_actor": connection["expectedActor"] if connection else "",
                   "expected_owner": connection["expectedOwner"] if connection else "",
                   "script_set": scripts,
@@ -210,11 +277,12 @@ def run(action, root, metadata, scripts, value, connection=None):
                           idle_timeout=str(value["buildTimeoutSeconds"] + 30) + "s")
     else:
         parameters.update(maintenance_mem="1MB", temp_limit="1MB", build_timeout="1s", build_lock_timeout="1s", idle_timeout="30s")
-    witness = connection_witness(connection)
     publish(directory, "request.json", encoded({"action": action, "sourceCommit": metadata["sourceCommit"], "scriptSetSha256": scripts,
                                                 "connection": witness, "approval": value}))
     # Credentials stay in the child environment; never pass DSNs in argv or print libpq errors.
-    if connection is None:
+    if local:
+        uri = None
+    elif connection is None:
         lines = read(root / "admin.env", 65536).decode().splitlines()
         matches = [v.split("=", 1)[1] for v in lines if v.startswith("LMPS_OBSERVATION_ADMIN_DATABASE_URL=")]
         require(len(matches) == 1 and matches[0] and not any(c in matches[0] for c in "\r\n\0"), "SENDER_INDEX_PRIVATE_OWNER_CONNECTION_REQUIRED")
@@ -222,26 +290,38 @@ def run(action, root, metadata, scripts, value, connection=None):
     else:
         uri = connection["connectionUri"]
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PG", "LMPS_OBSERVATION_"))}
-    env.update(connection_environment(uri, database))
+    if not local:
+        env.update(connection_environment(uri, database))
     env.update(PGCONNECT_TIMEOUT="5", PGAPPNAME="lmps-sender-index-manual", PGPASSFILE=str(directory / "no-password-file"))
     args = ["psql", "-X", "--no-password", "-qAt", "--set", "ON_ERROR_STOP=1"]
     for name, val in parameters.items():
         args += ["--set", name + "=" + val]
     args += ["--file", str(HERE / "sender-index.sql")]
+    staging = None
+    if local:
+        args, env, staging = local_command(args, database)
+        publish(directory, "local-staging.json", encoded({"directory": str(staging), "secretMaterialCopied": False}))
     result, status = 1, "FAILED_OR_UNKNOWN_NO_RETRY"
     started = datetime.datetime.now(datetime.timezone.utc).isoformat()
     process, summary = None, {}
     try:
         with (directory / "psql.stdout").open("xb") as out, (directory / "psql.stderr").open("xb") as err:
-            process = subprocess.Popen(args, cwd=HERE, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+            process = subprocess.Popen(args, cwd=staging or HERE, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                       start_new_session=local)
             try:
                 result = process.wait(timeout=(value["buildTimeoutSeconds"] + 30) if value else 30)
             except (subprocess.TimeoutExpired, KeyboardInterrupt):
-                process.terminate()
+                if local:
+                    os.killpg(process.pid, signal.SIGTERM)
+                else:
+                    process.terminate()
                 try:
                     process.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    process.kill()
+                    if local:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    else:
+                        process.kill()
                     process.wait(timeout=5)
                 result = 124
             finally:
@@ -285,17 +365,22 @@ def run(action, root, metadata, scripts, value, connection=None):
 def main(argv):
     require(os.name == "posix" and os.geteuid() == 0, "SENDER_INDEX_MANUAL_HOST_ROOT_REQUIRED")
     os.umask(0o077)
-    dba_name = None
-    if argv[:1] == ["--dba-config"]:
+    dba_name, local_name = None, None
+    if argv[:1] in (["--dba-config"], ["--local-postgres-config"]):
         require(len(argv) >= 3 and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}\.json", argv[1]),
                 "SENDER_INDEX_PRIVATE_DBA_CONFIG_BASENAME_REQUIRED")
-        dba_name, argv = argv[1], argv[2:]
+        if argv[0] == "--local-postgres-config":
+            local_name = argv[1]
+        else:
+            dba_name = argv[1]
+        argv = argv[2:]
     require(len(argv) in [1, 2] and argv[0] in ["review", "verify", "apply", "recover"], "SENDER_INDEX_ACTION_REQUIRED")
     action = argv[0].upper()
     require(len(argv) == (2 if action in ["APPLY", "RECOVER"] else 1), "SENDER_INDEX_APPROVAL_BASENAME_REQUIRED")
     root = Path(os.environ.get("LMPS_SENDER_OPERATOR_ROOT", "/home/admin/fraud_observation")).resolve()
     metadata, scripts = packet()
-    connection = dba_connection(root / "private" / dba_name, metadata, scripts) if dba_name else None
+    connection = local_connection(root / "private" / local_name, metadata, scripts) if local_name else (
+        dba_connection(root / "private" / dba_name, metadata, scripts) if dba_name else None)
     value = None
     if action in ["APPLY", "RECOVER"]:
         require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}\.json", argv[1]), "SENDER_INDEX_PRIVATE_APPROVAL_BASENAME_REQUIRED")

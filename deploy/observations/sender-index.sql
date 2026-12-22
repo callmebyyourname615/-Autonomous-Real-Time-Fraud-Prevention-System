@@ -32,13 +32,19 @@ BEGIN
  IF original_owner IS NULL THEN RAISE EXCEPTION 'SENDER_INDEX_ORDINARY_PERSISTENT_TABLE_OWNER_REQUIRED'; END IF;
  IF operation_mode='OWNER' THEN
   IF original_owner_name<>current_user THEN RAISE EXCEPTION 'SENDER_INDEX_ORDINARY_PERSISTENT_TABLE_OWNER_REQUIRED'; END IF;
- ELSIF operation_mode='DBA' THEN
+ ELSIF operation_mode IN ('DBA','LOCAL_OS_POSTGRES') THEN
   IF current_user<>current_setting('lmps_sender.expected_actor') OR original_owner_name<>current_setting('lmps_sender.expected_owner')
   OR current_user=original_owner_name OR NOT pg_has_role(current_user,original_owner,'USAGE')
   OR (current_database()='lapnet_eslip_db' AND original_owner_name<>'lev')
   THEN RAISE EXCEPTION 'SENDER_INDEX_EXPLICIT_EXISTING_DBA_ACTOR_OWNER_OR_CAPABILITY_MISMATCH'; END IF;
   IF NOT has_parameter_privilege(current_user,'temp_file_limit','SET')
   THEN RAISE EXCEPTION 'SENDER_INDEX_EXISTING_DBA_TEMP_BUDGET_CAPABILITY_REQUIRED'; END IF;
+  IF operation_mode='LOCAL_OS_POSTGRES' AND (current_user<>'postgres' OR original_owner_name<>'lev'
+   OR NOT (SELECT rolsuper FROM pg_roles WHERE rolname=current_user)
+   OR inet_server_addr() IS NOT NULL OR inet_server_port() IS NOT NULL
+   OR inet_client_addr() IS NOT NULL OR inet_client_port() IS NOT NULL
+   OR current_setting('port')<>'5432' OR current_setting('unix_socket_directories')<>'/var/run/postgresql')
+  THEN RAISE EXCEPTION 'SENDER_INDEX_LOCAL_POSTGRES_SOCKET_ACTOR_OWNER_REQUIRED'; END IF;
  ELSE RAISE EXCEPTION 'SENDER_INDEX_EXPLICIT_OPERATION_MODE_REQUIRED'; END IF;
  IF NOT pg_has_role(current_user,'pg_read_all_stats','USAGE') AND NOT (SELECT rolsuper FROM pg_roles WHERE rolname=current_user)
  THEN RAISE EXCEPTION 'SENDER_INDEX_COMPLETE_ACTIVITY_VISIBILITY_REQUIRED'; END IF;
