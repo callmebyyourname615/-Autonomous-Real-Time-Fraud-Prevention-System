@@ -1,0 +1,39 @@
+{
+  "taskId": "PACKET26.MAC48.READONLY_HANDOFF",
+  "recordedAt": "2026-12-22T13:08:35.456931+00:00",
+  "result": "PASS_LOCAL_COMMAND_VERIFICATION_AND_EXCLUSIVE_EXPORT",
+  "sourceDocument": "deploy/observations/packet26-next-readonly-commands.txt",
+  "companion": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\26\\next-readonly-commands.txt",
+  "companionSha256": "10948337f0181dbc9a2ca69ad6e0785a409acac4a9d857dcce908e83a3ce53a5",
+  "companionBytes": 6306,
+  "exportPublication": "Exclusive xb/O_EXCL creation, fsync, exact exported LF/index/verified-source equality; stops on existing file/race",
+  "newCommandAssertions": 60,
+  "verificationReportSha256": "fee68e6438be73712703ce3b527f1befffc0300e163c98820df17dddc72f4298",
+  "verificationScope": "Only actual new Bash/Python syntax, pinned existing packet metadata and new-command controls. Shell sudo and inline POSIX/profile/subprocess adapters are explicitly synthetic; no profile/access fact created and no psql/DB/target/runtime/Linux execution or prior suite rerun.",
+  "actualExportedBashAndPythonSyntax": "PASS",
+  "newSourceCredentialScan": "PASS Gitleaks8.30.1 staged source, exact exported bytes",
+  "existingPacket26FilesUnchanged": {
+    "delivery.json": "7ec845c9edd5e80a865376537b722b8b6e591deb81aa1f36bc0310b35a70c173",
+    "lmps-sender-index-instance-2242a059f310.tar.gz": "fd3e32d12c2c4796d3e89810fbb320cd3ec6b9e07616ff5aadf7131f41435f10",
+    "lmps-sender-index-instance-2242a059f310.tar.gz.sha256": "9dd8648d85d260dbfe08cbb46f822fd4eb44513789a50187ad3597ac8c561695",
+    "operator-commands.txt": "6cacb0f6f78075d7e3cee91fb08cb213b820be35133d6943c340e4e9364c7d49"
+  },
+  "packetSourceCommit": "2242a059f310de91c9d69b617e8ab24dcf4c038e",
+  "packetArchiveSha256": "fd3e32d12c2c4796d3e89810fbb320cd3ec6b9e07616ff5aadf7131f41435f10",
+  "scriptSetSha256": "4b2e49a015486bfb09ec2226d25912f803769579c25db7a0e104b9c5af320767",
+  "targetOperationsExecuted": false,
+  "existingOwnerProfileCreated": false,
+  "levPermissionsChanged": false,
+  "runtimeWorkerOrPacketChanged": false,
+  "completedLfWorkerSuitesRerun": false,
+  "ownerManualCommand": "bash next-readonly-commands.txt EXISTING_PRIVATE_PROFILE_BASENAME.json",
+  "remainingInputs": [
+    "Owner-created private existing-postgres profile and access-review document; approved existing capability is not a verified session",
+    "Actual guarded REVIEW access/instance/catalog/permissions evidence",
+    "Actual storage/temp/WAL/replication assessment, five explicit budgets/window and separate action approval",
+    "Private pilot/candidate policy/full-source coverage evidence"
+  ],
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false
+}

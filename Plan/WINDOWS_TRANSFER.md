@@ -1,3 +1,11 @@
+# Windows profile transfer - MAC49 completion
+
+Incoming acknowledged explicit outgoing release5b33ce2, claimed only MAC48 at71390e0/WINDOWS32 (preserving MAC50 concurrent coordination update) and completed the previously absent companion. Export `C:\Users\Advice\Desktop\LMPS-deliveries\26\next-readonly-commands.txt`; SHA256 `10948337f0181dbc9a2ca69ad6e0785a409acac4a9d857dcce908e83a3ce53a5`;6306bytes. All4 existing packet26 files are byte-exact. Source/runtime2242a05 and review worker5732aa2 remain unchanged.
+
+60 focused new-command checks and actual exported syntax/pins PASS. These are explicitly adapted shell/profile/process controls, not target/private-permission/root/Linux/worker runtime acceptance; no completed suites rerun. [CURRENT](CURRENT.md), [latest HANDOFF](HANDOFF.md) and [safe evidence](evidence/2026-12-22-packet26-readonly-handoff.json) carry actual results and remaining inputs. Both compact checkpoints record exact publication/status. Owner-manual command: `bash next-readonly-commands.txt EXISTING_PRIVATE_PROFILE_BASENAME.json`; no secret/profile or approval supplied on the owner's behalf. Only guarded postgres/lev REVIEW; stop before later separately approved operations. No target/lev/service/runtime/packet change. No further implementation claim after completion.
+
+## Historical outgoing transfer at ebffe5b (preserved)
+
 # Windows profile transfer - MAC49
 
 Owner requested transfer to the existing other Windows profile at MAC49/1c4712b. Outgoing Windows stops implementation and checks. Read this compact checkpoint, CURRENT/latest HANDOFF, WINDOWS head and MAC48/49; ignore the incoming terminal's obsolete MAC14/LF transcript. Use the same source/native Plan/coordination paths; no new checkout is needed.

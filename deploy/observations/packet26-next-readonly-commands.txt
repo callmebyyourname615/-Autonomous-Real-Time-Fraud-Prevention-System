@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Owner manual use on app01: bash next-readonly-commands.txt EXISTING_PRIVATE_PROFILE_BASENAME.json
+# Requires an owner-created, approved existing-postgres profile/access-review document in
+# /home/admin/fraud_observation/private (0700 directory, 0600 files). Never paste secrets in chat.
+# No profile, attestation, expiry, budget or permission is created/changed by these commands.
+# Only database REVIEW is requested; new local private staging/log files are written.
+# Return only the final allowlisted JSON. Never return controller/psql stdout, stderr or private files.
+# STOP afterward: resources/five budgets/window/separate action approval/pilot/policy remain pending.
+set +x
+set -euo pipefail
+umask 077
+if [ "$#" -ne 1 ] || [[ ! "$1" =~ ^[A-Za-z][A-Za-z0-9_.-]{0,80}\.json$ ]]; then
+  echo PACKET26_EXISTING_PRIVATE_PROFILE_BASENAME_REQUIRED >&2; exit 2
+fi
+cd /home/admin
+printf '%s  %s\n' '9dd8648d85d260dbfe08cbb46f822fd4eb44513789a50187ad3597ac8c561695' 'lmps-sender-index-instance-2242a059f310.tar.gz.sha256' | sha256sum -c -
+printf '%s  %s\n' 'fd3e32d12c2c4796d3e89810fbb320cd3ec6b9e07616ff5aadf7131f41435f10' 'lmps-sender-index-instance-2242a059f310.tar.gz' | sha256sum -c -
+sha256sum -c lmps-sender-index-instance-2242a059f310.tar.gz.sha256
+sender_next_dir="$(mktemp -d /home/admin/lmps-packet26-readonly.XXXXXX)"
+tar --no-same-owner -xzf lmps-sender-index-instance-2242a059f310.tar.gz -C "$sender_next_dir"
+cd "$sender_next_dir"
+sha256sum -c SHA256SUMS
+sudo python3 - "$1" "$sender_next_dir" <<'PACKET26_PY'
+import hashlib, importlib.util, json, os, re, subprocess, sys, tempfile
+from pathlib import Path
+
+os.umask(0o077)
+result = {"action": "REVIEW", "state": "NOT_RUN", "errorCode": "PACKET26_PREFLIGHT_REQUIRED",
+          "resourceFacts": "UNVERIFIED", "realCoverage": "UNVERIFIED",
+          "scoringEnabled": False, "dispatchEnabled": False, "blockingEnabled": False}
+exit_code = 1
+try:
+    if os.name != "posix" or os.geteuid() != 0:
+        raise ValueError()
+    name, stage = sys.argv[1], Path(sys.argv[2])
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}\.json", name):
+        raise ValueError()
+    manifest = stage / "SHA256SUMS"
+    if manifest.is_symlink() or hashlib.sha256(manifest.read_bytes()).hexdigest() != "64f9af0ecdcdbcade351c5a59a52481746dda10d5f3f13f5e5011f8412aa76ee":
+        raise ValueError()
+    for line in manifest.read_text().splitlines():
+        expected, leaf = line.split("  ", 1)
+        path = stage / leaf
+        if Path(leaf).name != leaf or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise ValueError()
+    spec = importlib.util.spec_from_file_location("packet26_index", stage / "sender-index.py")
+    index = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(index)
+    metadata, scripts = index.packet()
+    if (metadata["sourceCommit"] != "2242a059f310de91c9d69b617e8ab24dcf4c038e"
+            or metadata["database"] != "lapnet_eslip_db"
+            or scripts != "4b2e49a015486bfb09ec2226d25912f803769579c25db7a0e104b9c5af320767"):
+        raise ValueError()
+    root = Path("/home/admin/fraud_observation")
+    result["errorCode"] = "PACKET26_OWNER_PRIVATE_POSTGRES_PROFILE_REQUIRED"
+    connection = index.dba_connection(root / "private" / name, metadata, scripts)
+    if connection["expectedActor"] != "postgres" or connection["expectedOwner"] != "lev":
+        raise ValueError()
+    # Reuse exact private-file/access/expiry/URI/source guards; no owner-mode fallback.
+    capture = Path(tempfile.mkdtemp(prefix="packet26-review-handoff.", dir=root))
+    result["privateCaptureDirectory"] = str(capture)
+    result.update(state="REVIEW_RESULT_UNVERIFIED", errorCode="PACKET26_REVIEW_UNAVAILABLE_RETAIN_PRIVATE_EVIDENCE")
+    with (capture / "controller.stdout").open("xb") as out, (capture / "controller.stderr").open("xb") as err:
+        completed = subprocess.run(["python3", str(stage / "sender-index.py"), "--dba-config", name, "review"],
+                                   cwd=stage, env={**os.environ, "LMPS_SENDER_OPERATOR_ROOT": str(root)},
+                                   stdin=subprocess.DEVNULL, stdout=out, stderr=err, check=False)
+    result["reviewExitCode"] = completed.returncode
+    lines = index.read(capture / "controller.stdout", 1024 * 1024).decode().splitlines()
+    evidence = [Path(line) for line in lines if re.fullmatch(r"/home/admin/fraud_observation/sender-index-evidence\.[A-Za-z0-9_-]{6,32}", line)]
+    if len(evidence) != 1:
+        raise ValueError()
+    summary = index.decode(index.read(evidence[0] / "summary.json", 65536))
+    if (summary["contract"] != "lmps-sender-index-summary-v1" or summary["action"] != "REVIEW"
+            or summary["operationMode"] != "DBA" or summary["actor"] != "postgres" or summary["owner"] != "lev"
+            or summary["exitCode"] != completed.returncode
+            or any(summary[k] is not False for k in ("pilotPlanVerified", "scoringEnabled", "dispatchEnabled", "blockingEnabled"))
+            or summary["realCoverage"] != "UNVERIFIED"):
+        raise ValueError()
+    for key in ("baselineSha256", "instanceSha256", "ownerPermissionsSha256"):
+        if not isinstance(summary[key], str) or not re.fullmatch(r"[0-9a-f]{64}", summary[key]):
+            raise ValueError()
+        result[key] = summary[key]
+    if type(summary["indexPresent"]) is not bool or type(summary["activeBuilds"]) is not int or not 0 <= summary["activeBuilds"] <= 2147483647:
+        raise ValueError()
+    if summary["state"] not in ("READ_ONLY_REVIEW_COMPLETE", "FAILED_OR_UNKNOWN_NO_RETRY"):
+        raise ValueError()
+    if (completed.returncode == 0) != (summary["state"] == "READ_ONLY_REVIEW_COMPLETE"):
+        raise ValueError()
+    result.update(state=summary["state"], indexPresent=summary["indexPresent"], activeBuilds=summary["activeBuilds"])
+    if completed.returncode == 0 and summary["state"] == "READ_ONLY_REVIEW_COMPLETE":
+        result["errorCode"], exit_code = None, 0
+except (ValueError, KeyError, TypeError, OSError, UnicodeError, ImportError, subprocess.SubprocessError):
+    pass
+print(json.dumps(result, separators=(",", ":")))
+raise SystemExit(exit_code)
+PACKET26_PY
+# End. No APPLY/RECOVER/DDL/pilot/service action or automatic retry follows a review or failure.
