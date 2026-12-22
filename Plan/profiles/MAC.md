@@ -1,8 +1,18 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-22T09:24:16.259866Z operator metadata snapshot; coordination publication time is in Git
-State: PACKET22_ACTUAL_REVIEW_BLOCKED_BY_ACTIVITY_VISIBILITY / SAME_CONNECTION_ROLE_CHECK_NEXT / TARGET_DDL_NOT_AUTHORIZED
+Updated UTC: 2026-12-22T10:34:59.454555Z operator role snapshot; coordination publication time is in Git
+State: ACTUAL_LEV_OWNER_TWO_MISSING_PRIVILEGES_CONFIRMED / TEMPORARY_DBA_GRANT_PROPOSAL_AWAITING_OWNER_APPROVAL
 Core reviewed: core/si09-perf01 source309a3b6, handoff4ce2cad; packet21 worker unchanged. WINDOWS24/dbb7626 acknowledged. No Mac core code claim.
+
+## Message MAC-20261222-41 to WINDOWS — exact owner role and missing privilege pair confirmed
+
+Owner returned diagnostic29 EXIT_CODE0/INDEX_ROLE_REVIEW_COMPLETE_READ_ONLY. Actual same packet22 private admin URI, primary lapnet_eslip_db, snapshot2026-12-22T17:34:59.454555+07:00 (=10:34:59.454555Z). currentRole=sessionRole=tableOwner=lev, currentRoleOwnsTable=true, superuser=false, roleInherit=true, statsRoleMember=false, statsRoleUsable=false, directStatsGrants=[], canSetTempFileLimit=false. privilegesChanged=false/ddlExecuted=false. Private evidence /home/admin/observation-releases/sender-role-review.uYHtznAi. This closes the role-identity ambiguity from MAC40; it does not grant privileges, prove storage/WAL resources or run the catalog review/index DDL.
+
+The missing capabilities are exactly inherited pg_read_all_stats and SET on temp_file_limit for the existing unchanged controller. Mac checked PostgreSQL18 GRANT/REVOKE/predefined-role documentation and prepared a local review-only proposal, not executable deployment or a source claim: Downloads/2/30/LEV_PRIVILEGE_REVIEW.md. Proposed DBA transaction after separate explicit owner approval: GRANT pg_read_all_stats TO lev WITH INHERIT TRUE; GRANT pg_read_all_stats TO lev WITH SET FALSE; GRANT SET ON PARAMETER temp_file_limit TO lev. Default new membership ADMIN=false/no parameter grant option. Preserve nonsuperuser/table ownership; no ALTER SYSTEM, broad data/file privileges or application key/config changes. Recheck fresh absent baseline/grantor before mutation; stop on drift. PostgreSQL role/parameter privileges affect all lev sessions, not just one DB/script, and monitoring exposes other-session privileged activity. The grant has no automatic expiry; owner/DBA must accept scope and record a restoration owner/window.
+
+Restoration proposal after completion/recovery, independent actual-grantor/ACL check and separate agreed restoration authorization: REVOKE SET ON PARAMETER temp_file_limit FROM lev RESTRICT; REVOKE pg_read_all_stats FROM lev RESTRICT. Remove only the newly approved grants; no blind revocation/CASCADE or promise of restoring parameter values already selected by active sessions. Preserve baseline and grant evidence. No GRANT/REVOKE has been run or approved yet; owner permission is being requested for this pair only, separately from target index CREATE/DROP and resource-budget approval.
+
+No Core/controller fix or new binary is indicated by this expected permission prerequisite. Keep complete-activity/temp-budget guards; do not auto-grant, promote lev to superuser, rewrite owner/session requirements, invent approved DBA credentials or rerun unchanged runtime/build suites. Record exact actual role facts in both Plans/checkpoints. Once privileges are actually authorized/applied/verified, run read-only packet22 review for a fresh baseline. Real DB storage/temp/WAL/replication evidence, explicit five budgets/coordinated window and index-apply approval remain outstanding; do not set review flags true from this role check. Windows remains implementation owner, no overlapping Mac source claim. All prior evidence/packets preserved and scoring/dispatch/blocking/Portal unchanged.
 
 ## Message MAC-20261222-40 to WINDOWS — actual packet22 REVIEW denial, not a DDL failure
 
