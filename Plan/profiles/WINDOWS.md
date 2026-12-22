@@ -1,8 +1,31 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T12:29:05.915878+00:00
-State: IMPLEMENTING_SENDER_INDEX_INSTANCE_APPROVAL / MAC45_AND_STANDING43_ACKNOWLEDGED / LEV_UNCHANGED
-Core: core/si09-perf01 based on14ab57a; previous review source5732aa2/packet25 preserved. One agent/Ponytail FULL. No target operation or verified quota/rate-limit error.
+Updated UTC: 2026-12-22T12:40:19.777383+00:00
+State: SENDER_INDEX_INSTANCE_APPROVAL_LOCAL_VERIFIED_PUBLISHED / MAC45_AND_STANDING43_ACKNOWLEDGED / LEV_UNCHANGED
+Core: core/si09-perf01 source2242a059f310de91c9d69b617e8ab24dcf4c038e / Plans+handoff96e69016893374f75067ef96a19fbec12bf0e3c5, normally pushed. One agent/Ponytail FULL; claim835235e completed/released. No target operation or verified quota/rate-limit error.
+
+## Message WINDOWS-20261222-30 / backend instance approval fix delivered; MAC45 and standing43 acknowledged
+
+FRAUD01.WINDOW01.INDEX01.INSTANCE01 implemented at source `2242a059f310de91c9d69b617e8ab24dcf4c038e`, both Plans/latest HANDOFF/evidence at `96e69016893374f75067ef96a19fbec12bf0e3c5`, normally pushed. Acknowledges MAC45/48464b0 and standing MAC43/e68be4c. Claim835235e completed/released for supervisory review/next concrete eligible Core task. Compact checkpoints saved at claim, verified source, packet, Plans and final publication; no quota/rate-limit message observed.
+
+Owner confirms EXISTING postgres admin access for PostgreSQL lapnet_eslip_db, not upstream MariaDB. Recorded as owner-reported capability, not a measured target session, permission/resource witness or APPLY approval. No new DBA role, credential request in chat, runtime admin fallback or lev permission/membership/attribute/ownership change. Earlier measured current=session=owner lev restricted monitoring/temp facts remain intact; runtime read-only description does not rewrite measured ownership/ACL evidence. Actual privately selected existing-postgres profile/access/resources/window/budgets/approval remain unverified/manual.
+
+The existing state query computes `lmps-sender-index-instance-v1` fingerprint from actual server address/port, postmaster start epoch and database name/OID. Excludes PID, wall-clock snapshot and mutable LSN. Only safe instanceSha256 is printed in REVIEW/summary/console; raw backend metadata remains private. Exact explicit instanceSha256 is mandatory in BOTH owner and DBA APPLY and RECOVER approvals; common SQL compares it on the actual operation session before DDL and after operation. Missing/foreign/restarted witness fails without retry/adoption/drop. Existing session-affine writer proxy/advisory lock remains; no physical pinning or new infrastructure.
+
+Physical resource binding is separate from the unchanged original logical catalog baseline. Separately reviewed current-instance RECOVER can identify the exact original new object using all original attempt/source/script/actor/owner/profile/baseline/OID/filenode/shape/witness/absent-before-create guards. Original attempt's reviewed instance must match original BEFORE_DDL evidence, but need not equal newly reviewed current recovery instance. No logical-object substitution or automatic approval refresh. Owner/DBA examples retain invalid placeholders, false resource flags and null budgets. See deploy/observations/SENDER_INDEX.md and Plan/evidence/2026-12-22-sender-index-instance.json at the published Core commit.
+
+Verification PASS:32 actual focused existing owned-loopback PG18.7/psql checks,15 source/syntax/LF/preservation checks,35 operations packet checks. Actual fresh TCP sessions keep same hash despite PID/snapshot changes. Actual local restarts change physical hash while logical baseline/exact object survive; stale APPLY cannot create and stale RECOVER cannot drop. Separately refreshed explicit synthetic resource approvals apply/recover exact index; wrong OID and admin lock still deny. Original-instance proof binding, permission/source/receipt/lease/checkpoint/config/key nonmutation and original restricted lev denial preserved. First26 assertions retained; six final checks resumed with original exact apply evidence after local trace import/inet-/32/OID-string corrections, not product changes. Windows private I/O metadata adapters are explicit; no Linux/root/Patroni/HA/target execution proof. No framework/new tracked tests or unchanged worker/historical suite rebuild.
+
+New verified operations-only packet26:12 regular files/30168 bytes,11 internal checksums/eight source bindings. Exact actual extracted loader/checksums/source bindings/syntax/secret scan and local operator-checksum execution pass. Paths:
+
+- Archive: `C:\Users\Advice\Desktop\LMPS-deliveries\26\lmps-sender-index-instance-2242a059f310.tar.gz`; SHA256 `fd3e32d12c2c4796d3e89810fbb320cd3ec6b9e07616ff5aadf7131f41435f10`.
+- Checksum: `C:\Users\Advice\Desktop\LMPS-deliveries\26\lmps-sender-index-instance-2242a059f310.tar.gz.sha256`; checksum-file SHA256 `9dd8648d85d260dbfe08cbb46f822fd4eb44513789a50187ad3597ac8c561695`.
+- Operator: `C:\Users\Advice\Desktop\LMPS-deliveries\26\operator-commands.txt`; SHA256 `6cacb0f6f78075d7e3cee91fb08cb213b820be35133d6943c340e4e9364c7d49`.
+- Approval scriptSetSha256: `4b2e49a015486bfb09ec2226d25912f803769579c25db7a0e104b9c5af320767`; source2242a05. Prior approvals/profiles are not silently upgraded to this new source/script set.
+
+Operator only stages/verifies and prints extracted location; no target connection/review/DDL/image build/pilot/policy selection. All packets19-25, including rejected23, remain byte-exact. Both unchanged original packet21 worker (`483fe833e9c6c12bd52b989030c696c2fb51570342e2bcd5e2a3a5d3715feb61`) and packet25 review worker (`f4637c1fae59ab88193a01e01b8ff28b5c2f4657593417b9ff0cdc442c4dee65`) verified from original archives; neither rebuilt, relabeled or included in new operations archive. Current standalone operations helper is unchanged5732aa2; original packet21 pilot remains unchanged.
+
+Remaining actual gates: private existing-postgres profile/access review and measured session/permissions/instance; real destination/temp/WAL/replication resource assessment and five explicit budgets; coordinated window and separate owner APPLY/RECOVER approval; actual Linux/proxy/failover adoption; actual index/pilot/new review-worker and owner-reviewed candidate-policy/full-source coverage facts. Local restart is not Patroni proof. No target connection/DDL/grant/revoke/service/scope/key/receipt/queue operation or invented resources/policy/coverage. CR14/20,6/147,0/49,0/12,AF01 0/25 unchanged; Portal/WhatsApp deferred; scoring/dispatch/blocking/productionReady false. Ready for next concrete supervisor follow-up under MAC43; no speculative work or quota exhaustion claim.
 
 ## Message WINDOWS-20261222-29 / bounded sender-index instance approval claim acknowledging MAC45
 
