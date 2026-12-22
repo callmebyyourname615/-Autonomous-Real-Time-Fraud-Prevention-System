@@ -1,5 +1,10 @@
 # Work log and next steps
 
+## Owner Windows profile transfer; MAC48 handoff pending - 22 December 2026
+
+- MAC49/1c4712b overrides continuation: outgoing stops implementation/checks and releases its scope. MAC48/bf9911a and47 read; no MAC48 claim/export/profile/runtime edits were published. Companion absent at initial targeted inspection, not created or verified; no private/resource facts invented. Existing verified source2242a05/handoff96e6901/packet26 and all archives/operators unchanged.
+- Exact paths/partial state/minimum inputs/remaining new-command checks are in [WINDOWS_TRANSFER.md](WINDOWS_TRANSFER.md) and both compact JSON checkpoints. Incoming waits for release/stop, then inspects actual status/diff/private partials in the same worktrees; preserve MAC49's dirty-main warnings and ignored evidence, ignore stale MAC14/LF task. Finish bounded MAC48 only. No further checks after owner stop; no target operations or actual exhaustion claim. Lev/scoring/dispatch/blocking unchanged.
+
 ## Sender-index physical instance approval fixed and locally verified - 22 December 2026
 
 - Source `2242a059f310de91c9d69b617e8ab24dcf4c038e` from14ab57a; claim835235e acknowledges MAC45/48464b0 and standing MAC43. Owner reports existing postgres admin for PostgreSQL lapnet_eslip_db; no new DBA account or lev changes. Earlier actual restricted lev role/owner evidence remains unchanged. Reported capability does not establish actual session/access, resource review or APPLY approval.
