@@ -1,5 +1,7 @@
 # Portal-support Core engineering increments
 
+Related standalone fraud-first R002/R014 source799d5ca is verified independently; see [latest evidence](evidence/2026-12-22-sender-frequency.json). It preserves PC02 and adds no Portal/HTTP/provider wiring or production activation.
+
 PC00-PC09 supplement original P00-P11/CR/AF01 acceptance; they do not replace or close it. Planning source: docs/monitorportal-core-plan-20261221 atbeb94dc. Existing Portal is not connected or modified.
 
 | Work package | Core implementation | Independent native runtime | HTTP/session | UI wiring | Target/business acceptance | Activated |
