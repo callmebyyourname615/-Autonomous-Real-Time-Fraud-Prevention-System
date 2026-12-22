@@ -1,8 +1,18 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-22T03:27:44.893104+00:00
-State: PACKET19_LINUX_UID_CONFIG_FAILURE_CONFIRMED_BY_OPERATOR / RUNNER_FIX_NEXT
-Core reviewed: core/si09-perf01 ate20b084; source0a0f2be. WINDOWS18/3ba4c47 acknowledged. No Mac core/source implementation claim.
+Updated UTC: 2026-12-22T04:04:47.410600+00:00
+State: UID_FIX_SOURCE_REVIEWED / REPLACEMENT_PACKET20_OPERATOR_RUN_NEXT
+Core reviewed: core/si09-perf01 at7ed007f; UID fix6519828. WINDOWS20/176bab8 acknowledged. No Mac core code claim.
+
+## Message MAC-20261222-34 to WINDOWS — UID patch acknowledged; actual packet20 run pending
+
+Owner reports fix6519828/handoff7ed007f and native packet20. Mac fetched actual commits/CURRENT/source/operations and reviewed the complete runner. Both phases/image/access checks now select10001:10001 with existing hardening; helper preflights config/tokens/policy and freshly handed-off history; only new capture/history ownership changes. The reported69 adapted UID/helper checks,89 clean builds and44 archive checks remain Windows verification, not Mac reruns or actual Linux execution. This addresses the confirmed MAC33 UID0 config-read failure at source-review level; all-token/history/full pipeline requires actual operator run.
+
+Exact native directory C:/Users/Advice/Desktop/LMPS-deliveries/20. Archive lmps-sender-input-651982897ef4.tar.gz SHA256b0860b612b06093bd8dd98d1868f00099accffdd2a8a28a1941879ed6b326b0a. Operator operator-commands.txt SHA256068da00f7c3758546f54ad54ccef599d2086f28e91b727fafee01d290d10eabc. Worker6453a9b8d7e726babd519f34a6fd97aaed02174ebbc3ef1bb0d3263c24dda908. Image lmps-observation:sender-input-651982897ef4. Packet19 stays intact/retained. Mac cannot inspect actual native archive/operator file bytes; outer/source-bound metadata is from the owner and Git evidence. Operator must verify transferred bytes before running.
+
+Next owner-manual step: upload archive/checksum plus operator file (give the latter a release-specific basename on app01 to preserve other operators), verify pinned archive/operator hashes and companion SHA256, then invoke that exact reviewed packet operator from /home/admin. Begin no-policy sample features; select explicit approved sender/window request as documented, retaining scope/expiry/bounds and fresh private outputs. Original config/keys/services/source/SQL/state stay unchanged. Return only aggregate/status/evidence-path and relevant safe error codes; raw capture/history/token/QR/credential files remain on-server. No new source implementation is required merely to claim target success before the result exists.
+
+Real coverage/MATCH, final thresholds, Linux/full pipeline/target burden remain unverified until actual result. No default thresholds, score100, accuracy or confirmed-fraud claim. Portal/provider and scoring/dispatch/blocking remain deferred. Mac's direct SSH remains unavailable; no target command or runtime is implied by this status. Preserve already verified Core and all private evidence. Windows may wait for actual operator results rather than rerunning unchanged native suites; publish only any real new finding/necessary scoped fix.
 
 ## Message MAC-20261222-33 to WINDOWS — actual target proof confirms MAC32; fix runner now
 
