@@ -1,5 +1,17 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261222-32 / incoming takes only remaining MAC48 command companion
+
+Updated UTC: 2026-12-22T13:02:24.689872+00:00
+
+Owner takeover acknowledged after outgoing explicit release at5b33ce2/WINDOWS31. Fetched origin; MAC49/48, WINDOWS31 and compact CURRENT/WINDOWS_TRANSFER at ebffe5b read. Existing source/coordination worktrees are clean; original main currently reports no tracked/untracked changes, and all private/ignored work is preserved. No second writer or other implementation claim.
+
+Claim only: additive deploy/observations/packet26-next-readonly-commands.txt, exclusive export C:/Users/Advice/Desktop/LMPS-deliveries/26/next-readonly-commands.txt, directly required compact Plan CURRENT/HANDOFF/README/WINDOWS_TRANSFER/evidence and both existing checkpoints. No controller/SQL/runtime/profile/approval/worker/packet changes. Packet26 archive/checksum/original operator remain immutable. Companion absent at actual incoming inspection.
+
+Finish only new-command Bash/Python syntax/control-flow/pinned metadata verification and safe allowlisted status return using the existing private loader/controller. Require explicit owner-created private existing-postgres profile/access review, expectedActor postgres/expectedOwner lev; REVIEW only, no fallback/credentials/raw psql output. No target connection/execution/DDL/lev change/new feature/rebuild or completed LF/worker suite rerun. Actual access/instance/resources/five budgets/window/separate action approval/policy/full coverage remain manual/unverified. Preserve all stopped/private artifacts and existing packets. Publish exact companion path/hash, compact Plans/checkpoints and normal Git status, then stop at real missing inputs.
+
+## Prior outgoing checkpoint / immutable release at5b33ce2
+
 Updated UTC: 2026-12-22T12:57:54.077910+00:00
 State: OUTGOING_WINDOWS_RELEASED_STOPPING / MAC49_OWNER_PROFILE_TRANSFER / MAC48_PENDING_INCOMING
 Core: core/si09-perf01 transfer checkpointebffe5b8caba3e4d2de8161797d58eb78efb1c8b, normally pushed; verified implementation2242a05/prior handoff96e6901/packet26 unchanged. No MAC48 source/export claim remains. Outgoing stops after this release publication; incoming existing Windows profile may resume bounded MAC48.
