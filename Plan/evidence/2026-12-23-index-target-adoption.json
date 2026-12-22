@@ -1,0 +1,95 @@
+{
+  "taskId": "LOCAL01.TARGET_RECOVER_APPLY_VERIFY_EXACT_RUN",
+  "evidenceKind": "Actual Mac/owner target operations returned in MAC62/a2a7fe8, not Windows execution",
+  "recordedAt": "2026-12-22T17:19:33.111237+00:00",
+  "ownerApprovedAt": "2026-12-22T17:01:57Z",
+  "ownerApprovalScope": "ONE original-controller RECOVER then ONE new APPLY with new operation ID, followed by independent VERIFY; no automatic retry",
+  "latestStart": "2026-12-22T17:29:00Z",
+  "host": "DB01/175.3.1.38",
+  "controllerSource": "4a3c471992153a6128b431a993ad96eaff3d8455",
+  "mode": "LOCAL_OS_POSTGRES",
+  "instanceSha256": "3f167ced4cd87f86a99b91778401eb0b964e1d79e1e17662cc85b299421142fe",
+  "originalLogicalBaseline": "UNCHANGED_DIGEST_NOT_PUBLISHED",
+  "originalOwnerPermissions": "UNCHANGED",
+  "owner": "lev",
+  "originalProfileSourceScriptActorSocketGuards": "REVALIDATED_UNCHANGED",
+  "approvedBounds": {
+    "buildTimeoutSeconds": 600,
+    "lockTimeoutSeconds": 30,
+    "maintenanceWorkMemMB": 64,
+    "tempFileLimitMB": 4096,
+    "maxTransactionAgeSeconds": 300,
+    "freeReserveGiB": 50
+  },
+  "priorAttempt": {
+    "lockTimeoutSeconds": 3,
+    "result": "FAILED_PRESERVED_NOT_RELABELED_SUCCESS",
+    "invalidOid": 80776,
+    "invalidFilenode": 80776,
+    "exactShape": true,
+    "valid": false,
+    "witness": null
+  },
+  "recovery": {
+    "invocations": 1,
+    "exitCode": 0,
+    "state": "SENDER_INDEX_RECOVERY_VERIFIED_NO_REBUILD",
+    "objectAfter": "ABSENT",
+    "originalRecoveryValidatorAndIdentity": "PASS"
+  },
+  "postRecoveryResource": {
+    "from": "2026-12-23T00:05:20.692713+07:00",
+    "until": "2026-12-23T00:05:23.076694+07:00",
+    "walIndexTemp": "AVAILABLE_ONE_SHARED_FILESYSTEM_DO_NOT_SUM",
+    "minimumAvailableBytes": 1887540744192,
+    "unknowns": [
+      "locksCapped"
+    ],
+    "outboxWaitingRelation": 0,
+    "oldTransactions": 0,
+    "activeBuilds": 0,
+    "equivalentOrNamedSenderIndex": "ABSENT",
+    "sampledReplicaState": "streaming/async",
+    "sampledReplayLagBytes": 0
+  },
+  "newApply": {
+    "invocations": 1,
+    "exitCode": 0,
+    "state": "SENDER_INDEX_CATALOG_VERIFIED_PRIVATE_PILOT_REQUIRED",
+    "operationId": "NEW_PRIVATE_NOT_PUBLISHED"
+  },
+  "independentVerify": {
+    "invocations": 1,
+    "exitCode": 0,
+    "sameCatalogWitnessBaselinePermissionsInstance": true
+  },
+  "index": {
+    "oid": 80825,
+    "relfilenode": 80825,
+    "exactShape": true,
+    "valid": true,
+    "ready": true,
+    "live": true,
+    "commentWitness": "ORIGINAL_CONTROLLER_BOUND_TO_NEW_OPERATION_ORIGINAL_SCRIPTS_LOGICAL_BASELINE"
+  },
+  "afterBuildMonitor": {
+    "at": "2026-12-23T00:07:16.969602+07:00",
+    "primary": true,
+    "activeBuilds": 0,
+    "sampledReplicaState": "streaming/async",
+    "sampledReplayLagBytes": 0,
+    "minimumAvailableBytes": 1887363108864
+  },
+  "linuxLocalRecoveryApplyVerifyAdoption": "PASS_FOR_EXACT_RUN_ONLY",
+  "outstandingMutationExecutor": false,
+  "privateEvidence": "Retained on DB01; exact new evidence directories not supplied, never invented",
+  "limits": "Brief resource/replication samples do not prove topology/peak/quota/sustained capacity. Index success does not prove app01 private plan/read access, pilot/history/thresholds/confirmed fraud/production acceptance. Original failed attempt/packets/approvals/partials remain retained.",
+  "forceUnlockBackendTerminationServiceStopOtherIndexDrop": false,
+  "levChanged": false,
+  "sourcePacketsChanged": false,
+  "profileOrAccessRenewed": false,
+  "windowsTargetExecution": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false
+}

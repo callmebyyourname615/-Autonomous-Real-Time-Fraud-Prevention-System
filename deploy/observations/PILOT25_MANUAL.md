@@ -1,0 +1,29 @@
+# Existing packet25 ordinal0 pilot, no policy
+
+MAC62/a2a7fe8 records actual DB01 original-controller RECOVER0, one new approved APPLY0 with lock30s, and separate VERIFY0. Index80825/filenode80825 is exact/valid/ready/live/comment-witnessed; original lev permissions, logical baseline and physical instance unchanged. The failed3s attempt remains retained. This establishes only scoped LOCAL_OS_POSTGRES recovery/apply/verify adoption, not app01 pilot readiness, full history, policy or production acceptance.
+
+Mac/owner performs target operations. Windows supplies this command-only companion; no worker, rule, image archive or packet is rebuilt. Preserve every original release/private file, including packet21 and failed captures. Packet21 cannot produce packet25 retained-review output.
+
+First check app01 presence through the existing approved operator session (not DB01). This lists only the original public packet release names; never dump private files:
+
+```sh
+find /home/admin -maxdepth 1 -type d -name 'lmps-sender-review-5732aa2e6a45.*' -print
+```
+
+The actual packet25 app01 release directory is not yet supplied. If absent, transfer the UNCHANGED existing Windows packet25 archive/checksum/operator files. Archive `lmps-sender-review-5732aa2e6a45.tar.gz` SHA256 `4630f70d7d2d956488d2e772f08fb52be3b46b1a95c2086dbf5dbaea3517ae69`; source5732aa2e6a459ad276cb6fae334f66ff51dac470; worker SHA256 `f4637c1fae59ab88193a01e01b8ff28b5c2f4657593417b9ff0cdc442c4dee65`. Use the original packet25 `operator-commands.txt` for checksum-checked fresh extraction only. Do not repack/patch an archive, reuse packet21 as25, overwrite an existing release, or automatically pick among multiple releases. Mac confirms one exact existing release from presence/pin evidence.
+
+Transfer the new verified `pilot25-no-policy.txt` companion separately into a fresh command directory, never into an old packet. Verify its published SHA256 before execution. The following arguments are explicit paths confirmed by Mac, not literal guessed directories:
+
+```sh
+sudo bash /ACTUAL_NEW_COMMAND_DIRECTORY/pilot25-no-policy.txt PREFLIGHT /ACTUAL_VERIFIED_PACKET25_DIRECTORY
+# Only after successful preflight and current owner-manual scope review:
+sudo bash /ACTUAL_NEW_COMMAND_DIRECTORY/pilot25-no-policy.txt RUN /ACTUAL_VERIFIED_PACKET25_DIRECTORY
+```
+
+PREFLIGHT reads local files only: pins original SHA256SUMS and all15 manifest entries before importing helper; rejects packet21/modified files/symlinks; binds original source/worker/image; reads existing private configuration and request without printing contents. Existing `select-window` validation is reused in memory to verify request equals the owner's selected ordinal0 from retained `sender-input-evidence.WkMnJT/capture.json`. It does not write/recreate/renew a request. Fixed private basename `window-request-ee76589a6c247fb7335c567a.json` and original capture configuration digest are retained. Current config must be unexpired OBSERVATION_SHADOW for the actual database and selected member. Its full normalized/key-bound configuration ID and registered scope are validated by the existing worker at runtime, not guessed from the raw intake.json hash; Mac must confirm returned configuration matches the original digest. Missing capture/request, drifted selection or access denies; no automatic substitute/new sender or scan. This five-field request has no expiry field to renew; existing worker configuration/scope/key expiry and current source identity remain mandatory runtime guards. No key/profile/config/receipt/queue permissions or content are changed.
+
+RUN repeats preflight, then execs only the original pinned runner with that one request and NO policy argument in a clean environment. Existing runner performs image/UID10001/read-only/cap-drop/access checks, bounded one-sender300s event-window READ ONLY collection and index/parameterized-plan guards, authenticated evidence/preparation, network-none/no-DB offline evaluation, and private retained-review publication.300s is the retained event window, not a new wall-clock resource budget. Original5s statements/1s locks/6s collector bounds and row/size/sentinel/unknown guards remain; no forced plan/extra query or unbounded widening. Docker/build availability and actual app01 index/plan/read permissions remain unverified until this run.
+
+Return only original safe aggregate report, exit code and private evidence directory. Raw sender/account/source locators, plans, tokens, keys and capture/evaluation/review JSON remain private. Existing artifacts include capture.json, collection-summary.json, source-history.ndjson, sender-query.json, sender-window-evidence.json, evaluation.json, review-candidates.json and summary.json when reached. Missing artifacts after an earlier gate are UNAVAILABLE, never zero candidates. POLICY=NONE leaves candidate eligibility unavailable; safe retained counts/coverage/access/burden are measurements, not thresholds, fraud confirmation, authoritative full-source count or MATCH. Coverage limitations remain explicit even with an authenticated complete retained query.
+
+Exit0 means only this exact collection/evaluation/report path completed; exit3 can be the preserved no-target/access prerequisite and is not no fraud. Other failure/interrupt retains original private logs/partials; inspect status and evidence privately, no automatic retry, request renewal, cleanup or overwriting. If it fails after collection, preserve the private capture/proof/history/evaluation and use existing retained-review recovery contracts only after bindings are reviewed. Do not rerun collection merely to manufacture success. Request/policy change or candidate thresholds requires separate explicit owner review after real count/burden evidence. No scoring/dispatch/blocking, new service, target DDL, CI, Portal or additional rules.

@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set +x
+set -euo pipefail
+umask 077
+if [ "$#" -ne 2 ]; then echo 'USAGE_SUDO_BASH_PILOT25_PREFLIGHT_OR_RUN_EXISTING_PACKET25_DIRECTORY'; exit 1; fi
+exec python3 - "$@" <<'PILOT25_PY'
+import contextlib, datetime, hashlib, importlib.util, io, os, re, stat, sys
+from pathlib import Path
+
+SOURCE = '5732aa2e6a459ad276cb6fae334f66ff51dac470'
+MANIFEST = '9be97510370d44c4eceeb38a453b7ed8af4a36a99bc3f8d4d1140d460e96ed74'
+WORKER = 'f4637c1fae59ab88193a01e01b8ff28b5c2f4657593417b9ff0cdc442c4dee65'
+CONFIGURATION = 'ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b'
+ROOT = Path('/home/admin/fraud_observation')
+CAPTURE = ROOT / 'sender-input-evidence.WkMnJT/capture.json'
+REQUEST = 'window-request-ee76589a6c247fb7335c567a.json'
+
+def require(ok):
+    if not ok:
+        raise ValueError('PILOT25_PREFLIGHT_BLOCKED_RETAIN_EXISTING_FILES')
+
+def packet_read(path):
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_size <= 32 * 1024 * 1024)
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), 'rb') as stream:
+        opened = os.fstat(stream.fileno())
+        require((before.st_dev, before.st_ino) == (opened.st_dev, opened.st_ino))
+        data = stream.read(32 * 1024 * 1024 + 1)
+    require(len(data) <= 32 * 1024 * 1024)
+    return data
+
+try:
+    require(sys.platform == 'linux' and os.geteuid() == 0)
+    action, directory = sys.argv[1:]
+    require(action in ('PREFLIGHT', 'RUN'))
+    packet_dir = Path(directory)
+    require(packet_dir.is_absolute() and packet_dir.resolve(strict=True) == packet_dir
+            and stat.S_ISDIR(packet_dir.lstat().st_mode))
+    manifest = packet_read(packet_dir / 'SHA256SUMS')
+    require(hashlib.sha256(manifest).hexdigest() == MANIFEST)
+    entries = re.findall(rb'([0-9a-f]{64})  ([A-Za-z0-9_.-]+)\n', manifest)
+    require(len(entries) == 15 and len({name for _, name in entries}) == 15
+            and b''.join(digest + b'  ' + name + b'\n' for digest, name in entries) == manifest)
+    for digest, name in entries:
+        require(hashlib.sha256(packet_read(packet_dir / name.decode('ascii'))).hexdigest() == digest.decode('ascii'))
+    # Import only the fully pinned existing helper; do not add files to the old packet.
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location('pilot25_existing_helper', packet_dir / 'sender-input.py')
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    metadata = helper.decode(packet_read(packet_dir / 'packet.json'))
+    require(metadata['sourceCommit'] == SOURCE and metadata['workerSha256'] == WORKER
+            and metadata['image'] == 'lmps-observation:sender-input-' + SOURCE[:12])
+    private = ROOT / 'private'
+    require(stat.S_ISDIR(private.lstat().st_mode) and stat.S_IMODE(private.lstat().st_mode) == 0o700)
+    admin = (ROOT / 'admin.env').lstat()
+    require(stat.S_ISREG(admin.st_mode) and stat.S_IMODE(admin.st_mode) == 0o600)
+    request_bytes = helper.private_read(private / REQUEST, 65536)
+    request = helper.decode(request_bytes)
+    require(set(request) == {'schemaVersion', 'senderMember', 'senderAccount', 'sourceId', 'sourceTxTime'}
+            and request['schemaVersion'] == helper.WINDOW_REQUEST
+            and type(request['sourceId']) is int and request['sourceId'] > 0)
+    capture = helper.decode(helper.private_read(CAPTURE, 24 * 1024 * 1024))
+    evidence, _, _ = helper.validate_capture(capture)
+    require(evidence['mode'] == 'OBSERVATION_SHADOW' and evidence['configuration'] == CONFIGURATION)
+    config = helper.decode(helper.private_read(private / 'intake.json', 65536))
+    require(config['mode'] == 'OBSERVATION_SHADOW' and config['database'] == 'lapnet_eslip_db'
+            and request['senderMember'] in config['members']
+            and helper.instant(config['expiresAt']) > datetime.datetime.now(datetime.timezone.utc))
+    # Reuse original ordinal selection in memory; never create/overwrite/renew a request.
+    selected = []
+    original_publish = helper.publish
+    helper.publish = lambda directory, name, data: selected.append(helper.decode(data))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            require(helper.main(['select-window', str(CAPTURE), '0', str(private / REQUEST)]) == 0)
+    finally:
+        helper.publish = original_publish
+    require(selected == [request])
+    require(helper.private_read(private / REQUEST, 65536) == request_bytes)
+    print('PILOT25_PINS_REQUEST_ORDINAL0_PREFLIGHT_PASS_POLICY_NONE_NO_DATABASE_COMMAND', flush=True)
+    if action == 'RUN':
+        # Original runner rechecks scope/key expiry, index/plan and authenticated retained evidence.
+        os.chdir(packet_dir)
+        os.execve('/bin/bash', ['bash', str(packet_dir / 'run-sender-input.sh'), REQUEST],
+                  {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': '/root', 'LANG': 'C.UTF-8'})
+except (ValueError, KeyError, TypeError, OSError, UnicodeError, ImportError, AttributeError):
+    print('PILOT25_PREFLIGHT_BLOCKED_RETAIN_EXISTING_FILES_NO_RETRY', file=sys.stderr)
+    sys.exit(1)
+PILOT25_PY
