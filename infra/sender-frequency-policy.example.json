@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "lmps-r002-r014-candidate-policy-v1",
+  "mode": "SYNTHETIC",
+  "configuration": "REPLACE_WITH_EXISTING_CONFIGURATION_DIGEST",
+  "version": "SIM-owner-selected",
+  "evidenceRef": "SIM-replace-with-reviewed-candidate-reference",
+  "issuedAt": "1970-01-01T00:00:00Z",
+  "expiresAt": "1970-01-01T00:00:00Z",
+  "members": [],
+  "eventClock": "TXTIME_LAOS_UTC_PLUS_07",
+  "identity": "lmps-exact-member-account-v1",
+  "countBasis": "DISTINCT_SOURCE_KEY_HISTORY_PLUS_CURRENT_ONCE",
+  "purpose": "CANDIDATE_REVIEW_ONLY",
+  "rules": [
+    { "id": "R002", "windowSeconds": 60, "minTransactions": null },
+    { "id": "R014", "windowSeconds": 300, "minTransactions": null }
+  ]
+}

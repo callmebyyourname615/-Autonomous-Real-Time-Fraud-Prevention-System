@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "lmps-r002-r014-query-v1",
+  "configuration": "REPLACE_WITH_EXISTING_CONFIGURATION_DIGEST",
+  "inputSha256": "REPLACE_WITH_EXACT_PRIVATE_EXTRACT_DIGEST",
+  "decisionAt": "1970-01-01T00:00:00Z",
+  "coverage": "UNVERIFIED",
+  "targets": []
+}

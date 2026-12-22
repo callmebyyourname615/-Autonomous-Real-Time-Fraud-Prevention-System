@@ -173,11 +173,18 @@ func selectRevisions(facts []SourceFacts, cutoff time.Time) ([]SourceFacts, int)
 	return result, conflicts
 }
 
-// ProfileSourceHistory only processes a pre-approved private extract; it never opens a DB connection.
-func ProfileSourceHistory(data []byte, c *Configuration, mapping *SourceMapping, schemes *QRSchemes, now time.Time) (SourceHistoryReport, error) {
-	r := SourceHistoryReport{Contract: SourceProfileContract, AmountProposals: []MoneyProposal{}, Limitations: []string{
-		"SOURCE_RECORDS_NOT_UNIQUE_ECONOMIC_PAYMENTS", "CLOCK_CURRENCY_STATE_DECLARATIONS_NOT_APPROVAL", "COVERAGE_GAPS_COLD_START_AND_SEGMENTS_UNVERIFIED",
-		"NO_ACCOUNT_PROFILE_WITHOUT_CANONICAL_IDENTITY", "NO_FRAUD_LABELS_ACCURACY_OR_RECALL", "EMPIRICAL_SOURCE_AMOUNT_BURDEN_NOT_ALERT_POLICY", "NO_SCORING_DISPATCH_OR_PRODUCTION_ACTIVATION"}}
+type sourceHistoryInput struct {
+	Header                  sourceHistoryHeader
+	Facts                   []SourceFacts
+	InputRevisions          int
+	FutureRevisionsExcluded int
+	DuplicateRevisions      int
+	DistinctSourceKeys      int
+}
+
+// Shared closed bounded extract validation; a header never proves coverage or live receipts.
+func parseSourceHistory(data []byte, c *Configuration, mapping *SourceMapping, schemes *QRSchemes, now, cutoff time.Time) (sourceHistoryInput, error) {
+	r := sourceHistoryInput{}
 	bad := failure("INVALID_BOUNDED_SOURCE_HISTORY")
 	if c == nil || !now.Before(c.ExpiresAt) || (c.Mode != "SYNTHETIC" && c.Mode != "OBSERVATION_SHADOW") ||
 		len(c.Members) == 0 || len(c.Members) > 100 || len(data) == 0 || len(data) > 16*1024*1024 {
@@ -212,7 +219,7 @@ func ProfileSourceHistory(data []byte, c *Configuration, mapping *SourceMapping,
 			return r, bad
 		}
 		r.InputRevisions++
-		if v.ObservedAt.After(header.KnowledgeCutoff) {
+		if v.ObservedAt.After(header.KnowledgeCutoff) || (!cutoff.IsZero() && v.ObservedAt.After(cutoff)) {
 			r.FutureRevisionsExcluded++
 			continue
 		}
@@ -230,6 +237,21 @@ func ProfileSourceHistory(data []byte, c *Configuration, mapping *SourceMapping,
 		duplicate[revision] = true
 		facts = append(facts, f)
 	}
+	r.Header, r.Facts, r.DistinctSourceKeys = header, facts, len(keys)
+	return r, nil
+}
+
+// ProfileSourceHistory only processes a pre-approved private extract; it never opens a DB connection.
+func ProfileSourceHistory(data []byte, c *Configuration, mapping *SourceMapping, schemes *QRSchemes, now time.Time) (SourceHistoryReport, error) {
+	r := SourceHistoryReport{Contract: SourceProfileContract, AmountProposals: []MoneyProposal{}, Limitations: []string{
+		"SOURCE_RECORDS_NOT_UNIQUE_ECONOMIC_PAYMENTS", "CLOCK_CURRENCY_STATE_DECLARATIONS_NOT_APPROVAL", "COVERAGE_GAPS_COLD_START_AND_SEGMENTS_UNVERIFIED",
+		"NO_ACCOUNT_PROFILE_WITHOUT_CANONICAL_IDENTITY", "NO_FRAUD_LABELS_ACCURACY_OR_RECALL", "EMPIRICAL_SOURCE_AMOUNT_BURDEN_NOT_ALERT_POLICY", "NO_SCORING_DISPATCH_OR_PRODUCTION_ACTIVATION"}}
+	input, parseErr := parseSourceHistory(data, c, mapping, schemes, now, time.Time{})
+	if parseErr != nil {
+		return r, parseErr
+	}
+	header, facts := input.Header, input.Facts
+	r.InputRevisions, r.FutureRevisionsExcluded, r.DuplicateRevisions = input.InputRevisions, input.FutureRevisionsExcluded, input.DuplicateRevisions
 	current, conflicts := selectRevisions(facts, header.KnowledgeCutoff)
 	var err error
 	r.Profile, err = ProfileSourceFacts(current, header.View)
@@ -237,7 +259,7 @@ func ProfileSourceHistory(data []byte, c *Configuration, mapping *SourceMapping,
 		return r, err
 	}
 	r.ConflictingSourceKeys = conflicts
-	r.DistinctSourceKeys = len(keys)
+	r.DistinctSourceKeys = input.DistinctSourceKeys
 	for _, f := range current {
 		if f.Preview.TxTimeUTC == nil {
 			r.EventTimeUnavailable++

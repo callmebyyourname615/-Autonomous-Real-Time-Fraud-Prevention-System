@@ -145,6 +145,18 @@ func SourceReadiness() []FeatureReadiness {
 	}
 	for i, r := range sourceRuleRequirements {
 		add(fmt.Sprintf("R%03d", i+1), r.meaning, strings.Fields(r.requires))
+		if i == 1 || i == 13 {
+			v := &out[len(out)-1]
+			v.Implementation = SenderFrequencyContract
+			v.Status = "INPUT_POLICY_COVERAGE_REQUIRED"
+			v.Requires = []string{"clock", "history", "sender"}
+			v.SourceFields = []string{"transfer.(id,txtime) distinct source key; revisions selected at decision knowledge cutoff", "transfer.frommember + EXACT transfer.fromaccount; owner-confirmed sender semantics", "transfer.txtime pinned UTC+7; requesttime also UTC+7, never preparation time"}
+			v.EntityKey = TokenContract
+			v.EventTime = senderEventClock
+			v.KnowledgeTime = "observed_at<=decisionAt; latest unambiguous revision; retrospective input not live receipt proof"
+			v.MissingPolicy = "NO_DEFAULT_THRESHOLDS; CANDIDATE_REVIEW_ONLY; NO_MATCH_WITHOUT_INPUT_POLICY_AND_COVERAGE"
+			v.Missing = []string{"EVALUATION_INPUT_REQUIRED", "VERSIONED_CANDIDATE_THRESHOLDS_REQUIRED", "REAL_HISTORY_COMPLETENESS_UNVERIFIED", "PRODUCTION_POLICY_UNAPPROVED"}
+		}
 	}
 	for i, c := range sourceComposites {
 		reqs := strings.Fields(c.extra)

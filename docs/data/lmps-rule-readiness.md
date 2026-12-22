@@ -1,13 +1,13 @@
 # Preserved LMPS rule readiness mapping
 
-This is the original R001-R050/C001-C008 catalog from Plan/FEATURES.md, with explicit candidate source bindings and missing semantic witnesses. The runnable SourceReadiness function is the source of this table. Each entry currently reports UNAVAILABLE, real rule implementation/calibration unapproved and scoring=false. Adapter/decoder availability is not a rule MATCH or acceptance. No production thresholds or replacement rules are introduced.
+This is the original R001-R050/C001-C008 catalog from Plan/FEATURES.md, with explicit source bindings and missing witnesses. SourceReadiness remains the registry. R002/R014 now report their runnable sender-frequency implementation and INPUT_POLICY_COVERAGE_REQUIRED; the other56 entries remain UNAVAILABLE/not implemented. [Standalone evaluation](../operations/sender-frequency.md) reports actual per-rule input/feature/policy/coverage/MATCH states. Real coverage, production calibration/approval and scoring remain unavailable/disabled. No default production thresholds or replacement IDs are introduced.
 
-Every rule uses explicit event/knowledge cutoffs, exact per-currency arithmetic where required, bounded coverage and missing-value reasons. Account nodes require member+identifier type+verified namespace; source representation aliases and merchant/reference strings cannot silently become canonical accounts. Source physical fields become private facts now; semantic capabilities require the witnesses below. TTL, maximum age, minimum sample/segment policy and named operational owners remain unapproved. Do not use FIRST_PREPARATION_UTC backlog catchup as event velocity.
+Every rule uses explicit event/knowledge cutoffs, exact per-currency arithmetic where required, bounded coverage and missing-value reasons. For R002/R014 the owner confirms exact frommember+fromaccount sender identity and both txtime/requesttime at Laos UTC+7; the implementation pins txtime. Other account roles/receiver namespaces and broader financial/history witnesses remain unresolved. TTL, maximum age, minimum sample/segment policy and named operational owners remain unapproved. Do not use FIRST_PREPARATION_UTC backlog catchup as event velocity.
 
 | ID | Original meaning | Required capabilities |
 |---|---|---|
 | R001 | destination blocklist | lists, receiver |
-| R002 | transfer count in one minute | attempt, clock, history, sender |
+| R002 | transfer count in one minute | distinct source key, owner-confirmed exact sender, txtime UTC+7, coverage and configured threshold |
 | R003 | large transfer to new recipient | baseline, clock, history, money, receiver, sender |
 | R004 | distinct senders | clock, history, receiver, sender, success |
 | R005 | unusual amount | baseline, clock, history, money, sender |
@@ -19,7 +19,7 @@ Every rule uses explicit event/knowledge cutoffs, exact per-currency arithmetic 
 | R011 | multiple reports | receiver, reports, sender |
 | R012 | open case | cases, receiver, sender |
 | R013 | prior suspension | receiver, sender, suspensions |
-| R014 | transfer count in five minutes | attempt, clock, history, sender |
+| R014 | transfer count in five minutes | distinct source key, owner-confirmed exact sender, txtime UTC+7, coverage and configured threshold |
 | R015 | distinct recipients | attempt, clock, history, receiver, sender |
 | R016 | frequent inquiries | clock, history, inquiry, sender |
 | R017 | repeated failures | attempt, clock, failure, history, sender |
@@ -74,7 +74,7 @@ Every rule uses explicit event/knowledge cutoffs, exact per-currency arithmetic 
 | baseline | versioned per-account/currency 7/30/90-day coverage and cutoff/heldout minimum-sample policy UNAPPROVED |
 | cases | bank source case ownership/status history UNAVAILABLE; observation signal cases are not fraud confirmation |
 | channel | transfer.fromchannel/txtype; effective per-member channel dictionary UNAVAILABLE |
-| clock | transfer.txtime/requesttime/responsetime + transfer_outbox.observed_at; JDBC/event semantics/timezone/effective mapping UNVERIFIED |
+| clock | txtime/requesttime Laos UTC+7 OWNER_CONFIRMED; R002/R014 pin txtime; response/other rule clock selection and full event/knowledge coverage remain unresolved |
 | country | transfer.frommember/tomember; authoritative member/corridor geography UNAVAILABLE; QR.58 is merchant country only |
 | device | member authenticated device binding/history/received-at UNAVAILABLE |
 | failure | transfer.result/receipt; confirmed failure classification/member outages UNAVAILABLE; inquiry outcome table UNVERIFIED |

@@ -35,6 +35,8 @@ Prototype group A first. Expand B as data quality allows. Group C depends on mem
 
 At time t, count distinct attempts in [t−60s,t), then consider the current request exactly once under the pinned definition. Use deterministic sequencing for simultaneous events. Test the exact 60-second boundary.
 
+The standalone source-rule implementation for R002/R014 pins the owner-confirmed exact `(frommember,fromaccount)` sender identity and txtime at Laos UTC+7. It counts distinct source keys in [t−60s,t) / [t−300s,t), then the current source key once; other keys at exactly t are explicitly excluded. Source transactions are not inferred authenticated/economic attempts. Revision/knowledge cutoffs, real unverified coverage, candidate threshold configuration and per-rule states are documented in [sender frequency operations](../docs/operations/sender-frequency.md). No production threshold, fraud verdict or activation is approved by this implementation.
+
 For rapid turnover, calculate (successful outflows in the window + requested amount) / successful inflows in the same window for the same account and currency. Return missing with a reason when the denominator is zero or absent. Values may exceed 1 and cannot prove that the same funds moved.
 
 Use only observations with observed_at at or before decision time. Separate event time from the time an outcome became known. Do not backfill historical features with future labels or current blocklists.
