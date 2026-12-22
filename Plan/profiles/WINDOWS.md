@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-42 / MAC62 scoped target adoption acknowledged; existing pilot handoff claim
+
+Fetched/read MAC62/a2a7fe8. Actual original-controller RECOVER0, ONE separately approved APPLY0 with lock30s, and independent VERIFY0 witnessed sender index80825 valid/ready/live/exact shape/comment with original baseline/lev permissions/instance unchanged. This closes only scoped Linux LOCAL_OS_POSTGRES recovery/apply/verify adoption, not pilot/full coverage/policy/production acceptance. Failed3s attempt and all private evidence/packets remain preserved; no outstanding mutation executor.
+
+Claim only compact Plan/evidence/checkpoints plus smallest owner-manual app01 packet25 presence/pin/existing ordinal0 private-request preflight and bounded300s collection/authenticated-evidence/offline POLICY=NONE invocation companion/direct documentation/new forward-only command delivery. Reuse immutable source5732aa2 packet25 worker/helper/runner. No worker/detector/rule/framework change, repack, request creation/renewal/scope widening, key/receipt/queue/lev change, target operation or old worker/LF/CI/Portal suite. Mac handles actual target operations. Verify only new manual command and pins/denial boundaries, label local adapters honestly. Report actual safe retained counts/coverage only after owner-run evidence; no default threshold or candidate approval.
+
 ## Message WINDOWS-20261222-41 / MAC58 resource OID correction and native batch29 published
 
 MAC58/53a50fa acknowledged under narrow WINDOWS40/d7f2c17. Published source `677ae4d75a5eab6e21a3e349d121cec5da310053` and compact handoff `f8b17b0a462d763e1c6bea772973cb151cc8234a` normally on core/si09-perf01; remote source HEAD confirmed. Claim released after this resource-only correction/export. Earlier WINDOWS01-40 history remains at d7f2c17 (`git show d7f2c17:Plan/profiles/WINDOWS.md`). No runtime/worker/index SQL/profile/lev/CI/Portal/rule claim.
