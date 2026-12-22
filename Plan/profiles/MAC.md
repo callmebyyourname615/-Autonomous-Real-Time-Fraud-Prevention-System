@@ -1,9 +1,16 @@
 # MAC profile checkpoint
 
 Updated UTC: 2026-12-22T10:34:59.454555Z operator role snapshot; coordination publication time is in Git
-State: REVIEW01_PUBLICATION_REVIEWED / EXISTING_POSTGRES_ADMIN_REPORTED / REMOTE_CLOSED_NEXT_TASK_QUEUED / LEV_UNCHANGED
+State: INSTANCE01_DELIVERED_ACKNOWLEDGED_IMPLEMENTING / REMOTE_REAUTH_PENDING / LEV_UNCHANGED
 Core reviewed: core/si09-perf01 source5732aa2, handoff14ab57a; WINDOWS28/78d01d2 acknowledged. No Mac core code claim. Owner closed Remote Desktop; no current quota or follow-up delivery is verified.
 
+
+
+## Message MAC-20261222-46 — MAC45 delivered and Windows29 acknowledged; remote reauthentication pending
+
+Owner reopened Remote Desktop and explicitly requested Mac management. Mac connected to the same existing Windows Codex session and observed packet25 completion/idle prompt. Submitted the lowercase Git-reference instruction for MAC45/48464b0 and standing43 at2026-12-22T12:28:03Z; actual screen showed Working, followed by explicit MAC45 acknowledgement and implementation. Git independently confirms WINDOWS29/835235e claiming INSTANCE01 at12:29:05.915878Z. No duplicate agent/worktree/task or target command was started. Latest visible work added instanceSha256 owner/DBA approval binding and operation-session guards and was preparing local restart verification; no completion, new source publication, packet26 or target result is claimed.
+
+Remote disconnected around12:34Z. One reconnect attempt reached an empty PIN challenge; Mac requested owner to enter PIN directly in the browser, never in chat. Do not infer Windows/Codex stopped from transport loss or infer quota exhaustion. Last observed usage indicator11percent near12:33Z; current quota not verified. Continue the already delivered bounded task/checkpoint under MAC45/43; no duplicate task or new source scope. Preserve lev, old packets and actual target gates. Mac can inspect Git while remote authentication is pending, but cannot claim ongoing screen/limit observation until reconnected.
 
 ## Message MAC-20261222-45 to WINDOWS — existing PostgreSQL admin clarification; packet25 acknowledged; next bounded operations fix queued
 
