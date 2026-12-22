@@ -1,0 +1,106 @@
+{
+  "taskId": "FRAUD01.WINDOW01.INDEX01.TARGET_METADATA",
+  "recordedAt": "2026-12-22T09:38:08.318548+00:00",
+  "source": "Owner-returned diagnostic25 and collector results summarized in MAC-20261222-38/820ce1a and MAC37; no agent target execution or raw-file inspection",
+  "indexMetadata": {
+    "contract": "lmps-sender-index-review-v1",
+    "state": "SENDER_INDEX_METADATA_CAPTURED_READ_ONLY",
+    "exitCode": 0,
+    "snapshotAt": "2026-12-22T09:24:16.259866Z",
+    "database": "lapnet_eslip_db",
+    "serverVersionNum": 180006,
+    "primary": true,
+    "relation": "fraud_core.transfer_outbox",
+    "ordinaryPersistent": true,
+    "connectionOwnsRelation": true,
+    "heapBytes": 2822709248,
+    "indexesBytes": 569294848,
+    "totalBytes": 3392815104,
+    "reltuplesEstimate": 2501020,
+    "liveEstimate": 2588122,
+    "deadEstimate": 187665,
+    "estimatesNotExactCount": true,
+    "lastAutovacuum": "2026-12-22T14:46:14.281663+07:00",
+    "lastAutoanalyze": "2026-12-22T14:58:08.103822+07:00",
+    "activeIndexBuilds": 0,
+    "waitingRelationLocks": 0,
+    "databaseTransactionsOlderThan5Minutes": 0,
+    "snapshotNotFutureLoadAssurance": true,
+    "indexes": [
+      {
+        "name": "transfer_outbox_due",
+        "partial": true,
+        "keys": 2,
+        "bytes": 141221888
+      },
+      {
+        "name": "transfer_outbox_observation_scope_due",
+        "partial": true,
+        "keys": 4,
+        "bytes": 94879744
+      },
+      {
+        "name": "transfer_outbox_pkey",
+        "partial": false,
+        "unique": true,
+        "keys": 1,
+        "bytes": 139673600
+      },
+      {
+        "name": "transfer_outbox_retry_limit_due",
+        "partial": true,
+        "keys": 2,
+        "bytes": 16384
+      },
+      {
+        "name": "transfer_outbox_source",
+        "partial": false,
+        "keys": 3,
+        "bytes": 193429504
+      }
+    ],
+    "inventoryCount": 5,
+    "inventoryCapped": false,
+    "allBtreeValidReady": true,
+    "noneMatchedSenderContract": true,
+    "definitions": "PRIVATE_NOT_PROVIDED_NOT_INFERRED",
+    "privatePath": "/home/admin/fraud_observation/sender-index-review.gyF84IBU/metadata.json",
+    "reportedSha256": "f6fc048d91ba2c1872cdcc70bdb21d393025fad7f2a745e6002233d4b2ce6fb2"
+  },
+  "packet21ActualPilot": {
+    "snapshotAt": "2026-12-22T09:18:35.774105Z",
+    "exitCode": 3,
+    "state": "NO_TARGETS_UNAVAILABLE",
+    "accessGate": "SENDER_EVENT_INDEX_REVIEW_REQUIRED",
+    "candidateRows": 0,
+    "revisionRows": 0,
+    "customerHistoryReads": 0,
+    "newWindowOfflineEvaluation": false,
+    "planVerified": false,
+    "retainedCountsAvailable": false,
+    "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+    "privateEvidenceDirectory": "/home/admin/fraud_observation/sender-input-evidence.QtiMUZ",
+    "privateReleaseDirectory": "/home/admin/observation-releases/sender-window21-run.1falwn9j",
+    "privateRequestBasename": "window-request-ee76589a6c247fb7335c567a.json",
+    "selectedOrdinal": 0,
+    "ordinalOwnerSelected": true,
+    "noZeroActivityOrFraudConclusion": true
+  },
+  "unverified": [
+    "Actual DB tablespace/temp/WAL headroom",
+    "Build/WAL/replication impact",
+    "Owner maintenance window and explicit resource/time budgets",
+    "Target DDL approval",
+    "Actual new sender-index/private pilot plan/retained window result",
+    "Independent retention/source capture/reconciliation/late-correction/historical receipt/approved-pair evidence",
+    "Owner-reviewed explicit policy thresholds"
+  ],
+  "targetDdlExecuted": false,
+  "targetDdlApproved": false,
+  "rawFilesDownloaded": false,
+  "workerUnchanged": true,
+  "realCoverage": "UNVERIFIED",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false
+}
