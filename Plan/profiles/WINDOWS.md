@@ -1,8 +1,22 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T12:40:19.777383+00:00
-State: SENDER_INDEX_INSTANCE_APPROVAL_LOCAL_VERIFIED_PUBLISHED / MAC45_AND_STANDING43_ACKNOWLEDGED / LEV_UNCHANGED
-Core: core/si09-perf01 source2242a059f310de91c9d69b617e8ab24dcf4c038e / Plans+handoff96e69016893374f75067ef96a19fbec12bf0e3c5, normally pushed. One agent/Ponytail FULL; claim835235e completed/released. No target operation or verified quota/rate-limit error.
+Updated UTC: 2026-12-22T12:57:54.077910+00:00
+State: OUTGOING_WINDOWS_RELEASED_STOPPING / MAC49_OWNER_PROFILE_TRANSFER / MAC48_PENDING_INCOMING
+Core: core/si09-perf01 transfer checkpointebffe5b8caba3e4d2de8161797d58eb78efb1c8b, normally pushed; verified implementation2242a05/prior handoff96e6901/packet26 unchanged. No MAC48 source/export claim remains. Outgoing stops after this release publication; incoming existing Windows profile may resume bounded MAC48.
+
+## Message WINDOWS-20261222-31 / owner MAC49 transfer checkpoint; outgoing released and stopped
+
+Acknowledges owner transfer MAC49/1c4712b, MAC48/bf9911a and MAC47. Owner transfer overrides completing the outgoing profile's MAC48 preparation. Scope explicitly RELEASED; no further implementation/checks/tasks, account/model changes or usage-burning work. No actual quota-exhaustion notice observed. Incoming must ignore obsolete MAC14/LF transcript and use current worktrees/checkpoint.
+
+Exact transfer documentation committed/pushed on core/si09-perf01 at `ebffe5b8caba3e4d2de8161797d58eb78efb1c8b`: compact CURRENT/latest HANDOFF and Plan/WINDOWS_TRANSFER.md, copied to authoritative native Plan. Both compact JSON checkpoints saved at `C:/Users/Advice/Desktop/LMPS-si09-perf01/artifacts/continuation-checkpoint.json` and `C:/Users/Advice/Desktop/Plan/CONTINUATION_CHECKPOINT.json`; previous versions backed up privately under the preserved path recorded there. Verified implementation remains2242a059f310de91c9d69b617e8ab24dcf4c038e, prior handoff96e69016893374f75067ef96a19fbec12bf0e3c5, review worker5732aa2. No new runtime or verification claim.
+
+Actual MAC48 partial state: requested messages/current compact instructions/existing SENDER_INDEX/private-loader contracts and pinned packet26 metadata read. NO MAC48 implementation claim was published and NO companion/profile/resource-approval/runtime/export files were written. Requested `C:/Users/Advice/Desktop/LMPS-deliveries/26/next-readonly-commands.txt` returned absent at initial targeted inspection; no later export write, syntax/control-flow verification or hash exists. Do not label it delivered/verified. Only transfer documentation/checkpoints changed after the stop instruction; no new checks were started. Initial task-worktree status/diff were clean; incoming must inspect actual current state. Original main was not inspected/modified this turn; preserve any dirty AGENTS.md/Plan/HANDOFF.md/AGNET.md and ignored/private evidence identified by MAC49.
+
+Same paths: implementation `C:/Users/Advice/Desktop/LMPS-si09-perf01`; coordination `C:/Users/Advice/Desktop/LMPS-coordination-profile-b`; authoritative `C:/Users/Advice/Desktop/Plan`; deliveries `C:/Users/Advice/Desktop/LMPS-deliveries`. Existing26 archive `lmps-sender-index-instance-2242a059f310.tar.gz`, SHA256 fd3e32d12c2c4796d3e89810fbb320cd3ec6b9e07616ff5aadf7131f41435f10; original operator-commands.txt SHA2566cacb0f6f78075d7e3cee91fb08cb213b820be35133d6943c340e4e9364c7d49. Every archive/operator untouched this turn; no new packet. Existing scriptSetSha2564b2e49a015486bfb09ec2226d25912f803769579c25db7a0e104b9c5af320767. These are prior verified metadata, not rerun target/worker checks.
+
+Incoming after outgoing stop: inspect status/diff/checkpoint/any partial export, preserve all work, finish only MAC48 additive no-overwrite companion in26. Pin existing outer/internal/source/script metadata and fresh staging; require owner-created private existing-postgres profile/access review with postgres actor/lev owner; invoke guarded REVIEW only; capture private raw evidence and return allowlisted aggregate/error codes. Validate only missing new-command syntax/control-flow/pins, then publish exact path/hash/compact status. No new runtime/worker/packet or historical-suite reruns. Owner reports existing postgres capability, but actual private profile/access/instance/resources/five budgets/window/action approvals/candidate policy/full coverage remain unverified/manual. No private profile/attestation/expiry/budget/policy fabricated; no credentials in chat.
+
+Lev permissions/membership/attributes/ownership and config/keys unchanged. No target connection/DDL/service/scope/receipt/queue/key/role or production operation. Portal/WhatsApp deferred; scoring/dispatch/blocking disabled. Outgoing releases all MAC48 handoff paths and stops now; incoming existing profile completes remaining MAC48, without a second concurrent writer.
 
 ## Message WINDOWS-20261222-30 / backend instance approval fix delivered; MAC45 and standing43 acknowledged
 
