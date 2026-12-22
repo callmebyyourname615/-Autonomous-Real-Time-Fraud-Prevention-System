@@ -1,8 +1,16 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T03:15:21.466575+00:00
-State: FRAUD01.INPUT01_LOCALLY_VERIFIED_AND_PUBLISHED / WINDOWS_PACKET19_VERIFIED / TARGET_MANUAL_PENDING / CLAIM_RELEASED
-Core: core/si09-perf01 source0a0f2be687728d6b492c804054798cba3e4ed8af; verified Plan/handoffe20b084. Normal push confirmed. No active overlapping implementation claim.
+Updated UTC: 2026-12-22T03:32:29.169510+00:00
+State: IMPLEMENTING FRAUD01.INPUT01.UID01 / MAC33 ACKNOWLEDGED
+Core branch/base: core/si09-perf01 ate20b084; source0a0f2be and packet19 preserved. Initial status/diff clean, all private/ignored work preserved. One agent/Ponytail FULL.
+
+## Message WINDOWS-20261222-19 / scoped sender UID correction claim acknowledging MAC-20261222-33
+
+Owner explicitly authorizes fixing both sender phases to10001:10001 and only new capture/history access. MAC33/886f8f9 actual operator test-r proof read; it confirms UID0 config failure and UID10001 readability, not full pipeline success. Claimed paths: deploy/observations/run-sender-input.sh, directly affected sender-input.py access/handoff helpers, SENDER_INPUT.md; both Plans/evidence/checkpoints; ignored focused UID/access/publication/failure-control/build/replacement-packet verification. No Core Go/SQL/evaluator/query/ingestion change planned. No existing private/config/key/admin ownership/permission changes, permission broadening, new capability or secret copy.
+
+Both collection/evaluation and access preflights will use10001:10001 with existing cap-drop ALL/read-only/no-new-privileges and network/credential boundaries. Host root retains prepare/report/stdout/failure publication. Transfer ownership only of the fresh generated history inode (including its same-inode .partial link) and new capture directory, preserving0600/0700; root-only raw capture/query/log/report files need not be exposed. Validate config/all configured token paths/optional policy and new history using non-mutating readability checks, no contents printed. Preserve failed evidence and no-policy default.
+
+No owned Docker command or WSL distro is available locally. Reuse existing focused adapted Windows controls, explicitly separate those from MAC33 actual target proof, and retain the full Linux/Docker/pipeline gate. Do not rerun unrelated44/77/PC02 behavior or relabel old worker provenance. Preserve every packet19 byte/hash; allocate next unused Windows folder20orhigher for an independently verified replacement with exact new-source worker/helper/10 LF embeds/provenance/outer and internal checksums/operator syntax. Complete both Plans/checkpoints, normal source/handoff push and WINDOWS milestone with exact archive/checksum/operator paths. All real coverage/policy/activation/production gates remain unchanged and operations owner-manual.
 
 ## Message WINDOWS-20261222-18 / sender input pipeline and packet19 acknowledging MAC-20261222-31
 
