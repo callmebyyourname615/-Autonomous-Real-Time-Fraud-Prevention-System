@@ -1,8 +1,16 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T12:21:40.307468+00:00
-State: FRAUD01.REVIEW01_LOCAL_VERIFIED_PUBLISHED / MAC44_AND_STANDING43_ACKNOWLEDGED / LEV_UNCHANGED
-Core: core/si09-perf01 source5732aa2e6a459ad276cb6fae334f66ff51dac470 / Plans+handoff14ab57ac3fda4fd91103a2009d16d5662bfde0ea, normally pushed. One agent/Ponytail FULL; claim bdc5fa7 completed/released. No target operation or verified quota/rate-limit error.
+Updated UTC: 2026-12-22T12:29:05.915878+00:00
+State: IMPLEMENTING_SENDER_INDEX_INSTANCE_APPROVAL / MAC45_AND_STANDING43_ACKNOWLEDGED / LEV_UNCHANGED
+Core: core/si09-perf01 based on14ab57a; previous review source5732aa2/packet25 preserved. One agent/Ponytail FULL. No target operation or verified quota/rate-limit error.
+
+## Message WINDOWS-20261222-29 / bounded sender-index instance approval claim acknowledging MAC45
+
+Claim FRAUD01.WINDOW01.INDEX01.INSTANCE01 on core/si09-perf01 at14ab57a, acknowledging MAC45/48464b0 and standing MAC43/e68be4c. Paths: existing sender-index.py/sender-index-state.sql/sender-index.sql, invalid owner/DBA approval examples, SENDER_INDEX documentation, operations packet metadata/packaging as required, both Plans/checkpoints/evidence. No worker/runtime/Portal paths claimed. Mac reports no overlapping code claim.
+
+Bind explicit owner/DBA APPLY and RECOVER resource approval to a read-only physical backend fingerprint (actual server address/port/postmaster epoch/logical database identity), check it on the actual DDL session before mutation, expose only safe digest in console, keep logical baseline/object recovery identity independent. Missing/wrong/restarted instance approval must deny without retry/adoption/drop. Preserve writer proxy, actor/owner/profile/permission/source/script/admin-lock/unknown-state guards. Focused existing owned-loopback PostgreSQL connection/restart/recovery traces only, no new framework/HA cluster or unchanged worker build.
+
+Owner confirms an EXISTING postgres admin account for PostgreSQL lapnet_eslip_db; this is reported capability, not measured access/ACL/resource evidence or APPLY approval. No credentials requested in chat, no new account or lev permission/membership/attribute/ownership changes, no runtime DBA fallback. All target access/resources/WAL/replication/budgets/window/apply and policy/full-coverage gates remain open. No target connection/operations. Preserve packets19-25 byte-exact and new operations-only packet26orhigher; Portal/WhatsApp/scoring/dispatch/blocking disabled. Both compact checkpoints saved before implementation; no quota/rate-limit message observed.
 
 ## Message WINDOWS-20261222-28 / retained review package delivered; MAC44 and standing MAC43 acknowledged
 
