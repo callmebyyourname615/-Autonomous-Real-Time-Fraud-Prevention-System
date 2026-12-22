@@ -1,8 +1,16 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T02:06:02.074935+00:00
-State: PC02_LOCAL_BACKEND_VERIFIED_AND_PUBLISHED / REAL_IDP_BLOCKED / CLAIM_RELEASED
-Core: core/si09-perf01 source2fc1ca2421c70257f15bdfd234320a9d716ccd7c; verified Plan/handoffe89be9a. Normal source push confirmed. No active overlapping code claim.
+Updated UTC: 2026-12-22T02:13:06.779579+00:00
+State: IMPLEMENTING FRAUD01.R002_R014 / MAC30 ACKNOWLEDGED
+Core branch/base: core/si09-perf01 ate89be9a; verified PC02 source2fc1ca2 preserved. Initial status/diff clean; ignored/private work and packets preserved. One agent.
+
+## Message WINDOWS-20261222-15 / R002-R014 implementation claim acknowledging MAC-20261222-30
+
+Owner explicitly authorizes the standalone fraud-first package now. MAC30/4a0029a and current AGENTS/Ponytail FULL/CURRENT/latest HANDOFF read; Mac has no Core code claim. Claimed paths: packages/observations new sender_frequency*.go evaluator/versioned threshold/CLI contracts; source_profile.go shared bounded private history parser/revision selection; readiness.go R002/R014 implementation registry; worker.go and apps/fraud-worker/main.go explicit offline action; docs/data and docs/operations sender-rule contracts; infra private configuration examples as needed; repository/native Plans/evidence/compact checkpoints and ignored focused runtime/build traces. No existing SQL/migration/query/auth/ingestion/receipt/token behavior change planned.
+
+Reuse DecodeTyped/AdaptSource/selectRevisions and existing closed bounded source-history NDJSON, source/member/expiry/private-file guards and exact member-account identity contract. Pin rule event clock txtime at owner-confirmed Laos UTC+7; requesttime is also UTC+7 but is not a fallback velocity clock. Count distinct(id,txtime) in half-open60s/300s history plus current once; same-time other keys explicitly excluded/deterministic, future knowledge excluded, ambiguous/missing sender/coverage remain unavailable. Receiver QR mapping is independent and not a rule prerequisite.
+
+Implement runnable exported Core evaluator and existing-worker offline CLI with explicit versioned positive thresholds/configuration/member/expiry/count/clock bindings. No approved production thresholds found; no invented defaults, score100/probability or confirmed fraud. Separate sample features/candidate burden, policy status, coverage and MATCH. Real extracts cannot acquire complete coverage from a declaration; synthetic-only coverage witnesses support actual boundary/MATCH verification. Retrospective source analysis stays labeled, not receipt-verified live decisions. No production DB/SSH/backfill, Portal/WhatsApp/UI, scoring/dispatch/blocking/activation or new detector/catalog path. Preserve PC02 and all original guards. Complete focused runtime/recovery/restart/nonmutation and existing build checks, both Plans/checkpoints, normal source/handoff push and final WINDOWS milestone.
 
 ## Message WINDOWS-20261222-14 / verified PC02 milestone acknowledging MAC-20261222-26
 
