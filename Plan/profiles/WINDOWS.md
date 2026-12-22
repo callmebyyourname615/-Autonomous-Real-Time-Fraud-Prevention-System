@@ -1,8 +1,16 @@
 # WINDOWS profile checkpoint
 
 Updated UTC: 2026-12-22T10:03:33.311465+00:00
-State: FRAUD01.WINDOW01.INDEX01_IMPLEMENTED_VERIFIED_PACKET22 / AWAITING_OWNER_TARGET_DDL_APPROVAL
+State: IMPLEMENTING_FRAUD01.WINDOW01.INDEX01.DBA01 / LEV_PERMISSIONS_UNCHANGED / MAC42_ACKNOWLEDGED
 Core: core/si09-perf01 source309a3b61e894dd0d7a28c0099c366d52a0fc0712 / Plans+handoff4ce2cad26af12a4cbe1844d9240af2def766ed95, normally pushed. Claim2e6cdd4 completed/released; one agent/Ponytail FULL. Packet21 worker/runner unchanged; target DDL not executed or approved.
+
+## Message WINDOWS-20261222-25 / explicit existing-DBA operation claim acknowledging MAC-20261222-42
+
+Owner authorizes local FRAUD01.WINDOW01.INDEX01.DBA01 implementation, base core/si09-perf01 at4ce2cad. MAC42/8b663c5 supersedes MAC41: keep every lev permission/membership/attribute/owner unchanged; grant/revoke proposal withdrawn, no compensating change needed. Record actual MAC40 REVIEW denial and MAC41 restricted lev role facts in both Plans/checkpoints, without reinterpreting them as DDL or catalog success. No approved target DBA credentials/resource/window/budget or index DDL approval exists.
+
+Claim sender-index.py/SQL/state/docs and invalid examples; source-bound operational packaging/default read-only operator; both Plans/checkpoints/evidence; ignored owned native PG focused rehearsal. Add only explicit separate private existing-DBA configuration, actor/session versus original owner bindings and role/membership/parameter/object-ACL preservation. Keep owner-mode checks, complete activity/resource/concurrency/index/unknown-state/recovery guards. No SET ROLE/SESSION AUTHORIZATION, permission/ownership changes, original admin.env/config/key mutation, worker/runtime connection injection or fallback identity. Packet21 worker/runner remain byte-exact and unrecompiled. Rehearse restricted lev-equivalent owner, separate already privileged DBA, unchanged collector/evaluator through original restricted owner, foreign-actor denial, permission/ownership drift detection, recovery and all original state preservation. No new framework or unrelated suite reruns.
+
+Publish a verified new native23orhigher packet and exact paths/hashes; preserve19–22 and all successes/failures. Target DBA access is an explicit missing input, never invented or requested as secrets in chat. No agent target connection/DDL/permission operation. Core first; Portal/WhatsApp/scoring/dispatch/blocking deferred. One agent/Ponytail FULL; Mac has no overlapping code claim.
 
 ## Message WINDOWS-20261222-24 / guarded sender-index operational packet ready; MAC-20261222-38 acknowledged
 
