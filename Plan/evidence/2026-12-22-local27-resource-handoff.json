@@ -1,0 +1,77 @@
+{
+  "taskId": "LOCAL27.RESOURCE_READONLY_HANDOFF",
+  "recordedAt": "2026-12-22T14:43:42.490697+00:00",
+  "claim": "WINDOWS38/0a17b7b",
+  "acknowledgedMac": [
+    "MAC55/2b6d5de",
+    "MAC56/0e3917f owner acceleration"
+  ],
+  "status": "SOURCE_COMMANDS_VERIFIED_EXPORT_PENDING",
+  "focusedControls": {
+    "result": "PASS",
+    "assertions": 29,
+    "checks": [
+      "actual companion inline Python syntax",
+      "actual Bash syntax",
+      "bounded filesystem child syntax",
+      "original acknowledged packet27 exact archive pin",
+      "all4 exact pre-import source/code/SQL pins match original packet27",
+      "unchanged actual packet loader verifies source/script metadata",
+      "logical paths derive actual DB-default catalog/temp/WAL metadata independently",
+      "quoted temp tablespace maps exact catalog location/version without guessed data paths",
+      "missing temp metadata stays unknown",
+      "temp probe work bounded to8 locations",
+      "foreign catalog tablespace cannot supply assumed destination filesystem",
+      "ok returns no raw filesystem/device/kernel/log/profile values",
+      "two guarded REVIEW observations collect only unapproved resource evidence",
+      "foreign-instance returns no raw filesystem/device/kernel/log/profile values",
+      "foreign-instance fails closed with private provisional evidence",
+      "expired-profile returns no raw filesystem/device/kernel/log/profile values",
+      "expired-profile fails closed with private provisional evidence",
+      "host-namespace returns no raw filesystem/device/kernel/log/profile values",
+      "host-namespace fails closed with private provisional evidence",
+      "unknown-fs returns no raw filesystem/device/kernel/log/profile values",
+      "timeout/missing filesystem stays unknown with exit3 and no headroom approval",
+      "profile-drift returns no raw filesystem/device/kernel/log/profile values",
+      "profile-drift fails closed with private provisional evidence",
+      "permission-drift returns no raw filesystem/device/kernel/log/profile values",
+      "permission-drift fails closed with private provisional evidence",
+      "new SQL requests only bounded metadata in READ ONLY transaction; no DDL/cancel",
+      "query text excluded; all new inventories and SQL deadlines bounded",
+      "all existing runtime/controller/SQL/source/worker and case-alert files unchanged",
+      "every preexisting numeric delivery and operator unchanged"
+    ],
+    "scope": "Actual new syntax/packet pins/catalog path mapping and explicit in-memory OS/profile/controller/filesystem controls only. No real resource values/owner profile/target connection/Linux resource acceptance or old suite rerun.",
+    "sourceSha256": {
+      "local27-resource-evidence.txt": "6ffd36b065584890c82ef791385c688bbec21dc3ac4c6fdab386af4766547217",
+      "local27-resource-review.sql": "5889de5ae2a2d154efd0fdefffc399550f82c5b4da0754509b981c8721b1649e",
+      "LOCAL27_RESOURCES.md": "1bae661daff479a70cc3776954219254e58b275c1f9a3b2c2b5f01563dcce9ab"
+    }
+  },
+  "sqlMetadataCheck": {
+    "result": "PASS",
+    "assertions": 3,
+    "checks": [
+      "full new resource SQL refuses foreign native database/session/instance; no success forged",
+      "actual PostgreSQL18 parses/runs new metadata-only query; no assumed Linux instance identity",
+      "native query retains caps/null owner reserve/all5 budgets/window and false review approvals"
+    ],
+    "ownedServerStopped": true,
+    "scope": "Only new SQL metadata query syntax/bounds/foreign-instance denial on owned Windows PG18. No target resource measurement/Linux acceptance/old worker trace."
+  },
+  "newTargetResourceExecution": false,
+  "realResourceValues": "UNKNOWN",
+  "headroomReviewed": false,
+  "walReplicationImpactReviewed": false,
+  "policyReserveBytes": null,
+  "fiveBudgets": null,
+  "maintenanceWindow": null,
+  "monitoringCancellationResponsibility": null,
+  "priorPacketsPreserved": true,
+  "controllerWorkerFrameworkSuiteChanged": false,
+  "gofmtCiPortalAdditionalRules": "DEFERRED_UNLESS_ACTUALLY_BLOCK_PILOT",
+  "criticalPath": "resource evidence -> separate owner budgets/window/index approval -> guarded index apply/verify -> existing exact-sender R002/R014 retained window -> explicit candidate policy/burden/queryable suspicious transactions",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false
+}

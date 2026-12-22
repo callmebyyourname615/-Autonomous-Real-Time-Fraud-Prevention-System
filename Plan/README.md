@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+MAC55 actual packet27 DB01 scoped Linux READ ONLY PASS recorded. Essential resource-evidence manual commands verified; export/owner measurement next. MAC56 accelerates sender pilot and defers unrelated CI/gofmt/Portal/rules; no resource values/budgets/approval invented. See [CURRENT](CURRENT.md).
+
 Monitoring repair `c7121d0` locally verified; actual hosted run51079835195 Ruff passes both OS, CI still fails unchanged packages/sandbox/case_alert.go gofmt gate. No scope expansion/packet27 change/activation. See [CURRENT](CURRENT.md) and [CI evidence](evidence/2026-12-22-monitoring-value-ci.json).
 
 Monitoring current-row available-value denominator and comparator import repair locally verified:19 focused checks/720 permutations, existing intake15/splits5 and exact Ruff target PASS. Hosted repaired-source CI inspection next; packet27/local ops preserved. See [CURRENT](CURRENT.md).

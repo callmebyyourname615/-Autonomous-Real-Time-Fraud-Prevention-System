@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Owner manual DB01 READ ONLY resource evidence; reuse existing packet27/profile, no bootstrap.
+# sudo bash local27-resource-evidence.txt /home/admin/lmps-local27-readonly.wfWhSt6I local27-review-26f33e1d87fe4d09.json
+# Verify the companion/SQL/checksum upload before execution. Raw output stays private.
+set +x
+set -euo pipefail
+umask 077
+if [ "$#" -ne 2 ]; then echo EXISTING_PACKET27_AND_PROFILE_REQUIRED >&2; exit 2; fi
+resource_commands_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+cd "$resource_commands_dir"
+sha256sum -c SHA256SUMS
+python3 - "$1" "$2" "$resource_commands_dir/local27-resource-review.sql" "$resource_commands_dir/local27-resource-evidence.txt" <<'RESOURCE_PY'
+import contextlib, csv, datetime, hashlib, importlib.util, io, json, os, re, subprocess, sys, tempfile, time
+from pathlib import Path
+
+EXPECTED = "3f167ced4cd87f86a99b91778401eb0b964e1d79e1e17662cc85b299421142fe"
+PINS = {"sender-index.py": "d72a5c3d4b65be1cf67912b2a400bb08d8cd9bd4abb16000e02903d3a8d0b88d",
+        "sender-index.sql": "0daa6f0ef0aa38087eb655a1715c016bde02c40e4343d8b5db668b9ce422e359",
+        "sender-index-state.sql": "b762faab50cf12298793b153cd9137cbe8f9695d802dea9f3ca088cd3bb25696",
+        "sender-input.py": "5eb18ef047075781cdd72ca1d38c4ffdb9feafc03ad54c0fcd5b9dbf35bcc4ec"}
+# A separate bounded child resolves/statvfs/findmnt; no shell, writes, profile or credentials.
+FS_PROBE = r'''
+import json,os,pathlib,subprocess,sys
+p=pathlib.Path(sys.argv[1]);exists=p.exists();resolved=(p if exists else p.parent).resolve(strict=True)
+s=resolved.stat();v=os.statvfs(resolved)
+r={'status':'AVAILABLE' if exists else 'PARENT_ONLY','pathExists':exists,'resolved':str(resolved),'device':s.st_dev,
+   'availableBytes':v.f_bavail*v.f_frsize,'freeBytes':v.f_bfree*v.f_frsize,
+   'filesystemReservedBlocksBytes':(v.f_bfree-v.f_bavail)*v.f_frsize,'availableInodes':v.f_favail if v.f_favail>=0 else None,
+   'mount':'UNKNOWN'}
+try:
+ q=subprocess.run(['findmnt','-J','-T',str(resolved),'-o','TARGET,SOURCE,FSTYPE'],stdin=subprocess.DEVNULL,capture_output=True,timeout=3)
+ if q.returncode==0 and len(q.stdout)<=65536:r['mount']=json.loads(q.stdout)
+except (OSError,ValueError,subprocess.SubprocessError):pass
+print(json.dumps(r))
+'''
+def sha(data): return hashlib.sha256(data).hexdigest()
+
+def locations(snapshot):
+    data = Path(snapshot['dataDirectory'])
+    paths = [('WAL', data / 'pg_wal')]
+    if snapshot['catalogTablespace'] not in (0, snapshot['databaseTablespace']):
+        return paths, ['INDEX_DEFAULT_LOCATION_UNKNOWN', 'TEMP_LOCATION_UNKNOWN']
+    default = data / snapshot['catalogPath']
+    paths.append(('INDEX_DATABASE_DEFAULT', default.parent))
+    spaces = {v['spcname']: v for v in snapshot['tablespaces']}
+    names = next(csv.reader([snapshot['tempTablespaces']], skipinitialspace=True, strict=True)) if snapshot['tempTablespaces'] else ['']
+    unknown = []
+    if len(names) > 8: return paths, ['TEMP_LOCATION_INVENTORY_CAPPED']
+    version = 'PG_' + str(snapshot['serverVersionNum'] // 10000) + '_' + str(snapshot['catalogVersion'])
+    for number, name in enumerate(names):
+        space = next((v for v in spaces.values() if v['oid'] == snapshot['databaseTablespace']), None) if not name else spaces.get(name)
+        if space is None: unknown.append('TEMP_TABLESPACE_UNKNOWN'); continue
+        if space['spcname'] == 'pg_default': parent = data / 'base'
+        elif space['location']: parent = Path(space['location']) / version
+        else: unknown.append('TEMP_TABLESPACE_LOCATION_UNKNOWN'); continue
+        paths.append(('TEMP_' + str(number), parent / 'pgsql_tmp'))
+    return paths, unknown
+
+result = {'state':'RESOURCE_EVIDENCE_UNAVAILABLE','errorCode':'RESOURCE_PREFLIGHT_REQUIRED','headroomReviewed':False,
+          'walReplicationImpactReviewed':False,'policyReserveBytes':None,'budgets':None,'maintenanceWindow':None}
+index = directory = None
+code = 1
+try:
+    if os.name != 'posix' or sys.platform != 'linux' or os.geteuid() != 0: raise ValueError()
+    os.umask(0o077)
+    release, name, sql_path, self_path = Path(sys.argv[1]).resolve(), sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
+    if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]{0,80}\.json', name): raise ValueError()
+    for leaf, expected in PINS.items():
+        path = release / leaf
+        if path.is_symlink() or sha(path.read_bytes()) != expected: raise ValueError()
+    spec = importlib.util.spec_from_file_location('resource_packet27', release / 'sender-index.py')
+    index = importlib.util.module_from_spec(spec); spec.loader.exec_module(index)
+    metadata, scripts = index.packet()
+    if metadata['sourceCommit'] != '4a3c471992153a6128b431a993ad96eaff3d8455' or scripts != '1aa8e32db2a9609eaa7014307b3b11d8869785c6b7e8255c4718063a878f646a': raise ValueError()
+    root = Path('/home/admin/fraud_observation')
+    connection = index.local_connection(root / 'private' / name, metadata, scripts)
+    original_witness = index.connection_witness(connection)
+    appendix = sql_path.read_bytes()
+    if sql_path.is_symlink() or len(appendix)>65536: raise ValueError()
+    directory = Path(tempfile.mkdtemp(prefix='sender-resource-evidence.', dir=root))
+    result['privateEvidenceDirectory'] = str(directory)
+    index.publish(directory, 'request.json', index.encoded({'baseSource':metadata['sourceCommit'],'baseScriptSet':scripts,
+        'connection':original_witness,'expectedInstanceSha256':EXPECTED,'resourceSqlSha256':sha(appendix),
+        'companionSha256':sha(self_path.read_bytes()),'action':'READ_ONLY_RESOURCE_OBSERVATION','approvedBudgets':None}))
+    proofs = []
+    original_launcher = index.local_command
+    def resource_launcher(args, database):
+        args, env, stage = original_launcher(args, database)
+        driver = stage / 'sender-index.sql'
+        base = driver.read_bytes()
+        if sha(base) != PINS['sender-index.sql']: raise ValueError()
+        with driver.open('ab') as stream: stream.write(b'\n'+appendix); stream.flush(); os.fsync(stream.fileno())
+        proofs.append({'newSqlDirectory':str(stage),'baseSqlSha256':sha(base),'resourceSqlSha256':sha(appendix),'combinedSqlSha256':sha(driver.read_bytes())})
+        return args, env, stage
+    index.local_command = resource_launcher
+    def capture():
+        fresh = index.local_connection(root / 'private' / name, metadata, scripts)
+        if index.connection_witness(fresh) != original_witness: raise ValueError()
+        with contextlib.redirect_stdout(io.StringIO()) as console:
+            rc = index.run('REVIEW', root, metadata, scripts, None, fresh)
+        found = [Path(v) for v in console.getvalue().splitlines() if re.fullmatch(r'/home/admin/fraud_observation/sender-index-evidence\.[A-Za-z0-9_-]{6,32}',v)]
+        if rc != 0 or len(found)!=1: raise ValueError()
+        events = index.events_in(index.read(found[0] / 'psql.stdout', 8*1024*1024))
+        state = [v for v in events if v.get('contract')=='lmps-sender-index-state-v1']
+        resources = [v for v in events if v.get('contract')=='lmps-sender-index-resource-v1']
+        if len(state)!=1 or len(resources)!=1 or state[0]['instanceSha256']!=EXPECTED or resources[0]['instanceSha256']!=EXPECTED: raise ValueError()
+        return state[0], resources[0], str(found[0])
+    result['errorCode'] = 'RESOURCE_INSTANCE_PROFILE_OR_QUERY_UNAVAILABLE_RETAIN_PRIVATE_EVIDENCE'
+    before, first, first_dir = capture()
+    for path, key in [('/etc/machine-id','nodeMachineSha256'),('/proc/sys/kernel/random/boot_id','nodeBootSha256')]:
+        with open(path,'rb') as stream: identity=stream.read(129)
+        if len(identity)>128 or sha(identity.strip()) != before['backendInstance'][key]: raise ValueError()
+    paths, unknown = locations(first)
+    fs = []
+    for purpose, path in paths:
+        try:
+            probe = subprocess.run([sys.executable,'-c',FS_PROBE,str(path)],stdin=subprocess.DEVNULL,capture_output=True,
+                env={'PATH':'/usr/bin:/bin','LC_ALL':'C'},timeout=8)
+            if probe.returncode!=0 or len(probe.stdout)>65536: raise ValueError()
+            value = index.decode(probe.stdout); value['purpose']=purpose; fs.append(value)
+            if value['status']!='AVAILABLE' or value['mount']=='UNKNOWN': unknown.append(purpose+'_LOCATION_OR_MOUNT_PARTIAL')
+        except (ValueError,KeyError,OSError,subprocess.SubprocessError): fs.append({'purpose':purpose,'status':'UNKNOWN'}); unknown.append(purpose+'_FILESYSTEM_UNKNOWN')
+    diskstats = []
+    for _ in range(2):
+        try:
+            with open('/proc/diskstats','rb') as stream: sample=stream.read(131073)
+            diskstats.append(sample.decode() if len(sample)<=131072 else 'UNKNOWN_CAPPED')
+        except (OSError,UnicodeError): diskstats.append('UNKNOWN')
+        time.sleep(1)
+    if any(v.startswith('UNKNOWN') for v in diskstats): unknown.append('KERNEL_IO_OBSERVATION_UNKNOWN')
+    after, last, last_dir = capture()
+    for key in ('instanceSha256','baselineSha256','ownerPermissionsSha256'):
+        if before[key]!=after[key]: raise ValueError()
+    if index.connection_witness(index.local_connection(root/'private'/name,metadata,scripts))!=original_witness: raise ValueError()
+    for key in ('tablespacesCapped','replicationCapped','slotsCapped','activityCapped','locksCapped','buildsCapped','ioCapped'):
+        if first[key] or last[key]: unknown.append(key)
+    index.publish(directory, 'resources.json', index.encoded({'before':first,'after':last,'filesystems':fs,'diskstats':diskstats,
+        'sourceEvidence':[first_dir,last_dir],'stagingProofs':proofs,'unknowns':unknown,'quotasTopologyAndPeakLoad':'UNVERIFIED',
+        'monitoringCancellationOwner':None,'ownerPolicyReserveBytes':None,'headroomReviewed':False,'walReplicationImpactReviewed':False}))
+    safe_fs = [{k:v for k,v in value.items() if k in ('purpose','status','availableBytes','freeBytes','filesystemReservedBlocksBytes','availableInodes')} for value in fs]
+    result.update(state='RESOURCE_EVIDENCE_COLLECTED_NOT_APPROVED',errorCode=None,instanceSha256=EXPECTED,
+        observationsFrom=first['snapshotAt'],observationsUntil=last['snapshotAt'],filesystems=safe_fs,
+        activityRowsLowerBound=len(last['activity']),lockRowsLowerBound=len(last['locks']),buildRowsLowerBound=len(last['builds']),
+        replicationRowsLowerBound=len(last['replication']),unknowns=sorted(set(unknown)),
+        mandatoryOwnerReview='QUOTAS_TOPOLOGY_PEAK_LOAD_RESERVE_REPLICATION_IMPACT_FIVE_BUDGETS_WINDOW_CANCEL_OWNER_ACTION_APPROVAL')
+    code = 0 if not unknown else 3
+except (ValueError,KeyError,TypeError,OSError,UnicodeError,ImportError,subprocess.SubprocessError):
+    pass
+if index is not None and directory is not None:
+    try: index.publish(directory,'summary.json',index.encoded(result))
+    except (ValueError,OSError):
+        result.update(state='RESOURCE_EVIDENCE_UNAVAILABLE',errorCode='RESOURCE_SUMMARY_PUBLICATION_UNAVAILABLE'); code=1
+print(json.dumps(result,separators=(',',':')))
+raise SystemExit(code)
+RESOURCE_PY
+# STOP: no APPLY/RECOVER/index/pilot/profile renewal/service/permission operation follows.

@@ -1,6 +1,8 @@
 # Guarded manual sender/event index operation
 
-## Explicit local OS-postgres path (LOCAL01; Linux adoption unverified)
+## Explicit local OS-postgres path (LOCAL01; scoped Linux READ ONLY adopted)
+
+MAC55 records actual packet27 DB01 READ_ONLY_REVIEW_COMPLETE/EXIT0 at instance3f167ced4cd87f86a99b91778401eb0b964e1d79e1e17662cc85b299421142fe. This closes only that exact read-only adoption, not mutations/resources/failover/pilot/policy. Reuse its existing profile/expiry; [resource evidence handoff](LOCAL27_RESOURCES.md) is next. Historical local-only limitations below do not negate this later scoped operator evidence. No packet/controller/lev change or bootstrap rerun is required merely to record it.
 
 Owner-returned primary metadata establishes `sudo -u postgres psql` access on the DB host, database lapnet_eslip_db, port5432, Unix socket directory /var/run/postgresql, actor postgres and outbox owner lev at that snapshot. Password is unknown, not proven wrong; no password reset/grant/pg_hba change is needed or authorized. The named sender index was absent then. Current primary/failover, exact authentication method, resource headroom and guarded tool adoption still require actual review. Local access is not DDL/resource/policy approval.
 
