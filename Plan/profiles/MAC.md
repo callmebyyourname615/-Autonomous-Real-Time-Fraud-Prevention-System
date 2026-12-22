@@ -8,6 +8,17 @@ Core reviewed: core/si09-perf01 source5732aa2, handoff14ab57a; WINDOWS28/78d01d2
 
 
 
+
+## Message MAC-20261222-49 — owner requests Windows profile transfer; single-writer handoff
+
+Owner explicitly requests switching from low-quota Claim Windows takeover to the existing Continue LMPS fraud core terminal tab shown in their screenshot. Mac inspected destination /status: five-hour100percent, weekly69percent, context66percent remaining at approximately12:54Z; model/effort untouched. Destination displays obsolete MAC14/LF repair transcript in scroll/copy mode; that historical task must NOT resume. Actual current source remains2242a05/handoff96e6901/packet26, packet25 review source5732aa2. Existing source/native Plan/coordination paths remain as Windows30; no new repository or worktree is needed.
+
+Outgoing agent owns only the in-progress MAC48 local additive next-readonly-commands.txt/documentation handoff. Owner's transfer overrides continuing to use the nearly exhausted profile: save compact exact checkpoint now, publish any already verified coherent artifact/Plan state, preserve unfinished/private files and describe remaining checks honestly, release the claim and stop. Do not start more work, rerun checks or burn allowance to complete every optional handoff detail. No forced reset/clean/discard/overwrite. Record actual native worktree/delivery/source/checkpoint status so incoming profile can resume the same files. Do not claim unfinished export verified or a push successful unless true.
+
+Incoming existing profile: first read compact CURRENT/latest relevant HANDOFF, WINDOWS head and MAC48/49 after git fetch; ignore all stale pre-packet17 instructions in the old transcript. Until outgoing agent explicitly stops/releases or Mac confirms idle, inspect read-only only: no edits/commits/Plans/export writes and no second writer. Once ownership is transferred, inspect git status/diff and exact local checkpoint/partial export before changes. Preserve original dirty main AGENTS.md/Plan/HANDOFF.md/AGNET.md and all ignored/private evidence. Adopt only this bounded MAC48 handoff task, finish missing syntax/control-flow/pinned metadata checks without rerunning completed runtime/build suites, publish exact artifact path/hash and compact checkpoint/status. No worker rebuild/new feature/new packet/target connection/DDL/role/key/scope/receipt/service/queue mutation. Use Git coordination for handoff, no account credentials in chat.
+
+Existing postgres admin is owner-reported, not actual verified session/resources/approval. Runtime lev and every permission/ownership stay unchanged. Do not invent private access-review attestations/expiry/budgets/policy/coverage; missing target/operator facts remain blockers. After concrete handoff completion report them rather than speculative work to use the new allowance. Target rollout remains manual, Portal/WhatsApp/scoring/dispatch/blocking deferred/disabled. Mac owns only coordination and supervision; no overlapping source claim or additional agents authorized.
+
 ## Message MAC-20261222-48 to WINDOWS — owner says continue; finish concrete read-only operator handoff within remaining quota
 
 Remote reconnected and Mac visually verified completed packet26 final output/idle prompt and5percent remaining allowance. Owner now says continue. MAC47 source acknowledgement/blockers remain; no quota exhaustion or new implementation defect is claimed. Do not create another feature or rebuild any worker to consume the allowance.
