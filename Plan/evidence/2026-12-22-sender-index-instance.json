@@ -1,0 +1,240 @@
+{
+  "taskId": "FRAUD01.WINDOW01.INDEX01.INSTANCE01",
+  "state": "LOCAL_INSTANCE_APPROVAL_BINDING_VERIFIED_PACKET26",
+  "recordedAt": "2026-12-22T12:39:01.663648+00:00",
+  "sourceCommit": "2242a059f310de91c9d69b617e8ab24dcf4c038e",
+  "base": "14ab57ac3fda4fd91103a2009d16d5662bfde0ea",
+  "claim": "835235ecc742984624b85f45d4f075d83729fa4e",
+  "acknowledged": [
+    "MAC45/48464b0",
+    "standing MAC43/e68be4c"
+  ],
+  "ownerClarification": {
+    "existingPostgresAdmin": "OWNER_REPORTED_CONFIRMED_EXISTING_ACCOUNT_FOR_POSTGRESQL_LAPNET_ESLIP_DB_NOT_UPSTREAM_MARIADB",
+    "measuredTargetAccess": false,
+    "privateDbaProfileSuppliedToAgent": false,
+    "newRoleNeeded": false,
+    "levPermissionsMembershipAttributesOwnershipChanged": false,
+    "historicalMeasuredLevFacts": "MAC41 actual current=session=table-owner lev, nonsuperuser/inherit=true, stats MEMBER/USAGE=false/direct[], temp SET=false remain preserved in sender-dba-target.json; owner description of read-only runtime is not a new measured ACL snapshot",
+    "applyApprovalInferred": false
+  },
+  "implementation": {
+    "contract": "lmps-sender-index-instance-v1",
+    "input": "Actual inet_server_addr/inet_server_port, pg_postmaster_start_time epoch, current_database and database OID, canonical PostgreSQL JSONB; stable across fresh sessions; no PID/snapshot wall time/mutable LSN",
+    "privateRawState": "backendInstance and existing databaseInstance remain in private psql state/evidence only",
+    "safeOutput": "instanceSha256 in REVIEW/summary and console safe digest line, no raw host/port/epoch printed",
+    "approval": "Explicit exact instanceSha256 mandatory in BOTH owner and DBA APPLY and RECOVER closed approvals; invalid examples retain false resource flags/null budgets/placeholders",
+    "ddlBinding": "Common SQL checks actual current session fingerprint before DDL and after operation; missing/foreign/stale/restarted instance fails without retry/adoption/drop",
+    "logicalRecovery": "Original logical baseline unchanged and separate. New current-instance resource/action review may recover exact old object only with original attempt/scripts/actor/owner/profile/baseline/OID/filenode/shape/witness/absent-before-create proof. Original attempt instance must match original BEFORE_DDL proof; original and current instance need not match",
+    "preserved": "Existing writer proxy/session advisory lock, source/receipt/permissions/lease/checkpoint/config/key and unknown-state guards; no application physical pinning or credential fallback; TCP session-affine operational proxy required",
+    "workerRebuilt": false
+  },
+  "verification": {
+    "sender-instance-runtime-report.json": {
+      "result": "PASS",
+      "assertions": 32,
+      "checks": [
+        "exact current operation/helper manifest verifies without rebuilding a worker",
+        "native Windows manual host-root boundary remains fail-closed",
+        "existing restricted lev owner and separately selected existing DBA are preserved; no sender index initially",
+        "actual fresh TCP sessions have stable instance digest despite changing PID and snapshot wall time",
+        "private physical fingerprint uses actual server address/port/postmaster epoch and logical database identity only",
+        "REVIEW/private summary expose safe digest without raw connection metadata on console",
+        "OWNER APPLY approval rejects missing instance witness before a connection",
+        "OWNER APPLY approval rejects malformed instance witness before a connection",
+        "DBA APPLY approval rejects missing instance witness before a connection",
+        "DBA APPLY approval rejects malformed instance witness before a connection",
+        "foreign instance approval denies on actual SQL session before mutation; failure evidence retained",
+        "missing SQL-level instance approval denies on actual SQL session before mutation; failure evidence retained",
+        "all instance denials preserve permissions and original logical catalog",
+        "actual local PostgreSQL restart changes physical instance digest while logical baseline remains exact",
+        "stale pre-restart resource approval cannot create an index on restarted instance",
+        "separately refreshed synthetic resource/action approval applies only on exact reviewed instance",
+        "retained attempt binds original approved physical instance separately from logical baseline",
+        "OWNER RECOVER approval rejects missing current instance witness",
+        "OWNER RECOVER approval rejects malformed current instance witness",
+        "DBA RECOVER approval rejects missing current instance witness",
+        "DBA RECOVER approval rejects malformed current instance witness",
+        "recovery cannot detach original approved instance from exact BEFORE_DDL absence evidence",
+        "normal existing witnessed-index verification and all source/receipt/lease/checkpoint rows remain unchanged",
+        "second actual restart preserves exact logical recovery object while changing physical resource binding",
+        "stale recovery resource approval cannot drop exact old object on newly restarted instance",
+        "separately approved current recovery instance retains original absent-before-create attempt and logical object identity",
+        "resumed fresh instance review preserves original exact object/logical baseline/permission evidence after completed cases retained",
+        "fresh physical approval cannot weaken exact recovery OID/filenode/witness guards",
+        "physical approval preserves existing session admin-lock denial without dropping object",
+        "separate refreshed RECOVER drops only exact originally identified new object on current approved instance; no rebuild/adoption",
+        "all permissions/ownership/original source/receipt/config/key/checkpoint/lease evidence unchanged after denials/apply/recovery",
+        "original restricted lev owner path remains denied without admin fallback or privilege change"
+      ],
+      "reportSha256": "57eaed73853cd13678e28b6732d5cbb15e5c97f2a86b821ef936e8d8faa0605c"
+    },
+    "sender-instance-source-report.json": {
+      "result": "PASS",
+      "assertions": 15,
+      "checks": [
+        "actual native final source binding sender-index.py",
+        "actual native final source binding sender-index.sql",
+        "actual native final source binding sender-index-state.sql",
+        "actual native final source binding sender-input.py",
+        "existing Python syntax check sender-index.py",
+        "existing Python syntax check sender-input.py",
+        "canonical operations LF bytes sender-index.py",
+        "canonical operations LF bytes sender-index.sql",
+        "canonical operations LF bytes sender-index-state.sql",
+        "example remains invalid with no invented resource approval/budgets sender-index-approval.example.json",
+        "example remains invalid with no invented resource approval/budgets sender-index-dba-approval.example.json",
+        "all worker/Core/PC02/ingestion/query/helper/runner/UI source unchanged; no worker rebuild",
+        "existing exact DDL/shape/object/witness implementation unchanged",
+        "original logical baseline remains independent and unchanged",
+        "packets19-25 all archive/checksum/operator/delivery bytes unchanged"
+      ],
+      "reportSha256": "766c96b0bf45e089733e2e60b0828e556e9cf411a9a9a97ecff14d33eceacc1e"
+    },
+    "sender-instance-delivery-report.json": {
+      "result": "PASS",
+      "assertions": 35,
+      "checks": [
+        "clean source commit before operations packet export",
+        "32 focused native instance/restart/recovery and15 source/preservation checks passed",
+        "all packets19-25 and rejected23 byte-exact before export",
+        "actual native code binds committed source sender-index.py",
+        "actual native code binds committed source sender-index.sql",
+        "actual native code binds committed source sender-index-state.sql",
+        "actual native code binds committed source sender-input.py",
+        "all existing Core/PC02/ingestion/query/worker/helper/runner/UI source unchanged",
+        "both existing packet21 and packet25 actual worker bytes verified; neither rebuilt or repackaged",
+        "canonical committed operations LF sender-index.py",
+        "canonical committed operations LF sender-index.sql",
+        "canonical committed operations LF sender-index-state.sql",
+        "new operations payload credential scan passed",
+        "packaged Python syntax valid sender-index.py",
+        "packaged Python syntax valid sender-input.py",
+        "new unused native numeric delivery folder allocated without overwrite",
+        "archive contains only safe regular operational files; no worker/credentials/symlinks",
+        "actual extracted bytes equal verified staging packet.json",
+        "actual extracted bytes equal verified staging sender-index-approval.example.json",
+        "actual extracted bytes equal verified staging sender-index-dba-approval.example.json",
+        "actual extracted bytes equal verified staging sender-index-dba-connection.example.json",
+        "actual extracted bytes equal verified staging sender-index-state.sql",
+        "actual extracted bytes equal verified staging sender-index.py",
+        "actual extracted bytes equal verified staging sender-index.sql",
+        "actual extracted bytes equal verified staging sender-input.py",
+        "actual extracted bytes equal verified staging SENDER_INDEX.md",
+        "actual extracted bytes equal verified staging SHA256SUMS",
+        "actual extracted bytes equal verified staging source-bindings.json",
+        "actual extracted bytes equal verified staging verification.json",
+        "all actual internal checksums verify",
+        "actual extracted operations loader verifies metadata and exact script set",
+        "exact operator shell syntax passes",
+        "actual operator outer-checksum command verifies locally without target operations",
+        "operator stages/verifies only with no target/image/policy operation",
+        "all prior packet19-25 bytes preserved after export"
+      ],
+      "reportSha256": "7ec845c9edd5e80a865376537b722b8b6e591deb81aa1f36bc0310b35a70c173"
+    }
+  },
+  "runtimeScope": "Actual existing owned loopback PostgreSQL18.7/psql database and existing restricted lev owner/separate initializer DBA, fresh operation packet and actual local restarts. Existing Windows private-read/publish metadata adapters reused; product SQL/controller/approvals and process execution actual. No Linux, Patroni/HA or target operation proof; no worker rebuild or unrelated suite.",
+  "verificationContinuity": "Completed first26 assertions retained; trace import/address textual representation and OID-string assertion corrected locally. Final recovery checks resumed against same owned DB and original exact apply evidence; product source unchanged. Actual restart is not Patroni/HA failover proof.",
+  "failureEvidence": "Ignored local trace initially needed hashlib import, canonical inet /32 comparison and string-OID conversion corrections. No product runtime defect found there; failed private/log evidence retained. First26 assertions retained; six final checks resumed against original exact apply evidence, separately reviewed new local instance and same original owned DB. No completed historical suite rerun.",
+  "runtimeSourceSha256": {
+    "sender-index.py": "006d02135e9eaf18ec4867f03617edab46278bba462fdef50bd9ea3b49190b82",
+    "sender-index.sql": "bf5af709548d788db4d471725d03bb01ee1ac4236fe307476cd5792131c201be",
+    "sender-index-state.sql": "3cd9f3091f2e0d7b0f17c704baa9929e3f5cd6fcbfe27b6e1c940b165cc39b1e",
+    "sender-input.py": "5eb18ef047075781cdd72ca1d38c4ffdb9feafc03ad54c0fcd5b9dbf35bcc4ec"
+  },
+  "delivery": {
+    "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\26",
+    "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\26\\lmps-sender-index-instance-2242a059f310.tar.gz",
+    "archiveSha256": "fd3e32d12c2c4796d3e89810fbb320cd3ec6b9e07616ff5aadf7131f41435f10",
+    "archiveBytes": 30168,
+    "archiveFiles": 12,
+    "checksum": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\26\\lmps-sender-index-instance-2242a059f310.tar.gz.sha256",
+    "checksumFileSha256": "9dd8648d85d260dbfe08cbb46f822fd4eb44513789a50187ad3597ac8c561695",
+    "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\26\\operator-commands.txt",
+    "operatorSha256": "6cacb0f6f78075d7e3cee91fb08cb213b820be35133d6943c340e4e9364c7d49",
+    "scriptSetSha256": "4b2e49a015486bfb09ec2226d25912f803769579c25db7a0e104b9c5af320767"
+  },
+  "sourceBindings": {
+    "sender-index.py": {
+      "sourcePath": "deploy/observations/sender-index.py",
+      "sha256": "006d02135e9eaf18ec4867f03617edab46278bba462fdef50bd9ea3b49190b82",
+      "bytes": 19724
+    },
+    "sender-index.sql": {
+      "sourcePath": "deploy/observations/sender-index.sql",
+      "sha256": "bf5af709548d788db4d471725d03bb01ee1ac4236fe307476cd5792131c201be",
+      "bytes": 11828
+    },
+    "sender-index-state.sql": {
+      "sourcePath": "deploy/observations/sender-index-state.sql",
+      "sha256": "3cd9f3091f2e0d7b0f17c704baa9929e3f5cd6fcbfe27b6e1c940b165cc39b1e",
+      "bytes": 8676
+    },
+    "sender-input.py": {
+      "sourcePath": "deploy/observations/sender-input.py",
+      "sha256": "5eb18ef047075781cdd72ca1d38c4ffdb9feafc03ad54c0fcd5b9dbf35bcc4ec",
+      "bytes": 32794
+    },
+    "SENDER_INDEX.md": {
+      "sourcePath": "deploy/observations/SENDER_INDEX.md",
+      "sha256": "fb8f531a643f227400abf2f11a74ce3603f60ed329772fb13652f3695bde4ef5",
+      "bytes": 19810
+    },
+    "sender-index-approval.example.json": {
+      "sourcePath": "infra/sender-index-approval.example.json",
+      "sha256": "b1787712add08214a03472f5b9d42710745ea9f1a108dffe413d5c06ebde5301",
+      "bytes": 900
+    },
+    "sender-index-dba-connection.example.json": {
+      "sourcePath": "infra/sender-index-dba-connection.example.json",
+      "sha256": "5ca6b0a44f37b3b1df46f6e41f72c8f96bb00715d3e9d04ff58adca49476ef0b",
+      "bytes": 599
+    },
+    "sender-index-dba-approval.example.json": {
+      "sourcePath": "infra/sender-index-dba-approval.example.json",
+      "sha256": "6fbb1493379d46248cc9a1f8d22bbc7b9bcbbc569ac6e70b86b58d4fd2d402ea",
+      "bytes": 1179
+    }
+  },
+  "internalChecksums": {
+    "packet.json": "673b6f6d47e7281575ebadafd6265fad68ded5753de20928845c628c3ce64915",
+    "sender-index-approval.example.json": "b1787712add08214a03472f5b9d42710745ea9f1a108dffe413d5c06ebde5301",
+    "sender-index-dba-approval.example.json": "6fbb1493379d46248cc9a1f8d22bbc7b9bcbbc569ac6e70b86b58d4fd2d402ea",
+    "sender-index-dba-connection.example.json": "5ca6b0a44f37b3b1df46f6e41f72c8f96bb00715d3e9d04ff58adca49476ef0b",
+    "sender-index-state.sql": "3cd9f3091f2e0d7b0f17c704baa9929e3f5cd6fcbfe27b6e1c940b165cc39b1e",
+    "sender-index.py": "006d02135e9eaf18ec4867f03617edab46278bba462fdef50bd9ea3b49190b82",
+    "sender-index.sql": "bf5af709548d788db4d471725d03bb01ee1ac4236fe307476cd5792131c201be",
+    "sender-input.py": "5eb18ef047075781cdd72ca1d38c4ffdb9feafc03ad54c0fcd5b9dbf35bcc4ec",
+    "SENDER_INDEX.md": "fb8f531a643f227400abf2f11a74ce3603f60ed329772fb13652f3695bde4ef5",
+    "source-bindings.json": "097345637b8b23198c5727bc2320c37df29d1cbed2c3f2bbe09611a580209bb7",
+    "verification.json": "ecc6229e20ca6f0059be7f9766832677d0e5a1854754d0002f2583f9fb6961f2"
+  },
+  "oldPackets19To25": "All archive/checksum/operator/delivery bytes and rejected23 preserved. Both packet21 original worker and packet25 review worker verified from unchanged archives; no rebuild/relabel/repackage. Current operations helper equals5732aa2 source, separate original packet21 pilot unchanged.",
+  "packet21WorkerSha256": "483fe833e9c6c12bd52b989030c696c2fb51570342e2bcd5e2a3a5d3715feb61",
+  "packet25WorkerSha256": "f4637c1fae59ab88193a01e01b8ff28b5c2f4657593417b9ff0cdc442c4dee65",
+  "targetOperationsExecuted": false,
+  "targetDdlApproved": false,
+  "levPermissionsChanged": false,
+  "patroniFailoverVerified": false,
+  "linuxExecutionVerified": false,
+  "resourceFacts": "UNVERIFIED",
+  "realCoverage": "UNVERIFIED",
+  "policyDefaults": "NONE",
+  "fullSourceCount": "UNAVAILABLE",
+  "match": "UNAVAILABLE",
+  "productionReady": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "acceptanceUnchanged": "CR14/20; tasks6/147; subphases0/49; phases0/12; AF01 0/25",
+  "remainingGates": [
+    "Private exact existing postgres DBA profile/access authorization and actual same-session capabilities/permissions witness",
+    "Actual destination/temp/WAL/replication resource assessment for reviewed physical backend instance",
+    "Five explicit owner-reviewed budgets, coordinated maintenance window and separate APPLY/RECOVER approval",
+    "Actual Linux/root/private-file operation adoption and real proxy/failover behavior; local restart is not Patroni proof",
+    "Actual index/packet21 pilot/new packet25 review adoption and owner-approved explicit candidate policy",
+    "Independent full retention/capture/reconciliation/late-correction/historical receipt/approved-pair/calibration facts"
+  ],
+  "next": "Complete source/handoff/status publication; MAC43 supervisor reviews and supplies next concrete eligible Core task. No quota/rate-limit notice observed."
+}
