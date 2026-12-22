@@ -1,0 +1,44 @@
+{
+  "taskId": "PILOT25.MANUAL_NO_POLICY_HANDOFF.DELIVERY",
+  "createdAt": "2026-12-22T17:21:27.535368+00:00",
+  "sourceCommit": "5316313181d6709fa0ccf6d61faac3af21a1bda0",
+  "batch": 30,
+  "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\30",
+  "files": {
+    "pilot25-no-policy.txt": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\30\\pilot25-no-policy.txt",
+      "sha256": "5b8abbafe913781670fa79ff7eb548ce26beedfcc2540a511fbc680ac99d07c9",
+      "bytes": 5109
+    },
+    "README.md": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\30\\README.md",
+      "sha256": "5a42b95f41ac59d49c93c199c639cd287f165d26dc76fbafb18ce2fe1911dcc2",
+      "bytes": 5855
+    },
+    "SHA256SUMS": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\30\\SHA256SUMS",
+      "sha256": "04f6110811806787d14944d9dc9b009b4d13dedb97d5e1499879f3699a5f2a3a",
+      "bytes": 164
+    }
+  },
+  "result": "PASS_EXACT_GIT_LF_BASH_INLINE_PRIOR_PACKET_HASHES",
+  "focusedAdaptedChecks": 22,
+  "originalPacket25Archive": "C:/Users/Advice/Desktop/LMPS-deliveries/25/lmps-sender-review-5732aa2e6a45.tar.gz",
+  "originalArchiveSha256": "4630f70d7d2d956488d2e772f08fb52be3b46b1a95c2086dbf5dbaea3517ae69",
+  "workerRebuilt": false,
+  "archiveOrImageRepacked": false,
+  "allPriorDeliveriesUnchanged": true,
+  "actualApp01Packet25Directory": "UNKNOWN_MAC_PRESENCE_AND_PIN_CONFIRMATION_REQUIRED",
+  "commandFile": "pilot25-no-policy.txt",
+  "preflightCommand": "sudo bash /ACTUAL_NEW_COMMAND_DIRECTORY/pilot25-no-policy.txt PREFLIGHT /ACTUAL_VERIFIED_PACKET25_DIRECTORY",
+  "runCommand": "sudo bash /ACTUAL_NEW_COMMAND_DIRECTORY/pilot25-no-policy.txt RUN /ACTUAL_VERIFIED_PACKET25_DIRECTORY",
+  "pathPlaceholders": "Mac confirms actual fresh companion directory and existing packet25 release; no target paths/results invented",
+  "targetExecutionByWindows": false,
+  "realRetainedCountsCoverageBurden": "UNKNOWN_PENDING_MAC_MANUAL_RUN",
+  "policy": "NONE",
+  "thresholds": "NO_DEFAULT_NO_APPROVAL",
+  "productionAcceptance": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false
+}
