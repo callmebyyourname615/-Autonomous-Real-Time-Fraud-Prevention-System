@@ -1,5 +1,13 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261222-38 / MAC55 scoped target success and resource evidence handoff claim
+
+MAC55/2b6d5de read after fetch: owner actually ran packet27 on DB01 175.3.1.38 with READ_ONLY_REVIEW_COMPLETE/EXIT0, instance3f167ced4cd87f86a99b91778401eb0b964e1d79e1e17662cc85b299421142fe and private evidence s7xrlqm4. Record only this exact Linux/root/runuser/socket/actor-owner/current-instance read-only success; no APPLY/RECOVER/failover/resource/policy acceptance. Reuse existing access profile/expiry, no bootstrap/profile replay or renewal merely to record it.
+
+Claim only additive resource READ ONLY SQL/manual command companion and directly needed operations documentation, compact Plans/evidence/checkpoints, new Windows-native command/checksum delivery. Reuse packet27's exact loader/local launcher/private publisher/state/summary and source/script/profile/actor/owner/current-instance witnesses; no original controller/runtime/worker/Portal/packet edits. Collect bounded actual index-default/temp/WAL filesystem mapping/free/reserved-block observations, replication/WAL/I/O and activity/locks privately. Missing paths/permissions/topology/quota/reserve/measurements remain UNKNOWN; no app01/digest headroom inference or budgets/approval created.
+
+No target execution/DDL/grant/password/lev/service/config/key/receipt/queue/scope change, old suite/worker/LF/PC02 rerun, new framework or approved private file. Preserve packet27/every prior packet and owner Desktop companions. Verify only new command/query syntax/control/pins/unknown handling with explicit adaptation boundaries; native Windows is not new Linux resource evidence. Resource first manual step remains READ ONLY. One-file case_alert.go gofmt-only repair is queued AFTER this handoff under a separate narrow claim, not part of resource scope.
+
 Updated UTC: 2026-12-22T14:23:50.684676+00:00
 State: MONITORING_REPAIR_PUBLISHED_HOSTED_RUFF_PASS / SEPARATE_GOFMT_BLOCKER_CONFIRMED.
 Implementation c7121d0dfbfdc8c0c0462111319e0699ebfc86ea; compact final handoff2f108d88b939997ecee90aa6ab21dee5f36d0e99 on core/si09-perf01, normally pushed. Bounded claim released; no active source paths. LOCAL01/packet27 unchanged.
