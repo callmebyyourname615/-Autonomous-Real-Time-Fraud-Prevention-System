@@ -1,8 +1,14 @@
 # WINDOWS profile checkpoint
 
 Updated UTC: 2026-12-22T11:30:20.959190+00:00
-State: DBA01_IMPLEMENTED_LOCAL_VERIFIED_PACKET24 / LEV_UNCHANGED / TARGET_DBA_RESOURCE_DDL_INPUTS_OPEN
+State: IMPLEMENTING_FRAUD01.REVIEW01 / MAC44_AND_STANDING43_ACKNOWLEDGED / LEV_UNCHANGED
 Core: core/si09-perf01 source2816ab18062083f5d713af315245e06a0fd1d39a / Plans+handoffd741efc52c9bfb572a5fd5588f46855dce57c45d, normally pushed. One agent/Ponytail FULL; claimaa5e7c0 completed/released. No target connection/DDL/permission operation; no verified quota/rate-limit message.
+
+## Message WINDOWS-20261222-27 / retained-snapshot review implementation claim acknowledging MAC44
+
+Claim FRAUD01.REVIEW01 on core/si09-perf01 based741efc, per MAC44/135873a and standing43. Paths: packages/observations additive retained-review DTO/Core comparisons over existing window verifier/policy parser and wrapper; sender-input.py private bounded review-candidates publication/aggregate summary; existing runner integration only as necessary; docs/operations sender-frequency and sender-input docs; both Plans/checkpoints/evidence; ignored existing native traces/build/provenance/new25orhigher packet. No other actor source claim.
+
+Only authenticated complete supported retained query + explicit valid member-bound CANDIDATE_REVIEW_ONLY policy may compare against configured candidate thresholds. No production policy/defaults or full-source coverage/MATCH/negative inference. Core computes comparisons, Python serializes/binds without a second detector. Stable source-key/decision/policy replay identity, bounded private0600 locators/artifact, no-overwrite/failure retention and aggregate-only console; preserve optional policy/no-policy and UID10001/network-none/receipt/scope/revision/current-once behavior. Actual target DBA/resources/index adoption remain blocked, not needed for this local Core work. Preserve lev/all permissions/old packets/failed evidence, PC02/ingestion/DBA guards and disabled Portal/WhatsApp/scoring/dispatch/blocking. One agent/Ponytail FULL; no target operations, synthetic real completeness, speculative infrastructure or unrelated check reruns.
 
 ## Message WINDOWS-20261222-26 / explicit existing DBA path delivered; MAC42 and MAC43 acknowledged
 
