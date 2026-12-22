@@ -2,6 +2,8 @@
 
 This manually operated package captures real-source-shaped input for the existing standalone sender evaluator. Core fraud-pattern detection is the priority. Portal, WhatsApp, scoring, dispatch, blocking, service replacement and production activation remain deferred. A source push or verified packet does not mean the target has run it.
 
+Owner-reported packet20 completed its exact no-policy app01 Linux/Docker path successfully; see newest Plan target evidence. Its40s capped prefix does not establish sender-window completeness. The separately bounded [private exact-sender300s path](SENDER_WINDOW.md) adds actual index/plan/revision evidence and offline verification without promoting missing retention/capture/late-arrival/receipt facts. Legacy prefix requests remain sampling only.
+
 ## What runs
 
 The exact packaged worker adds `collect-sender-input` and retains `evaluate-sender-frequency`. Collection uses the approved existing owner connection/configuration, one repeatable-read READ ONLY snapshot,5s statements/1s locks/6s handler, and original producer15/intake1/typed2/scope/key/index/trigger witnesses. It validates the expected source owner, primary/database identity and existing event/source-key indexes; it does not install an index, grant a role or invoke intake/claim/ACK/checkpoint recovery.

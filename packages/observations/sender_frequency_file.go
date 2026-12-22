@@ -38,7 +38,14 @@ func senderFrequencyFile(c *Configuration) error {
 	if request.err != nil || len(request.data) > 65536 {
 		return failure("INVALID_SENDER_FREQUENCY_QUERY")
 	}
-	r, err := EvaluateSenderFrequency(data, c, request.data, policy, time.Now().UTC())
+	var evidence []byte
+	if path := os.Getenv("LMPS_OBSERVATION_SENDER_WINDOW_EVIDENCE_FILE"); path != "" {
+		evidence, err = privateFile(path, 65536)
+		if err != nil {
+			return failure("SENDER_WINDOW_PRIVATE_EVIDENCE_UNAVAILABLE")
+		}
+	}
+	r, err := EvaluateSenderFrequencyWithWindowEvidence(data, c, request.data, policy, evidence, time.Now().UTC())
 	if err != nil {
 		return err
 	}

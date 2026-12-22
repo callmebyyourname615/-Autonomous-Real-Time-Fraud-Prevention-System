@@ -15,6 +15,8 @@ CAPTURE = "lmps-sender-input-capture-v1"
 QUERY = "lmps-r002-r014-query-v1"
 REPORT = "lmps-r002-r014-sender-frequency-v1"
 SUMMARY = "lmps-sender-input-summary-v1"
+WINDOW = "lmps-single-sender-window-v1"
+WINDOW_REQUEST = "lmps-single-sender-window-request-v1"
 
 
 def require(ok, code="SENDER_INPUT_CONTRACT_INVALID"):
@@ -106,21 +108,27 @@ def handoff_history(directory):
     try:
         parent = os.fstat(parent_fd)
         require(parent.st_uid == 0 and stat.S_IMODE(parent.st_mode) == 0o700, "SENDER_INPUT_NEW_CAPTURE_DIRECTORY_REQUIRED")
-        history_fd = os.open("source-history.ndjson", os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent_fd)
-        try:
-            original = os.fstat(history_fd)
-            partial = os.stat("source-history.ndjson.partial", dir_fd=parent_fd, follow_symlinks=False)
-            require(stat.S_ISREG(original.st_mode) and stat.S_ISREG(partial.st_mode)
-                    and (original.st_dev, original.st_ino) == (partial.st_dev, partial.st_ino)
-                    and original.st_uid == 0 and original.st_nlink == 2 and stat.S_IMODE(original.st_mode) == 0o600,
-                    "SENDER_INPUT_HISTORY_PUBLICATION_INVALID")
-            # publish() retains two names for this one new inode; fchown changes both, never existing secrets.
-            os.fchown(history_fd, 10001, 10001)
-            updated = os.fstat(history_fd)
-            require((updated.st_uid, updated.st_gid, stat.S_IMODE(updated.st_mode)) == (10001, 10001, 0o600),
-                    "SENDER_INPUT_HISTORY_HANDOFF_FAILED")
-        finally:
-            os.close(history_fd)
+        names = ["source-history.ndjson"]
+        if os.path.lexists(directory / "sender-window-evidence.json"):
+            evidence = private_read(directory / "sender-window-evidence.json", 65536)
+            require(decode(history.splitlines()[0])["provenanceSha256"] == sha(evidence), "SENDER_INPUT_WINDOW_EVIDENCE_HASH_MISMATCH")
+            names.append("sender-window-evidence.json")
+        for name in names:
+            history_fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent_fd)
+            try:
+                original = os.fstat(history_fd)
+                partial = os.stat(name + ".partial", dir_fd=parent_fd, follow_symlinks=False)
+                require(stat.S_ISREG(original.st_mode) and stat.S_ISREG(partial.st_mode)
+                        and (original.st_dev, original.st_ino) == (partial.st_dev, partial.st_ino)
+                        and original.st_uid == 0 and original.st_nlink == 2 and stat.S_IMODE(original.st_mode) == 0o600,
+                        "SENDER_INPUT_HISTORY_PUBLICATION_INVALID")
+                # Only these newly published data/evidence inodes and their expected aliases transfer.
+                os.fchown(history_fd, 10001, 10001)
+                updated = os.fstat(history_fd)
+                require((updated.st_uid, updated.st_gid, stat.S_IMODE(updated.st_mode)) == (10001, 10001, 0o600),
+                        "SENDER_INPUT_HISTORY_HANDOFF_FAILED")
+            finally:
+                os.close(history_fd)
         os.fchown(parent_fd, 10001, 10001)
         updated = os.fstat(parent_fd)
         require((updated.st_uid, updated.st_gid, stat.S_IMODE(updated.st_mode)) == (10001, 10001, 0o700),
@@ -131,6 +139,8 @@ def handoff_history(directory):
 
 def validate_capture(capture):
     require(isinstance(capture, dict) and set(capture) == {"contract", "evidenceJson", "evidenceSha256", "history", "query"})
+    if capture["contract"] == WINDOW:
+        return validate_window_capture(capture)
     require(capture["contract"] == CAPTURE and isinstance(capture["evidenceJson"], str) and isinstance(capture["history"], str))
     evidence_bytes, history = capture["evidenceJson"].encode("utf-8"), capture["history"].encode("utf-8")
     require(len(evidence_bytes) <= 65536 and 0 < len(history) <= 16 * 1024 * 1024 and history.endswith(b"\n"))
@@ -175,7 +185,50 @@ def validate_capture(capture):
     return evidence, history, query
 
 
+def validate_window_capture(capture):
+    evidence_bytes, history = capture["evidenceJson"].encode("utf-8"), capture["history"].encode("utf-8")
+    require(0 < len(evidence_bytes) <= 65536 and 0 < len(history) <= 16 * 1024 * 1024 and history.endswith(b"\n"))
+    require(sha(evidence_bytes) == capture["evidenceSha256"], "SENDER_INPUT_PROVENANCE_HASH_MISMATCH")
+    envelope = decode(evidence_bytes)
+    require(set(envelope) == {"body", "keyVersion", "mac"} and re.fullmatch("[0-9a-f]{64}", envelope["mac"]))
+    evidence = decode(envelope["body"])
+    require(evidence["contract"] == WINDOW and evidence["producerSha256"] == PRODUCER and evidence["mode"] in ["SYNTHETIC", "OBSERVATION_SHADOW"])
+    lines = history.splitlines(keepends=True)
+    require(len(lines) <= 1001 and sha(b"".join(lines[1:])) == evidence["recordsSha256"])
+    header, query = decode(lines[0]), capture["query"]
+    require(header["schemaVersion"] == "lmps-source-history-ndjson-v1" and header["view"] == "SOURCE_REVISIONS_AT_KNOWLEDGE_CUTOFF"
+            and header["coverage"] == query["coverage"] == "UNVERIFIED" and header["provenanceSha256"] == capture["evidenceSha256"]
+            and header["sourceSchemaSha256"] == PRODUCER and header["mode"] == evidence["mode"])
+    require(set(query) == {"schemaVersion", "configuration", "inputSha256", "decisionAt", "coverage", "targets"})
+    require(query["schemaVersion"] == QUERY and query["configuration"] == evidence["configuration"] and query["inputSha256"] == sha(history)
+            and query["decisionAt"] == header["knowledgeCutoff"] == evidence["snapshotAt"])
+    require(header["start"] == evidence["eventFrom"] and header["holdoutEnd"] == evidence["eventTo"]
+            and instant(header["start"]) < instant(header["trainingEnd"]) < instant(header["holdoutEnd"]) <= instant(evidence["snapshotAt"]))
+    require(len(lines) - 1 == evidence["capturedRevisions"] <= 1000 and 0 <= evidence["candidateRows"] <= 1001
+            and 0 <= evidence["revisionRows"] <= 1001 and len(query["targets"]) <= 1)
+    if query["targets"]:
+        require(query["targets"] == [evidence["current"]])
+    # Python prepares private bytes; only Core verifies the scoped collector HMAC and row/evidence semantics.
+    evidence["selectedTargets"] = len(query["targets"])
+    return evidence, history, query
+
+
+def window_collection_summary(evidence):
+    return {"contract": SUMMARY, "state": "NO_TARGETS_UNAVAILABLE" if not evidence["selectedTargets"] else "SINGLE_SENDER_EVIDENCE_PENDING_CORE_VERIFICATION",
+            "configuration": evidence["configuration"], "snapshotAt": evidence["snapshotAt"], "selection": "EXACT_PRIVATE_SENDER_EVENT_INDEX_AND_AS_OF_SOURCE_KEY_REVISIONS",
+            "coverage": "UNVERIFIED", "accessGate": evidence["gate"],
+            "coverageGaps": ["RETENTION_AND_CAPTURE_CONTINUITY_UNVERIFIED", "LATE_ARRIVAL_CLOSURE_UNVERIFIED", "HISTORICAL_RECEIPT_KNOWLEDGE_UNVERIFIED", "OUTSIDE_APPROVED_MEMBER_PAIRS_UNAVAILABLE"],
+            "collection": {k: evidence[k] for k in ["candidateRows", "candidateKeys", "candidateOverflow", "revisionRows", "revisionOverflow", "examinedKeys",
+                "capturedRevisions", "selectedTargets", "conflictingKeys", "excludedSenderKeys", "excludedScopeKeys", "futureRows", "verifiedReceiptAndAckAtCapture", "missingCurrentReceipt"]},
+            "indexInventory": [{"name": v["name"], "usable": v["usable"], "definitionSha256": sha(v["definition"].encode())} for v in evidence["indexes"]],
+            "selectedIndex": evidence["selectedIndex"], "planSha256": evidence["planSha256"], "ruleReports": [],
+            "authoritativeMatches": None, "noFraudConclusion": False, "scoringEnabled": False, "dispatchEnabled": False, "blockingEnabled": False, "productionReady": False,
+            "nextCoverageStep": "Resolve explicit access/overflow/revision gaps, then independent retention/capture/late-arrival/historical-receipt evidence; no real COMPLETE declaration accepted."}
+
+
 def collection_summary(evidence):
+    if evidence["contract"] == WINDOW:
+        return window_collection_summary(evidence)
     gaps = ["GLOBAL_PREFIX_IS_NOT_SCOPED_HISTORY", "RETENTION_AND_PURGE_INVENTORY_UNAVAILABLE",
             "LATEST_REVISION_OUTSIDE_CAPTURE_UNVERIFIED", "LATE_ARRIVAL_CLOSURE_WATERMARK_UNAVAILABLE",
             "SENDER_EVENT_WINDOW_INDEX_OR_REVIEWED_HISTORY_PATH_UNVERIFIED",
@@ -206,7 +259,7 @@ def summarize(capture, result):
     evidence, history, query = validate_capture(capture)
     require(result["contract"] == REPORT and result["configuration"] == query["configuration"] and result["inputSha256"] == sha(history)
             and result["sourceSchemaSha256"] == PRODUCER and result["provenanceSha256"] == capture["evidenceSha256"]
-            and result["mode"] == evidence["mode"] and result["decisionAt"] == query["decisionAt"] and result["coverageAssertion"] == "UNVERIFIED"
+            and result["mode"] == evidence["mode"] and instant(result["decisionAt"]) == instant(query["decisionAt"]) and result["coverageAssertion"] == "UNVERIFIED"
             and result["eventClock"] == "TXTIME_LAOS_UTC_PLUS_07" and result["score"] is None, "SENDER_INPUT_EVALUATOR_BINDING_MISMATCH")
     require(all(result[k] is False for k in ["scoringEnabled", "dispatchEnabled", "blockingEnabled", "productionReady"])
             and result["truncated"] is False and len(result["results"]) == len(query["targets"]))
@@ -216,6 +269,13 @@ def summarize(capture, result):
                    conflictingSourceKeys=result["conflictingSourceKeys"], futureRevisionsExcluded=result["futureRevisionsExcluded"])
     if result["conflictingSourceKeys"]:
         summary["coverageGaps"].append("CAPTURED_REVISION_AMBIGUITY")
+    if evidence["contract"] == WINDOW:
+        window = result.get("windowEvidence")
+        require(window is not None and window["contract"] == WINDOW and window["collectorAuthenticated"] is True
+                and window["evidenceSha256"] == capture["evidenceSha256"] and window["planSha256"] == evidence["planSha256"]
+                and instant(window["snapshotAt"]) == instant(evidence["snapshotAt"]), "SENDER_INPUT_WINDOW_VERIFIER_REQUIRED")
+        summary["windowEvidence"] = window
+        summary["coverageGaps"] = window["missingWitnesses"]
     for rule_id, seconds in [("R002", 60), ("R014", 300)]:
         counts, comparisons, reasons, coverage, policies = [], [], collections.Counter(), collections.Counter(), collections.Counter()
         for index, target in enumerate(result["results"]):
@@ -246,6 +306,41 @@ def summarize(capture, result):
 
 
 def main(argv):
+    if len(argv) == 4 and argv[0] == "select-window":
+        capture = decode(private_read(argv[1], 24 * 1024 * 1024))
+        evidence, history, query = validate_capture(capture)
+        require(re.fullmatch(r"[0-9]{1,3}", argv[2]), "SENDER_INPUT_TARGET_INDEX_REQUIRED")
+        index = int(argv[2])
+        require(index < len(query["targets"]), "SENDER_INPUT_TARGET_INDEX_INVALID")
+        target = query["targets"][index]
+        records = [decode(line) for line in history.splitlines()[1:]]
+        versions = [row for row in records if row["sourceId"] == target["sourceId"] and row["sourceTxTime"] == target["sourceTxTime"]
+                    and instant(row["observedAt"]) <= instant(query["decisionAt"])]
+        require(versions, "SENDER_INPUT_PRIVATE_TARGET_UNAVAILABLE")
+        latest = max(instant(row["observedAt"]) for row in versions)
+        newest = [row for row in versions if instant(row["observedAt"]) == latest]
+        payloads = {json.dumps({k: v for k, v in row["payload"].items() if k != "operation"}, sort_keys=True) for row in newest}
+        require(len(payloads) == 1, "SENDER_INPUT_PRIVATE_TARGET_AMBIGUOUS")
+        payload = newest[0]["payload"]
+        require(isinstance(payload.get("fromaccount"), str) and 0 < len(payload["fromaccount"].encode()) <= 1024
+                and payload.get("frommember") in decode(history.splitlines()[0])["members"], "SENDER_INPUT_PRIVATE_SENDER_UNAVAILABLE")
+        request = {"schemaVersion": WINDOW_REQUEST, "senderMember": payload["frommember"], "senderAccount": payload["fromaccount"],
+                   "sourceId": target["sourceId"], "sourceTxTime": target["sourceTxTime"]}
+        destination = Path(argv[3])
+        require(destination.name.endswith(".json"), "SENDER_INPUT_PRIVATE_REQUEST_PATH_REQUIRED")
+        publish(destination.parent, destination.name, json_bytes(request))
+        print("SENDER_WINDOW_PRIVATE_REQUEST_CREATED_EXPLICIT_TARGET_NO_CONTENTS")
+        return 0
+    if len(argv) == 2 and argv[0] == "collection-summary":
+        evidence, _, _ = validate_capture(decode(private_read(argv[1], 24 * 1024 * 1024)))
+        print(json.dumps(collection_summary(evidence), separators=(",", ":")))
+        return 0
+    if len(argv) == 2 and argv[0] == "capture-action":
+        request = decode(private_read(argv[1], 65536))
+        actions = {"lmps-sender-input-request-v1": "collect-sender-input", WINDOW_REQUEST: "collect-sender-window"}
+        require(request.get("schemaVersion") in actions, "SENDER_INPUT_REQUEST_CONTRACT_INVALID")
+        print(actions[request["schemaVersion"]])
+        return 0
     if len(argv) == 3 and argv[0] == "access-paths":
         for path in access_paths(argv[1], argv[2]):
             sys.stdout.buffer.write(path.encode("utf-8") + b"\0")
@@ -274,6 +369,8 @@ def main(argv):
             return 3
         publish(destination, "source-history.ndjson", history)
         publish(destination, "sender-query.json", json_bytes(query))
+        if evidence["contract"] == WINDOW:
+            publish(destination, "sender-window-evidence.json", capture["evidenceJson"].encode("utf-8"))
         print("SENDER_INPUT_PREPARED_PRIVATE_NO_COVERAGE_CLAIM")
         return 0
     require(action == "summarize" and len(argv) == 4, "SENDER_INPUT_USAGE")

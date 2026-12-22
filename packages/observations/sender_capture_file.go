@@ -9,6 +9,14 @@ import (
 )
 
 func collectSenderFile(ctx context.Context, c *Configuration) error {
+	return collectSenderFileAction(ctx, c, false)
+}
+
+func collectSenderWindowFile(ctx context.Context, c *Configuration) error {
+	return collectSenderFileAction(ctx, c, true)
+}
+
+func collectSenderFileAction(ctx context.Context, c *Configuration, window bool) error {
 	if os.Getenv("LMPS_OBSERVATION_DATABASE_URL") != "" || os.Getenv("LMPS_OBSERVATION_QUERY_DATABASE_URL") != "" {
 		return failure("SENDER_CAPTURE_OWNER_CONNECTION_REQUIRED")
 	}
@@ -36,7 +44,12 @@ func collectSenderFile(ctx context.Context, c *Configuration) error {
 		return err
 	}
 	defer pool.Close()
-	capture, err := CollectSenderInput(ctx, pool, c, request.b)
+	var capture SenderCapture
+	if window {
+		capture, err = CollectSenderWindow(ctx, pool, c, request.b)
+	} else {
+		capture, err = CollectSenderInput(ctx, pool, c, request.b)
+	}
 	if err != nil {
 		return err
 	}

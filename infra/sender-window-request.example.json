@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "lmps-single-sender-window-request-v1",
+  "senderMember": "REPLACE_WITH_APPROVED_MEMBER",
+  "senderAccount": "PRIVATE_EXACT_ACCOUNT_REPLACE_ON_SERVER_ONLY",
+  "sourceId": 0,
+  "sourceTxTime": "1970-01-01T00:00:00Z"
+}

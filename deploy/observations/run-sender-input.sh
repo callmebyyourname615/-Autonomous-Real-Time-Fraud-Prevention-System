@@ -50,26 +50,39 @@ capture_sender collection-access.log docker run --rm --network none --read-only 
   --cap-drop ALL --security-opt no-new-privileges --entrypoint /bin/sh \
   --mount "type=bind,src=$sender_root/private,dst=/run/observer,readonly" \
   "$sender_image" -c "$sender_access_check" -- "${sender_access_paths[@]}"
+capture_sender capture-action.txt python3 sender-input.py capture-action "$sender_root/private/$sender_request"
+read -r sender_capture_action < "$sender_output/capture-action.txt"
+case "$sender_capture_action" in collect-sender-input|collect-sender-window) ;; *) echo INVALID_SENDER_CAPTURE_ACTION; exit 1 ;; esac
 capture_sender capture.json docker run --rm --interactive --network host --read-only --user 10001:10001 \
   --cap-drop ALL --security-opt no-new-privileges \
   --env-file "$sender_root/admin.env" --env LMPS_ENV=observation-shadow \
   --env LMPS_OBSERVATION_DATABASE_URL= --env LMPS_OBSERVATION_QUERY_DATABASE_URL= \
   --mount "type=bind,src=$sender_root/private,dst=/run/observer,readonly" \
-  "$sender_image" -observation-config /run/observer/intake.json -observation-action collect-sender-input \
+  "$sender_image" -observation-config /run/observer/intake.json -observation-action "$sender_capture_action" \
   < "$sender_root/private/$sender_request"
 if capture_sender preparation.log python3 sender-input.py prepare "$sender_output/capture.json" "$sender_output"; then
   :
 else
   sender_result=$?
-  if [ "$sender_result" -eq 3 ]; then echo SENDER_INPUT_NO_TARGETS_NO_FRAUD_CONCLUSION; fi
+  if [ "$sender_result" -eq 3 ]; then
+    echo SENDER_INPUT_NO_TARGETS_NO_FRAUD_CONCLUSION
+    capture_sender collection-report.log python3 sender-input.py collection-summary "$sender_output/capture.json"
+    cat -- "$sender_output/collection-report.log"
+  fi
   exit "$sender_result"
 fi
 capture_sender history-handoff.log python3 sender-input.py handoff-history "$sender_output"
+sender_window_evidence_path=""
+sender_evaluation_paths=("${sender_access_paths[@]}" /run/capture/source-history.ndjson)
+if [ -f "$sender_output/sender-window-evidence.json" ]; then
+  sender_window_evidence_path=/run/capture/sender-window-evidence.json
+  sender_evaluation_paths+=("$sender_window_evidence_path")
+fi
 capture_sender evaluation-access.log docker run --rm --network none --read-only --user 10001:10001 \
   --cap-drop ALL --security-opt no-new-privileges --entrypoint /bin/sh \
   --mount "type=bind,src=$sender_root/private,dst=/run/observer,readonly" \
   --mount "type=bind,src=$sender_output,dst=/run/capture,readonly" \
-  "$sender_image" -c "$sender_access_check" -- "${sender_access_paths[@]}" /run/capture/source-history.ndjson
+  "$sender_image" -c "$sender_access_check" -- "${sender_evaluation_paths[@]}"
 sender_policy_path=""
 if [ -n "$sender_policy" ]; then sender_policy_path="/run/observer/$sender_policy"; fi
 # No env-file, database credentials, network or writable source mounts reach the evaluator.
@@ -77,6 +90,7 @@ capture_sender evaluation.json docker run --rm --interactive --network none --re
   --cap-drop ALL --security-opt no-new-privileges --env LMPS_ENV=observation-shadow \
   --env LMPS_OBSERVATION_SOURCE_HISTORY_FILE=/run/capture/source-history.ndjson \
   --env "LMPS_OBSERVATION_SENDER_POLICY_FILE=$sender_policy_path" \
+  --env "LMPS_OBSERVATION_SENDER_WINDOW_EVIDENCE_FILE=$sender_window_evidence_path" \
   --mount "type=bind,src=$sender_root/private,dst=/run/observer,readonly" \
   --mount "type=bind,src=$sender_output,dst=/run/capture,readonly" \
   "$sender_image" -observation-config /run/observer/intake.json -observation-action evaluate-sender-frequency \
