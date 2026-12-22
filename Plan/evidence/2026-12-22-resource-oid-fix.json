@@ -1,0 +1,52 @@
+{
+  "taskId": "LOCAL27.RESOURCE_OID_SERIALIZATION_FIX",
+  "recordedAt": "2026-12-22T15:09:32.372664+00:00",
+  "claim": "WINDOWS40/d7f2c17",
+  "steering": "MAC58/53a50fa; MAC56 critical path unchanged",
+  "change": "Cast only catalogTablespace, databaseTablespace and tablespaces[].oid to bigint in resource SQL so native JSON uses canonical integers. Existing locations() unchanged. Add two bounded metadata waiting-lock counts, no query text/PID in safe aggregate; cap129/locksCapped preserved.",
+  "verification": {
+    "result": "PASS",
+    "assertions": 15,
+    "checks": [
+      "mapping function unchanged; fix is at native SQL serialization boundary, no guessed/coerced paths",
+      "new actual Bash/inline Python syntax",
+      "original actual native PostgreSQL JSON reproduces OID strings exactly as MAC58",
+      "direct unchanged old native JSON reproduces mapping failure without manual normalization",
+      "corrected actual native PostgreSQL JSON has canonical integers for all3 OID fields",
+      "direct actual new native JSON enters default index/temp mapping without hand-normalized ints",
+      "native zero sentinel resolves real catalog default/temp logical path; no filesystem claim",
+      "explicit default temp setting from actual native PG JSON maps correctly",
+      "custom temp branch accepts PostgreSQL-generated canonical OID JSON fixture directly, not real custom filesystem evidence",
+      "missing tablespace remains unknown using direct PG JSON fixture",
+      "foreign catalog tablespace cannot masquerade as default",
+      "malformed PG JSON fixture not silently normalized/coerced",
+      "new native safe waiting-lock aggregates have only2 bounded-query numeric fields, no PID/query text",
+      "129 sample cap and locksCapped unknown propagation unchanged",
+      "actual native JSON still has null budgets/reserve/window and false approvals"
+    ],
+    "ownedServerStopped": true,
+    "scope": "Actual old/new resource query JSON from owned native Windows PG18 fed directly to unchanged mapping without integer normalization; explicit SQL-generated custom/malformed cases labeled synthetic. No target/resource filesystem acceptance or old worker suite.",
+    "sourceSha256": {
+      "local27-resource-evidence.txt": "cc71f78ace86d538dccf163bdb16ee29a5bc0de233e229f9d9849b00e6bcab01",
+      "local27-resource-review.sql": "e66116d575addd66274b9fb6c543c9f185c0e847fe82aff04eebc8587313aff8"
+    }
+  },
+  "commands": [
+    "Pinned Python3.14.11 artifacts/resource_oid_check.py with existing ignored psycopg runtime; PASS15, owned loopback PG18.7 stopped",
+    "Git Bash --noprofile --norc -n deploy/observations/local27-resource-evidence.txt; PASS (also inline Python AST)",
+    "Existing unchanged mapping AST equality against source84d7622; PASS"
+  ],
+  "nativeScope": "Actual old/new query-body JSON read directly from owned Windows PG18.7 into unchanged mapping, including zero/default and explicit pg_default. Existing target guards untouched. Custom/missing/foreign/malformed branches use explicitly labeled SQL-generated synthetic JSON, not actual custom Linux filesystem evidence.",
+  "actualCorrectedTargetExecution": false,
+  "targetFilesystemReview": "UNKNOWN_PENDING_OWNER",
+  "newTestsSuitesFixtures": false,
+  "workerLfPc02SuitesRerun": false,
+  "existingOidBugVerificationGap": "Earlier integer-only synthetic mapping checks missed actual PostgreSQL OID JSON strings; native boundary now exercised.",
+  "preservation": "Original packet27/source/index SQL, prior packets/operators, profiles/expiry, worker, lev permissions, cap129 and unknown flags unchanged. No migration/DDL/config/service/receipt/queue/runtime/Portal/CI change.",
+  "approvalBudgetsReserveWindow": null,
+  "headroomReviewed": false,
+  "walReplicationImpactReviewed": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false
+}

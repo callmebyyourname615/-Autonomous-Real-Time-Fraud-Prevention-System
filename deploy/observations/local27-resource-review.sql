@@ -11,7 +11,7 @@ BEGIN
  THEN RAISE EXCEPTION 'RESOURCE_EXACT_REVIEWED_LOCAL_INSTANCE_REQUIRED'; END IF;
 END $resource_guard$;
 WITH spaces AS MATERIALIZED (
- SELECT oid,spcname,pg_tablespace_location(oid) AS location FROM pg_tablespace ORDER BY oid LIMIT 65
+ SELECT oid::bigint AS oid,spcname,pg_tablespace_location(oid) AS location FROM pg_tablespace ORDER BY oid LIMIT 65
 ), replication AS MATERIALIZED (
  SELECT state,sync_state,sent_lsn,write_lsn,flush_lsn,replay_lsn,write_lag,flush_lag,replay_lag,
         pg_wal_lsn_diff(pg_current_wal_lsn(),replay_lsn) AS replay_lag_bytes
@@ -28,6 +28,11 @@ WITH spaces AS MATERIALIZED (
  SELECT l.pid,l.locktype,l.mode,l.granted,l.relation,l.waitstart
  FROM pg_locks l JOIN pg_stat_activity a ON a.pid=l.pid
  WHERE a.datname=current_database() ORDER BY l.granted,l.pid LIMIT 129
+), lock_waits AS MATERIALIZED (
+ SELECT count(*) FILTER (WHERE NOT l.granted) AS database_waiting,
+        count(*) FILTER (WHERE NOT l.granted AND l.locktype='relation'
+          AND l.relation='fraud_core.transfer_outbox'::regclass) AS outbox_waiting_relation
+ FROM pg_locks l JOIN pg_stat_activity a ON a.pid=l.pid WHERE a.datname=current_database()
 ), builds AS MATERIALIZED (
  SELECT pid,relid,index_relid,command,phase,lockers_total,lockers_done,blocks_total,blocks_done,tuples_total,tuples_done
  FROM pg_stat_progress_create_index WHERE datid=(SELECT oid FROM pg_database WHERE datname=current_database()) LIMIT 65
@@ -37,8 +42,8 @@ SELECT jsonb_build_object('contract','lmps-sender-index-resource-v1','snapshotAt
  'dataDirectory',current_setting('data_directory'),'serverVersionNum',current_setting('server_version_num')::int,
  'catalogVersion',(SELECT catalog_version_no FROM pg_control_system()),
  'databaseOid',(SELECT oid FROM pg_database WHERE datname=current_database()),
- 'databaseTablespace',(SELECT dattablespace FROM pg_database WHERE datname=current_database()),
- 'catalogTablespace',(SELECT reltablespace FROM pg_class WHERE oid='pg_catalog.pg_class'::regclass),
+ 'databaseTablespace',(SELECT dattablespace::bigint FROM pg_database WHERE datname=current_database()),
+ 'catalogTablespace',(SELECT reltablespace::bigint FROM pg_class WHERE oid='pg_catalog.pg_class'::regclass),
  'catalogPath',pg_relation_filepath('pg_catalog.pg_class'),
  'tempTablespaces',current_setting('temp_tablespaces'),
  'currentSettings',jsonb_build_object('maintenanceWorkMem',current_setting('maintenance_work_mem'),
@@ -50,6 +55,8 @@ SELECT jsonb_build_object('contract','lmps-sender-index-resource-v1','snapshotAt
  'slots',COALESCE((SELECT jsonb_agg(to_jsonb(s)) FROM slots s),'[]'::jsonb),'slotsCapped',(SELECT count(*)>=65 FROM slots),
  'activity',COALESCE((SELECT jsonb_agg(to_jsonb(a)) FROM activity a),'[]'::jsonb),'activityCapped',(SELECT count(*)>=101 FROM activity),
  'locks',COALESCE((SELECT jsonb_agg(to_jsonb(l)) FROM locks l),'[]'::jsonb),'locksCapped',(SELECT count(*)>=129 FROM locks),
+ 'waitingLockCounts',(SELECT jsonb_build_object('databaseWaiting',database_waiting,
+   'outboxWaitingRelation',outbox_waiting_relation) FROM lock_waits),
  'builds',COALESCE((SELECT jsonb_agg(to_jsonb(b)) FROM builds b),'[]'::jsonb),'buildsCapped',(SELECT count(*)>=65 FROM builds),
  'wal',(SELECT to_jsonb(w) FROM pg_stat_wal w),
  'io',COALESCE((SELECT jsonb_agg(to_jsonb(i)) FROM io i),'[]'::jsonb),'ioCapped',(SELECT count(*)>=129 FROM io),

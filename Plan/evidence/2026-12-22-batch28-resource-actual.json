@@ -1,0 +1,97 @@
+{
+  "taskId": "LOCAL27.RESOURCE_READONLY_BATCH28_ACTUAL_PARTIAL",
+  "recordedAt": "2026-12-22T15:09:32.372664+00:00",
+  "evidenceKind": "Actual owner-run DB01 evidence in MAC58/53a50fa; not agent execution",
+  "host": "DB01/175.3.1.38",
+  "sourceCommit": "84d762254d8da44a08660c1d74c9240c47603b07",
+  "state": "RESOURCE_EVIDENCE_COLLECTED_NOT_APPROVED",
+  "errorCode": null,
+  "exitCode": 3,
+  "instanceSha256": "3f167ced4cd87f86a99b91778401eb0b964e1d79e1e17662cc85b299421142fe",
+  "observationsFrom": "2026-12-22T21:57:43.066856+07:00",
+  "observationsUntil": "2026-12-22T21:57:45.540263+07:00",
+  "observationSeconds": 2.473407,
+  "privateEvidence": "/home/admin/fraud_observation/sender-resource-evidence.5r25c2yz",
+  "walFilesystemOnly": {
+    "state": "AVAILABLE",
+    "availableBytes": 1887557939200,
+    "freeBytes": 1972256583680,
+    "filesystemReservedBlocksBytes": 84698644480,
+    "availableInodes": 127392302
+  },
+  "activityRows": 32,
+  "lockRowsLowerBound": 129,
+  "locksCapped": true,
+  "sampledWaitingLocksEachSnapshot": 1,
+  "buildRows": 0,
+  "replicationRows": 1,
+  "unknowns": [
+    "INDEX_DEFAULT_LOCATION_UNKNOWN",
+    "TEMP_LOCATION_UNKNOWN",
+    "locksCapped"
+  ],
+  "nativeOidTypes": {
+    "catalogTablespace": {
+      "value": "0",
+      "type": "str"
+    },
+    "databaseTablespace": {
+      "value": "1663",
+      "type": "str"
+    },
+    "tablespacesOid": {
+      "values": [
+        "1663",
+        "1664"
+      ],
+      "type": "str"
+    },
+    "tablespaceNames": [
+      "pg_default",
+      "pg_global"
+    ],
+    "tablespaceLocations": [
+      "",
+      ""
+    ],
+    "tempTablespacesConfigured": false
+  },
+  "replication": {
+    "stateBoth": "streaming",
+    "syncStateBoth": "async",
+    "replayLagBytes": [
+      19808,
+      2392
+    ],
+    "replayLag": [
+      "00:00:00.017836",
+      "00:00:00.007361"
+    ]
+  },
+  "wal": {
+    "records": [
+      3066900350,
+      3066902455
+    ],
+    "fpi": [
+      173856734,
+      173856815
+    ],
+    "bytes": [
+      1577478498629,
+      1577479262090
+    ],
+    "buffersFull": [
+      76647373,
+      76647373
+    ],
+    "statsReset": "UNCHANGED_TIMESTAMP_NOT_SUPPLIED"
+  },
+  "headroomReviewed": false,
+  "walReplicationImpactReviewed": false,
+  "budgetsReserveWindow": null,
+  "interpretation": "Proven OID JSON mapping bug, not insufficient physical disk or all-locks-clear. Short sampled WAL/replication observations do not establish sustained/peak capacity, quota, topology or action approval. Supplemental wrong directory suffix stopped before read, then unique existing evidence lookup only; no resource/profile retry.",
+  "batch28AndPacket27": "RETAINED_UNCHANGED",
+  "levChanged": false,
+  "ddlOrActivation": false
+}

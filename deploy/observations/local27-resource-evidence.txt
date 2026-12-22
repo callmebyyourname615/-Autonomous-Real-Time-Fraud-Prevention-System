@@ -141,7 +141,7 @@ try:
     result.update(state='RESOURCE_EVIDENCE_COLLECTED_NOT_APPROVED',errorCode=None,instanceSha256=EXPECTED,
         observationsFrom=first['snapshotAt'],observationsUntil=last['snapshotAt'],filesystems=safe_fs,
         activityRowsLowerBound=len(last['activity']),lockRowsLowerBound=len(last['locks']),buildRowsLowerBound=len(last['builds']),
-        replicationRowsLowerBound=len(last['replication']),unknowns=sorted(set(unknown)),
+        replicationRowsLowerBound=len(last['replication']),waitingLockCounts=last['waitingLockCounts'],unknowns=sorted(set(unknown)),
         mandatoryOwnerReview='QUOTAS_TOPOLOGY_PEAK_LOAD_RESERVE_REPLICATION_IMPACT_FIVE_BUDGETS_WINDOW_CANCEL_OWNER_ACTION_APPROVAL')
     code = 0 if not unknown else 3
 except (ValueError,KeyError,TypeError,OSError,UnicodeError,ImportError,subprocess.SubprocessError):

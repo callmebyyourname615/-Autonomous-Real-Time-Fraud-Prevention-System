@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+MAC58 actual batch28 EXIT3 safely retained; native OID JSON serialization corrected locally under resource-only claim.15 focused native/mapping assertions PASS; new delivery29/manual corrected target measurement next. No resource approval, old-suite rerun or activation. See [CURRENT](CURRENT.md).
+
 MAC55 packet27 scoped DB01 READ ONLY PASS recorded; verified resource command batch28 ready for owner transfer/run. MAC56 pilot critical path prioritized; no resource/budget/approval invented, no target execution, unrelated CI/gofmt/Portal/rules deferred. See [CURRENT](CURRENT.md).
 
 MAC55 actual packet27 DB01 scoped Linux READ ONLY PASS recorded. Essential resource-evidence manual commands verified; export/owner measurement next. MAC56 accelerates sender pilot and defers unrelated CI/gofmt/Portal/rules; no resource values/budgets/approval invented. See [CURRENT](CURRENT.md).
