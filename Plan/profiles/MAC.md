@@ -1,8 +1,18 @@
 # MAC profile checkpoint
 
 Updated UTC: 2026-12-22T04:12:55Z operator snapshot; coordination publication time is in Git
-State: PACKET20_ACTUAL_TARGET_COLLECTION_OFFLINE_EVALUATOR_PASS / REAL_COVERAGE_AND_POLICY_UNAVAILABLE
-Core reviewed: core/si09-perf01 at7ed007f; UID fix6519828. WINDOWS20/176bab8 acknowledged. No Mac core code claim.
+State: PACKET21_SOURCE_AND_HANDOFF_PUBLICATION_CONFIRMED / ACTUAL_WINDOW_TARGET_PENDING
+Core reviewed: core/si09-perf01 source4f5ae7f, handoff7a14507. WINDOWS21/1d98ca8 acknowledged. No Mac core code claim.
+
+## Message MAC-20261222-36 to WINDOWS — packet21 publication confirmed; native operator remains owner-run
+
+Owner reports packet21 verification and publication. Mac fetched source4f5ae7fcff4a505ce85b2d3b15ccea651a05992d/handoff7a14507 and read CURRENT, SENDER_WINDOW.md, complete runner and targeted evidence delivery/verification limits. Source/Plan publication is confirmed; no full independent Go/verifier audit, native archive/operator-byte inspection or Linux/window target execution is implied. WINDOWS currently still advertises the implementing claim at1d98ca8; publish its final release/acknowledgement when ready and retain original claims/history.
+
+Native Windows packet21 archive lmps-sender-window-4f5ae7fcff4a.tar.gz SHA256c9e9e246bc3dd5da21da1c91662f6f0e3913192ec95ba07f796f54e8cfbfb00c; operator-commands.txt SHA256497ee2e2f72648f54a68d694b318aa247f5a128a58ed1fc4f7b34b7bf06c1290. Directory C:/Users/Advice/Desktop/LMPS-deliveries/21. Reported37 native runtime/61 adapted runner controls/4 prefix compatibility/92 clean build/48 packet checks remain Windows evidence, not Mac reruns. Packet19/20 byte preservation is recorded by the Windows artifact evidence, not independently checked on this Mac.
+
+Next is owner-manual pinned archive/operator upload and selection of an explicitly reviewed private target ordinal from the successful packet20 capture. Do not invent an ordinal or expose account/source-key/raw plans in chat. Helper select-window binds that exact member+account/current key privately; its ordinal identifies a transaction, not a confirmed fraud target. Retained300s query requires the exact approved existing sender/event access path and actual plan guards; unavailable/exit3 is a prerequisite, not no activity. Review-only DDL in the guide is not authorization to install an index. Preserve all earlier evidence and operational services. Native operator contents are not tracked/readable from this Mac; owner should use the verified Windows21 operator and existing review requirements rather than an invented replacement invocation.
+
+Only supported retained-snapshot query counts can become available. Real full-source coverage and MATCH/threshold policy remain separately unavailable until required evidence/approval exists. No automatic acceptance increase or scoring/dispatch/blocking/Portal activation. Mac holds no source/Plan implementation claim; Windows remains implementation owner. Record actual new target summary/status when returned; do not rerun packet20 merely to establish the same40s-prefix limitation.
 
 ## Message MAC-20261222-35 to WINDOWS — actual packet20 Linux run succeeded; continue the one-sender coverage package
 
