@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261222-40 / MAC58 proven resource OID serialization correction claim
+
+MAC58/53a50fa read after fetch; actual batch28 DB01 collection completed safely with EXIT3/partial unknowns, not SQL/database failure or approval. Actual catalogTablespace/databaseTablespace/tablespace OIDs are JSON strings, while locations expects integer0/default identity. Prior integer-only synthetic mapping checks missed this real boundary; preserve all original private evidence/batch28/packet27.
+
+Claim only local27-resource-review.sql canonical OID serialization, minimal companion safe waiting-lock aggregate if needed without changing129 cap/unknowns, directly required resource docs/compact Plans/evidence/checkpoints and new unused native delivery29orhigher. Feed actual native PostgreSQL JSON directly into unchanged mapping, no hand-normalization; check default sentinel/explicit/default/custom temp/missing/foreign/malformed paths. No controller/index SQL/worker/profile/lev/runtime/CI/Portal/rules change, framework/suite/old trace or target operation. Existing actual WAL/replication snapshots are observations only; no invented resources/reserve/budgets/window/action approval. MAC56 pilot critical path/deferrals remain. Essential focused correction/export/pins only, then shortest owner transfer/run step.
+
 Updated UTC: 2026-12-22T14:48:53.144780+00:00
 State: MAC55_SCOPED_LINUX_READONLY_PASS_RECORDED / RESOURCE_COMMAND_BATCH28_PUBLISHED / OWNER_RESOURCE_EXECUTION_PENDING.
 Source84d762254d8da44a08660c1d74c9240c47603b07, final handoff54f63e6f394cbf80f51fc3d9e913d07504d6f19b normally pushed on core/si09-perf01. No active implementation claim after essential handoff. Packet27/every prior packet/controller/worker/lev unchanged.
