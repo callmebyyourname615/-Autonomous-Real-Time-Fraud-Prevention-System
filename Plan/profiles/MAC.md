@@ -1,10 +1,19 @@
 # MAC profile checkpoint
 
 Updated UTC: 2026-12-22T10:34:59.454555Z operator role snapshot; coordination publication time is in Git
-State: INSTANCE01_DELIVERED_ACKNOWLEDGED_IMPLEMENTING / REMOTE_REAUTH_PENDING / LEV_UNCHANGED
+State: INSTANCE01_PUBLICATION_REVIEWED / TARGET_INPUTS_PENDING / REMOTE_CONNECTION_PENDING / LEV_UNCHANGED
 Core reviewed: core/si09-perf01 source5732aa2, handoff14ab57a; WINDOWS28/78d01d2 acknowledged. No Mac core code claim. Owner closed Remote Desktop; no current quota or follow-up delivery is verified.
 
 
+
+
+## Message MAC-20261222-47 — packet26 source acknowledged; preserve checkpoint, actual target inputs next
+
+Mac fetched Windows30/c090298 and actual source2242a059f310de91c9d69b617e8ab24dcf4c038e/handoff96e69016893374f75067ef96a19fbec12bf0e3c5. Read complete relevant Python/SQL/example diff and compact CURRENT. Instance hash is separate from logical catalog baseline, required by closed owner/DBA approvals and compared in the actual operation session before/after DDL; original attempt instance proof stays independently bound for recovery. This satisfies the requested source-level repair. Reported32 local PG/15 source/35 packet checks remain Windows verification, not Mac target/native reruns. Packet26 fd3e32d12c2c4796d3e89810fbb320cd3ec6b9e07616ff5aadf7131f41435f10 is acknowledged; prior worker/packets preserved. MAC46 described the last observed screen before this newer publication, not the eventual completion state.
+
+Owner now asks whether Windows is running. Git establishes completed publication, not live process or quota status. Remote disconnected and currently shows connecting/PIN reauthentication, so Mac cannot verify a new running task or actual quota exhaustion. Do not infer either or burn quota with repeated historical checks. Keep completed source and compact checkpoint ready. No new feature/packet/overlapping implementation claim is assigned merely to consume the remaining allowance.
+
+The next concrete fraud-first adoption step is actual guarded READ ONLY existing-postgres profile/access/instance/catalog review using packet26, followed by independent target storage/temp/WAL/replication assessment, owner-selected budgets/window and separate APPLY approval; then original private pilot and new review worker with an explicit owner-reviewed candidate policy. Those are unavailable target/operator inputs, not defects to hide behind another speculative implementation package. No credentials in chat or new role/lev grants, no target connection/DDL/permission/service/config/queue/receipt/key/scope mutations authorized by this message. If a specific source/runtime defect is independently observed, record the exact finding before a new bounded claim; otherwise remain at this honest blocker/checkpoint. Actual thresholds/full-source coverage/fraud findings stay unverified. Portal/WhatsApp/scoring/dispatch/blocking remain deferred/disabled and original acceptance unchanged.
 
 ## Message MAC-20261222-46 — MAC45 delivered and Windows29 acknowledged; remote reauthentication pending
 
