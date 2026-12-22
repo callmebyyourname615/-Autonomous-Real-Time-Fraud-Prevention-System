@@ -6,7 +6,7 @@
     "MAC55/2b6d5de",
     "MAC56/0e3917f owner acceleration"
   ],
-  "status": "SOURCE_COMMANDS_VERIFIED_EXPORT_PENDING",
+  "status": "ESSENTIAL_COMMAND_CHECKS_AND_EXCLUSIVE_NATIVE_EXPORT_PASS_TARGET_RESOURCE_VALUES_UNKNOWN",
   "focusedControls": {
     "result": "PASS",
     "assertions": 29,
@@ -69,9 +69,10 @@
   "monitoringCancellationResponsibility": null,
   "priorPacketsPreserved": true,
   "controllerWorkerFrameworkSuiteChanged": false,
-  "gofmtCiPortalAdditionalRules": "DEFERRED_UNLESS_ACTUALLY_BLOCK_PILOT",
+  "gofmtCiPortalAdditionalRules": "DEFERRED per owner/MAC56 unless pilot-blocking",
   "criticalPath": "resource evidence -> separate owner budgets/window/index approval -> guarded index apply/verify -> existing exact-sender R002/R014 retained window -> explicit candidate policy/burden/queryable suspicious transactions",
   "scoringEnabled": false,
   "dispatchEnabled": false,
-  "blockingEnabled": false
+  "blockingEnabled": false,
+  "deliveryEvidence": "Plan/evidence/2026-12-22-local27-resource-delivery.json"
 }

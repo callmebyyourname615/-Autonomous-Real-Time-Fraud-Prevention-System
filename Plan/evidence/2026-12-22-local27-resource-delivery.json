@@ -1,0 +1,46 @@
+{
+  "task": "LOCAL27.RESOURCE_READONLY_HANDOFF.DELIVERY",
+  "sourceCommit": "84d762254d8da44a08660c1d74c9240c47603b07",
+  "createdAt": "2026-12-22T14:45:39.195725+00:00",
+  "batch": 28,
+  "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\28",
+  "files": {
+    "local27-resource-evidence.txt": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\28\\local27-resource-evidence.txt",
+      "sha256": "6ffd36b065584890c82ef791385c688bbec21dc3ac4c6fdab386af4766547217",
+      "bytes": 11083
+    },
+    "local27-resource-review.sql": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\28\\local27-resource-review.sql",
+      "sha256": "5889de5ae2a2d154efd0fdefffc399550f82c5b4da0754509b981c8721b1649e",
+      "bytes": 4281
+    },
+    "README.md": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\28\\README.md",
+      "sha256": "1022489650f33167080f18924ebec7157502e3a626934e152f48b48e3f244ac1",
+      "bytes": 1969
+    },
+    "SHA256SUMS": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\28\\SHA256SUMS",
+      "sha256": "3a0bc6cbb0facb65877f2881db41491bff96622d4e1caa3f1d9928ce63f89f32",
+      "bytes": 190
+    },
+    "upload-resource-evidence.ps1": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\28\\upload-resource-evidence.ps1",
+      "sha256": "4528040a61395aaa591595622953e9319a94a36e5230f67baa793c1502214f4d",
+      "bytes": 1775
+    }
+  },
+  "result": "EXPORTED_EXACT_SOURCE_LF_SYNTAX_AND_PRIOR_PACKET_HASHES_PASS",
+  "essentialControls": 29,
+  "nativeMetadataSqlChecks": 3,
+  "actualNewTargetResourceExecution": false,
+  "actualResourceValues": "UNKNOWN",
+  "approvalBudgetsWindow": "NOT_SELECTED",
+  "priorDeliveriesUnchanged": true,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "windowsPowerShellParser": "PASS actual exported uploader; not executed",
+  "newTargetResourceExecution": false
+}
