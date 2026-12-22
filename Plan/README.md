@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-MAC62 actual scoped original-controller RECOVER/APPLY/VERIFY all0 recorded; index80825 valid/ready/live, original baseline/lev/instance unchanged.22 adapted new-command checks PASS; native command-only delivery30 verified for Mac app01 presence/PREFLIGHT/RUN using existing packet25 ordinal0 POLICY=NONE. No new worker/repack/activation. See [CURRENT](CURRENT.md).
+MAC63 actual ORIGINAL immutable packet25 ordinal0/POLICY=NONE EXIT0 recorded in both Plans/checkpoints: authenticated complete retained-query R002=1/R014=1 for old historical window, fullSourceCount null/coverageUNVERIFIED/policy unavailable. Batch30 NOT run on target; no live monitoring, activation or rerun. Multi-sender/thresholds await owner choice. See [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
 

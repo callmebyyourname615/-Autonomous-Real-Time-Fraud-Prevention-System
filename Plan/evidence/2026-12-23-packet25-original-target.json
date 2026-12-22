@@ -1,0 +1,104 @@
+{
+  "taskId": "PILOT25.TARGET_ORIGINAL_RUNNER_ORDINAL0_POLICY_NONE",
+  "recordedAt": "2026-12-22T17:29:58.911540+00:00",
+  "evidenceKind": "Actual Mac/owner app01 execution recorded in MAC63/46c08d6; no Windows target execution or rerun",
+  "host": "app01",
+  "packetSource": "5732aa2e6a459ad276cb6fae334f66ff51dac470",
+  "archiveSha256": "4630f70d7d2d956488d2e772f08fb52be3b46b1a95c2086dbf5dbaea3517ae69",
+  "checksumCompanionSha256": "ab31e04dfd9c372308c2d892df5350d07fbac7485301cdabe07a7752b77e5363",
+  "workerSha256": "f4637c1fae59ab88193a01e01b8ff28b5c2f4657593417b9ff0cdc442c4dee65",
+  "actualPresenceBefore": "Packet25 archive/release absent; existing ordinal0 request present",
+  "staging": "Unchanged original25 verified before SCP to fresh0700 upload; outer hash/safe16-regular-file archive/fresh root-private extraction/all15 manifest entries/source-worker pins PASS before helper import",
+  "requestSelection": "Existing private five-field request validated against original packet20 capture ordinal0 in memory; exact source key/sender/latest unambiguous revision, no replacement/renewal/normalization/substitution",
+  "requestBasename": "window-request-ee76589a6c247fb7335c567a.json",
+  "eventFrom": "2026-12-22T04:07:25Z",
+  "eventUntil": "2026-12-22T04:12:25.000000001Z",
+  "snapshotAt": "2026-12-22T17:23:32.639596Z",
+  "temporalBasis": "RETROSPECTIVE_OLD_SELECTED_EVENT_WINDOW_AT_LATER_SNAPSHOT_NOT_LIVE_MONITORING_OR_ORIGINAL_KNOWLEDGE_PROOF",
+  "runner": "ORIGINAL_PINNED_PACKET25_run-sender-input.sh",
+  "invocations": 1,
+  "policy": "NONE",
+  "exitCode": 0,
+  "state": "SENDER_INPUT_OFFLINE_SAMPLE_COMPLETE_NO_ACTIVATION",
+  "actualLinuxDockerPath": "Collection/preparation/UID10001 new-history handoff/network-none no-DB offline evaluator/private review-candidates publication PASS for this exact run",
+  "batch30CompanionExecutedOnTarget": false,
+  "batch30TargetCertification": "NOT_ESTABLISHED_LOCAL_ADAPTED_CHECKS_ONLY",
+  "configuration": "ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b",
+  "selectedIndex": "transfer_outbox_sender_event_v1",
+  "collection": {
+    "candidateRows": 2,
+    "candidateKeys": 1,
+    "revisionRows": 2,
+    "examinedKeys": 1,
+    "capturedRevisions": 1,
+    "selectedTargets": 1,
+    "overflowFlags": [
+      false,
+      false
+    ],
+    "conflictingKeys": 0,
+    "excludedSenderKeys": 0,
+    "excludedScopeKeys": 0,
+    "futureRows": 0,
+    "verifiedReceiptAndAckAtCapture": 1,
+    "missingCurrentReceipt": 0
+  },
+  "windowEvidence": {
+    "collectorAuthenticated": true,
+    "retainedQueryComplete": true,
+    "state": "AUTHENTICATED_RETAINED_SNAPSHOT_QUERY_COMPLETE_REAL_COVERAGE_UNVERIFIED"
+  },
+  "rules": {
+    "R002": {
+      "windowSeconds": 60,
+      "retainedQueryCount": 1,
+      "fullSourceCount": null
+    },
+    "R014": {
+      "windowSeconds": 300,
+      "retainedQueryCount": 1,
+      "fullSourceCount": null
+    }
+  },
+  "dataScope": "SNAPSHOT_VISIBLE_RETAINED_OUTBOX;EXACT_SENDER;CURRENT_APPROVED_MEMBER_PAIRS;NOT_ALL_REAL_TRANSACTIONS",
+  "coverage": "UNVERIFIED",
+  "originalCountMatchAuthoritativeMatches": "NULL_UNAVAILABLE",
+  "retainedReview": {
+    "policyState": "POLICY_UNAVAILABLE",
+    "requestedComparisons": 2,
+    "availableComparisons": 0,
+    "unavailableComparisons": 2,
+    "candidateComparisons": null,
+    "belowCandidateThresholdComparisons": null,
+    "states": {
+      "UNAVAILABLE": 2
+    }
+  },
+  "limitations": [
+    "Retention/purge continuity unproven",
+    "Source capture/reconciliation closure unproven",
+    "Late arrival/correction closure unproven",
+    "observed_at is not commit/external knowledge",
+    "Current receipt/ACK is not historical knowledge",
+    "Outside approved member pairs unavailable",
+    "One sender/count1 cannot calibrate thresholds/burden/false-positive-rate/accuracy/recall; null candidate eligibility is neither zero candidates nor no fraud"
+  ],
+  "preservation": {
+    "originalConfigKeyRequestAdminEnvOwnerGroupModeContentFingerprintsEqual": true,
+    "rawValuesReturned": false,
+    "allPriorPacketsFilesPreserved": true,
+    "noNewRequestPolicyKeyReceiptQueueServiceLevChange": true
+  },
+  "privateReviewArtifactExists": true,
+  "privateEvidence": "All raw/summary/partial/driver/runtime evidence retained on app01; exact new evidence directory not supplied, not invented",
+  "processExited": true,
+  "detachedPilotOrDaemon": false,
+  "liveMonitoring": false,
+  "thresholdsOrMultiSenderExpansion": "PENDING_OWNER_CHOICE_NO_DEFAULTS_OR_APPROVAL",
+  "productionReady": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "acceptanceDenominators": "UNCHANGED",
+  "thisHandoff": "DOCUMENTATION_ONLY_NO_IMPLEMENTATION_PACKET_SUITE_MANUAL_OR_TARGET_RERUN"
+}
