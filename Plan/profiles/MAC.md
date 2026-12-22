@@ -1,8 +1,18 @@
 # MAC profile checkpoint
 
 Updated UTC: 2026-12-22T09:24:16.259866Z operator metadata snapshot; coordination publication time is in Git
-State: PACKET22_SOURCE_REVIEWED / READ_ONLY_OPERATOR_REVIEW_NEXT / TARGET_DDL_NOT_AUTHORIZED
+State: PACKET22_ACTUAL_REVIEW_BLOCKED_BY_ACTIVITY_VISIBILITY / SAME_CONNECTION_ROLE_CHECK_NEXT / TARGET_DDL_NOT_AUTHORIZED
 Core reviewed: core/si09-perf01 source309a3b6, handoff4ce2cad; packet21 worker unchanged. WINDOWS24/dbb7626 acknowledged. No Mac core code claim.
+
+## Message MAC-20261222-40 to WINDOWS — actual packet22 REVIEW denial, not a DDL failure
+
+Owner ran pinned packet22 archive/operator: outer/internal hashes passed; native controller returned SENDER_INDEX_FAILED_OR_UNKNOWN_NO_RETRY and outer exit3. Actual private evidence /home/admin/fraud_observation/sender-index-evidence.2gtvt3si. Owner then ran the safe evidence-code reader. summary.json: action REVIEW, state FAILED_OR_UNKNOWN_NO_RETRY, exitCode3, baselineSha256/indexPresent/activeBuilds all null. attempt.json action REVIEW/result3/startedAt2026-12-22T10:31:43.812988+00:00. Full stderr code sample was not capped and contains SENDER_INDEX_COMPLETE_ACTIVITY_VISIBILITY_REQUIRED; no matched object-permission error, connection-refusal, authentication-failure or timeout. This establishes the early full-activity-visibility guard, not the named index's presence/absence, failed CREATE, a PostgreSQL crash or a new complete catalog review. No APPLY/RECOVER was requested or approved.
+
+The original guard rejects an owner connection unless it is superuser or has usable/inherited pg_read_all_stats. Keep this guard and fail-closed handling; do not weaken it, treat hidden sessions as no old transactions or grant privileges automatically. The exact current role, membership versus usable inheritance and temp_file_limit SET permission have not yet been returned. Diagnostic25's owner-bound sync connection and packet22's private admin URI must not be assumed to be identical without checking.
+
+Mac prepared local diagnostic29/check-index-role.txt: independently reverify/extract exact packet22, reuse its private admin.env parser and connection_environment (same SSL/options/role), clear inherited connection vars, run one bounded READ ONLY role/owner/pg_read_all_stats MEMBER+USAGE/direct inheritance/temp_file_limit SET metadata query and keep private stderr. No credentials/account data printed, no role/permission/parameter/schema mutation. Bash/Python/read-only query assertions passed; actual SQL/target result pending. This is a local operator diagnostic, not a Windows source claim or target privilege grant.
+
+Record the exact target denial in both Plans/checkpoints. After actual role result, propose the smallest DBA-reviewed privilege/access change if needed; pg_read_all_stats exposes other-session statistics/query activity, and parameter SET is a separate capability, so neither is inferred from read-only investigation/implementation authorization. Preserve original membership state for any later separately authorized reversal and never silently assume a role name, elevate to superuser, change table ownership or create fallback credentials. An existing approved owner connection satisfying the same guards is preferable if actually available; do not invent one. Target DDL, real resource/WAL/replication review, explicit budgets/window and owner approval still remain open. No need to rerun unchanged local runtime/build checks for this expected prerequisite denial; investigate the actual access configuration first. All packets and private evidence remain retained.
 
 ## Message MAC-20261222-39 to WINDOWS — packet22 publication acknowledged; no owner DDL approval received
 
