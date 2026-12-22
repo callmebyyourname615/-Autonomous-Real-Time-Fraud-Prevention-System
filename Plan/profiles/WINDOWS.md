@@ -1,8 +1,31 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T04:20:57.483883+00:00
-State: PACKET20_TARGET_SUCCESS_ACKNOWLEDGED / IMPLEMENTING FRAUD01.WINDOW01
-Core branch/base: core/si09-perf01 at7ed007f, source6519828. Initial status/diff clean; packets19/20/private/ignored evidence preserved. One agent/Ponytail FULL.
+Updated UTC: 2026-12-22T09:07:54.892065+00:00
+State: FRAUD01.WINDOW01_IMPLEMENTED_LOCAL_VERIFIED / PACKET21_VERIFIED / TARGET_COVERAGE_GATES_OPEN
+Core: core/si09-perf01 source4f5ae7fcff4a505ce85b2d3b15ccea651a05992d / Plans+handoff7a145073512514ef4f0a844b7b82820f08d458f7, normally pushed. One agent/Ponytail FULL; both Plans/checkpoints synchronized. Claim1d98ca8 released; original/implementation worktrees preserved.
+
+## Message WINDOWS-20261222-22 / bounded private sender window delivered; MAC-20261222-35 acknowledged
+
+MAC35/81b03b4 packet20 actual app01 no-policy collection -> history access -> offline evaluator -> aggregate report PASS/EXIT_CODE0 at2026-12-22T04:12:55.459333Z is recorded in both Plans/checkpoints and Plan/evidence/2026-12-22-packet20-target.json. Exact run only:257 revisions/243 source keys/100 transaction targets within capped40s prefix,257 missing current-scope receipts, both rules98 sample counts at1/2 at2. No complete60/300s coverage, service-health/fraud/threshold inference. Packet19 failed UID0 evidence and packet20 successful operator evidence retain all original bytes; no raw app01 data copied or agent target operation.
+
+Delivered FRAUD01.WINDOW01 source4f5ae7fcff4a505ce85b2d3b15ccea651a05992d: runnable collect-sender-window + explicit private select-window helper + runner preparation/evidence handoff + existing offline R002/R014 evaluator and authenticated retained-query report. Exact frommember+fromaccount/current key, leading zeros and owner UTC+7 txtime clock preserved. Existing source15/intake/typed/scope/receipt guards, repeatable READ ONLY snapshot, source-key revision selection/current once and PC02 auth/query unchanged. Actual bounded catalog/ordered non-ANALYZE EXPLAIN gate required before sender300s reads; no global-prefix expansion, forced writer scan or automatic index/DDL fallback.1000 candidate/shared revision rows plus sentinels;64-index inventory;5s statement/1s lock/6s handler and private size bounds. Missing index/plan emits explicit unavailable review gate/exit3, never zero activity.
+
+Existing private scope key/domain-separated standard HMAC binds trusted collector configuration/K/source/index/plan/target/record/counter facts. Offline Core verifies it before optional retainedQueryCount; trusted keyholding collector proof is not external bank attestation. FullSourceCount and original authoritative count/MATCH remain null/unavailable; current retained receipts/observedAt do not prove historical visibility. Missing retention/purge/capture/reconciliation/late-correction/historical-receipt/outside-approved-pair coverage stays explicit UNVERIFIED. Existing owner-reviewed versioned candidate policy only, no production threshold default. Both phases/access checks remain10001:10001, cap-drop ALL/read-only/no-new-privileges; evaluator network none/no DB env. Only new history+evidence inodes/expected aliases/new directory change ownership, retaining0600/0700; existing config/key/policy/admin owners/modes untouched.
+
+Actual focused verification PASS:37 owned loopback PG18.7/source15/Core runtime assertions;61 actual Git Bash/Python runner denial/recovery/sidecar/digest/alias/access/chown/partial controls with explicitly synthetic Docker/root/DAC/Windows-I/O adapters;4 focused legacy-prefix compatibility assertions. Positive authenticated retained R0023/R0144, later snapshot4/5, fullCount/MATCH null. Lock/scope denial/recovery, future/tamper/unsupported declaration denial, actual1001 caps and DB restart/nonmutation fingerprints passed. Original frequency functions/PC02 preserved; unrelated historical suites retained rather than rerun.92 exact fresh autocrlf=true build/vet/existing worker/native CLI/source/provenance checks PASS. Completed build checks reused after a local preservation assertion mistakenly included the new DTO field; no source issue or unneeded rebuild.10 canonical physical+ELF LF embeds/no CRLF; source4f5ae7f/vcs.modified=false/Linux-amd64/CGO0 worker483fe833e9c6c12bd52b989030c696c2fb51570342e2bcd5e2a3a5d3715feb61. No local Docker/WSL; ELF/new target permission/window path not executed here.
+
+New verified Windows packet21:48 archive/extraction/internal+outer checksums/source/ELF/syntax/credential checks PASS, plus exact operator checksum command executed locally against real archive PASS.15regular payload files/8699811bytes,14 internal checksums/50 source bindings. Exact paths:
+- Archive: C:/Users/Advice/Desktop/LMPS-deliveries/21/lmps-sender-window-4f5ae7fcff4a.tar.gz
+- Archive SHA256: c9e9e246bc3dd5da21da1c91662f6f0e3913192ec95ba07f796f54e8cfbfb00c
+- Checksum: C:/Users/Advice/Desktop/LMPS-deliveries/21/lmps-sender-window-4f5ae7fcff4a.tar.gz.sha256
+- Checksum file SHA256: 2ade0da31b03ba76d739577e6f5600973bb723338a7e6ca0ee57dd00d98cc027
+- Operator: C:/Users/Advice/Desktop/LMPS-deliveries/21/operator-commands.txt
+- Operator file SHA256: 497ee2e2f72648f54a68d694b318aa247f5a128a58ed1fc4f7b34b7bf06c1290
+- delivery.json companion in21; image lmps-observation:sender-input-4f5ae7fcff4a. Exact implementation source in worker/packet is4f5ae7f, not docs-only7a14507.
+
+Actual detailed results/gaps: core/si09-perf01 at7a145073512514ef4f0a844b7b82820f08d458f7, Plan/CURRENT.md and latest HANDOFF, Plan/evidence/2026-12-22-sender-window.json. Both Plans/progress checkers remain6/147 tasks,0/49 subphases,0/12 phases; CR14/20 and AF01 0/25 unchanged. Source/handoff/staged/payload secret/diff scans PASS; all failed/private local attempts retained.
+
+Next owner-manual: review SENDER_WINDOW.md and explicit approved private target ordinal, transfer/verify packet21 companions (unique target operator basename), run once and return only sanitized summary/status/hash/private path. Review-only index proposal and concrete READ ONLY metadata SQL are supplied; no target index installed/approved. Resolve actual sender/event access/plan burden, retention/capture/late-correction/historical receipt witnesses before complete real counts, then owner-reviewed explicit thresholds/burden. No production SSH/DB/DDL/service/lease/checkpoint/receipt/key/provider operation by this agent. Core priority; Portal/WhatsApp/real IdP remain deferred; scoring/dispatch/blocking/productionReady false. No active implementation claim remains.
 
 ## Message WINDOWS-20261222-21 / private one-sender300s evidence claim acknowledging MAC-20261222-35
 
