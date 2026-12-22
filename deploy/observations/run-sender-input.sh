@@ -36,13 +36,21 @@ capture_sender() {
   fi
 }
 capture_sender image-build.log docker build -t "$sender_image" .
-capture_sender image-worker.sha256 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+capture_sender image-worker.sha256 docker run --rm --network none --read-only --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges \
   --entrypoint /usr/bin/sha256sum "$sender_image" /app/fraud-worker
 read -r sender_expected_hash _ < <(sha256sum fraud-worker)
 read -r sender_image_hash _ < "$sender_output/image-worker.sha256"
 if [ "$sender_expected_hash" != "$sender_image_hash" ]; then echo SENDER_INPUT_IMAGE_WORKER_MISMATCH; exit 1; fi
 
-capture_sender capture.json docker run --rm --interactive --network host --read-only --user 0:0 \
+capture_sender access-paths.bin python3 sender-input.py access-paths "$sender_root/private/intake.json" "$sender_policy"
+sender_access_paths=()
+while IFS= read -r -d '' sender_access_path; do sender_access_paths+=("$sender_access_path"); done < "$sender_output/access-paths.bin"
+sender_access_check='test "$(id -u):$(id -g)" = "10001:10001" || exit 1; for path do test -f "$path" && test ! -L "$path" && test -r "$path" && test "$(stat -c %a "$path")" = 600 || exit 1; done; echo SENDER_INPUT_ACCESS_CONFIRMED_UID10001_GID10001'
+capture_sender collection-access.log docker run --rm --network none --read-only --user 10001:10001 \
+  --cap-drop ALL --security-opt no-new-privileges --entrypoint /bin/sh \
+  --mount "type=bind,src=$sender_root/private,dst=/run/observer,readonly" \
+  "$sender_image" -c "$sender_access_check" -- "${sender_access_paths[@]}"
+capture_sender capture.json docker run --rm --interactive --network host --read-only --user 10001:10001 \
   --cap-drop ALL --security-opt no-new-privileges \
   --env-file "$sender_root/admin.env" --env LMPS_ENV=observation-shadow \
   --env LMPS_OBSERVATION_DATABASE_URL= --env LMPS_OBSERVATION_QUERY_DATABASE_URL= \
@@ -56,10 +64,16 @@ else
   if [ "$sender_result" -eq 3 ]; then echo SENDER_INPUT_NO_TARGETS_NO_FRAUD_CONCLUSION; fi
   exit "$sender_result"
 fi
+capture_sender history-handoff.log python3 sender-input.py handoff-history "$sender_output"
+capture_sender evaluation-access.log docker run --rm --network none --read-only --user 10001:10001 \
+  --cap-drop ALL --security-opt no-new-privileges --entrypoint /bin/sh \
+  --mount "type=bind,src=$sender_root/private,dst=/run/observer,readonly" \
+  --mount "type=bind,src=$sender_output,dst=/run/capture,readonly" \
+  "$sender_image" -c "$sender_access_check" -- "${sender_access_paths[@]}" /run/capture/source-history.ndjson
 sender_policy_path=""
 if [ -n "$sender_policy" ]; then sender_policy_path="/run/observer/$sender_policy"; fi
 # No env-file, database credentials, network or writable source mounts reach the evaluator.
-capture_sender evaluation.json docker run --rm --interactive --network none --read-only --user 0:0 \
+capture_sender evaluation.json docker run --rm --interactive --network none --read-only --user 10001:10001 \
   --cap-drop ALL --security-opt no-new-privileges --env LMPS_ENV=observation-shadow \
   --env LMPS_OBSERVATION_SOURCE_HISTORY_FILE=/run/capture/source-history.ndjson \
   --env "LMPS_OBSERVATION_SENDER_POLICY_FILE=$sender_policy_path" \

@@ -80,6 +80,55 @@ def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
 
 
+def access_paths(config_path, policy):
+    config = decode(private_read(config_path, 65536))
+    require(isinstance(config.get("keys"), list) and 1 <= len(config["keys"]) <= 8, "SENDER_INPUT_KEY_PATH_INVALID")
+    paths = ["/run/observer/intake.json"]
+    for key in config["keys"]:
+        name = key.get("file") if isinstance(key, dict) else None
+        require(isinstance(name, str) and name not in ["", ".", ".."] and "\0" not in name
+                and Path(name).name == name, "SENDER_INPUT_KEY_PATH_INVALID")
+        paths.append("/run/observer/" + name)
+    if policy:
+        require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}\.json", policy), "SENDER_INPUT_POLICY_PATH_INVALID")
+        paths.append("/run/observer/" + policy)
+    return paths
+
+
+def handoff_history(directory):
+    directory = Path(directory)
+    require(os.name == "posix" and os.geteuid() == 0 and directory.name.startswith("sender-input-evidence."),
+            "SENDER_INPUT_NEW_CAPTURE_DIRECTORY_REQUIRED")
+    query = decode(private_read(directory / "sender-query.json", 65536))
+    history = private_read(directory / "source-history.ndjson", 16 * 1024 * 1024)
+    require(sha(history) == query["inputSha256"], "SENDER_INPUT_HISTORY_HASH_MISMATCH")
+    parent_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        parent = os.fstat(parent_fd)
+        require(parent.st_uid == 0 and stat.S_IMODE(parent.st_mode) == 0o700, "SENDER_INPUT_NEW_CAPTURE_DIRECTORY_REQUIRED")
+        history_fd = os.open("source-history.ndjson", os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent_fd)
+        try:
+            original = os.fstat(history_fd)
+            partial = os.stat("source-history.ndjson.partial", dir_fd=parent_fd, follow_symlinks=False)
+            require(stat.S_ISREG(original.st_mode) and stat.S_ISREG(partial.st_mode)
+                    and (original.st_dev, original.st_ino) == (partial.st_dev, partial.st_ino)
+                    and original.st_uid == 0 and original.st_nlink == 2 and stat.S_IMODE(original.st_mode) == 0o600,
+                    "SENDER_INPUT_HISTORY_PUBLICATION_INVALID")
+            # publish() retains two names for this one new inode; fchown changes both, never existing secrets.
+            os.fchown(history_fd, 10001, 10001)
+            updated = os.fstat(history_fd)
+            require((updated.st_uid, updated.st_gid, stat.S_IMODE(updated.st_mode)) == (10001, 10001, 0o600),
+                    "SENDER_INPUT_HISTORY_HANDOFF_FAILED")
+        finally:
+            os.close(history_fd)
+        os.fchown(parent_fd, 10001, 10001)
+        updated = os.fstat(parent_fd)
+        require((updated.st_uid, updated.st_gid, stat.S_IMODE(updated.st_mode)) == (10001, 10001, 0o700),
+                "SENDER_INPUT_DIRECTORY_HANDOFF_FAILED")
+    finally:
+        os.close(parent_fd)
+
+
 def validate_capture(capture):
     require(isinstance(capture, dict) and set(capture) == {"contract", "evidenceJson", "evidenceSha256", "history", "query"})
     require(capture["contract"] == CAPTURE and isinstance(capture["evidenceJson"], str) and isinstance(capture["history"], str))
@@ -197,6 +246,14 @@ def summarize(capture, result):
 
 
 def main(argv):
+    if len(argv) == 3 and argv[0] == "access-paths":
+        for path in access_paths(argv[1], argv[2]):
+            sys.stdout.buffer.write(path.encode("utf-8") + b"\0")
+        return 0
+    if len(argv) == 2 and argv[0] == "handoff-history":
+        handoff_history(argv[1])
+        print("SENDER_INPUT_NEW_HISTORY_READY_UID10001_GID10001")
+        return 0
     if len(argv) == 2 and argv[0] == "image":
         packet = decode(Path(argv[1]).read_bytes())
         require(packet["contract"] == "lmps-sender-input-packet-v1" and re.fullmatch("[0-9a-f]{40}", packet["sourceCommit"]))
