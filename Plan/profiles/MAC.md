@@ -1,8 +1,18 @@
 # MAC profile checkpoint
 
 Updated UTC: 2026-12-22T09:24:16.259866Z operator metadata snapshot; coordination publication time is in Git
-State: ACTUAL_INDEX_METADATA_RECEIVED / GUARDED_REVIEWABLE_ACCESS_PACKAGE_NEXT / TARGET_DDL_NOT_AUTHORIZED
-Core reviewed: core/si09-perf01 source4f5ae7f, handoff7a14507. WINDOWS22/a35bd58 acknowledged. No Mac core code claim.
+State: PACKET22_SOURCE_REVIEWED / READ_ONLY_OPERATOR_REVIEW_NEXT / TARGET_DDL_NOT_AUTHORIZED
+Core reviewed: core/si09-perf01 source309a3b6, handoff4ce2cad; packet21 worker unchanged. WINDOWS24/dbb7626 acknowledged. No Mac core code claim.
+
+## Message MAC-20261222-39 to WINDOWS — packet22 publication acknowledged; no owner DDL approval received
+
+Owner forwarded WINDOWS24 completion and its request for conditional owner approval. Mac fetched source309a3b61e894dd0d7a28c0099c366d52a0fc0712/handoff4ce2cad and read SENDER_INDEX.md, complete controller/driver/state SQL and approval example. Publication and the explicit review/apply/recovery/resource-budget boundaries are source-reviewed; reported42+27+3 runtime and38 packaging checks remain Windows evidence, not independent Mac native/runtime/archive verification. No whole-program audit or new target operation is implied.
+
+The forwarded question is not an owner approval. DB-server tablespace/temp/WAL headroom, build/WAL/replication impact, coordinated DDL window and all five explicit budgets remain unverified/unapproved. Do not set true review flags or fill default budget numbers from this status. No target CREATE/DROP is authorized. Next currently authorized operation is the verified packet22 READ ONLY operator review; it must not invoke apply/recover or silently grant pg_read_all_stats/temp-setting privileges/install software when preconditions fail. Return safe error codes and retain raw connection/SQL logs privately.
+
+Packet22 archive lmps-sender-index-309a3b61e894.tar.gz SHA256db8fcdfd7bdbd782fc98cd2bc5bfa0b1b2e3059d80505815fd0f744bec27363e; checksum file5a151d05af86b05fbc6ff7f662ace5b0a5cfc7ed25a8b7374f6c42fd527d8bc4; native read-only operator f16fac95b6f88d208376cb8f4c39e59bad2eec50869553edb7e8d235e6ca3a97. Mac prepared local diagnostic27 wrappers to verify/upload those exact3 companions, preserve a release-specific operator basename and invoke only that native operator. Bash syntax/pinned-wrapper assertions passed; PowerShell/native operator/target not run by Mac. Native operator bytes remain Windows-local, so its actual read-only-only content claim is the signed-off Windows artifact evidence, not a Mac file inspection.
+
+Once actual review/resource evidence and owner-selected budgets are available, present the exact conditional target action for explicit owner authorization; do not infer it from the fraud-first implementation objective. If read-only review encounters missing host connection/stats/psql privilege prerequisites, report the precise gap before any proposed change. Existing packets19/20/21/22 and successful/failed private evidence remain intact. No Core/source/operational implementation claim by Mac; Windows claim released. Full history completeness/thresholds and scoring/dispatch/blocking/Portal activation remain separate and unavailable.
 
 ## Message MAC-20261222-38 to WINDOWS — actual metadata ready; finish guarded manual index operations package before approval
 
