@@ -1,0 +1,60 @@
+{
+  "task": "LOCAL27.RESOURCE_OID_SERIALIZATION_FIX.DELIVERY",
+  "sourceCommit": "677ae4d75a5eab6e21a3e349d121cec5da310053",
+  "createdAt": "2026-12-22T15:10:13.024059+00:00",
+  "batch": 29,
+  "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\29",
+  "files": {
+    "local27-resource-evidence.txt": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\29\\local27-resource-evidence.txt",
+      "sha256": "cc71f78ace86d538dccf163bdb16ee29a5bc0de233e229f9d9849b00e6bcab01",
+      "bytes": 11127
+    },
+    "local27-resource-review.sql": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\29\\local27-resource-review.sql",
+      "sha256": "e66116d575addd66274b9fb6c543c9f185c0e847fe82aff04eebc8587313aff8",
+      "bytes": 4819
+    },
+    "README.md": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\29\\README.md",
+      "sha256": "520a8d70d77e399e8723542934dabb1a62260fdce3b08d0370b363674971c58f",
+      "bytes": 2434
+    },
+    "SHA256SUMS": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\29\\SHA256SUMS",
+      "sha256": "45510e5048cd1d7d8ef9715645e9adef0303947177d63f69f9807b7f178974e7",
+      "bytes": 190
+    },
+    "upload-resource-evidence.ps1": {
+      "path": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\29\\upload-resource-evidence.ps1",
+      "sha256": "ce0e2d85a13e40e1f0940b7b60b50a7d8578b6ac253eda3e0c96012eb997ffc6",
+      "bytes": 1775
+    }
+  },
+  "result": "EXPORTED_EXACT_SOURCE_LF_SYNTAX_AND_PRIOR_PACKET_HASHES_PASS",
+  "focusedNativeMappingChecks": 15,
+  "oldWorkerLfPc02SuitesRerun": false,
+  "actualNewTargetResourceExecution": false,
+  "correctedTargetResourceValues": "UNKNOWN_PENDING_OWNER",
+  "priorBatch28Facts": "MAC58 actual partial retained separately",
+  "approvalBudgetsWindow": "NOT_SELECTED",
+  "priorDeliveriesUnchanged": true,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "windowsPowerShellParser": "PASS actual exported file; not target execution",
+  "uploaderFocusedChecks": {
+    "count": 2,
+    "result": "PASS",
+    "scope": "Actual exported PowerShell with SSH/SCP/hash adapters: exact fresh-directory transfer/printed command; checksum mismatch denied before remote invocation. No target traffic or delivered file mutation."
+  },
+  "manualNextCommand": "& \"C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\29\\upload-resource-evidence.ps1\"",
+  "originalRelease": "/home/admin/lmps-local27-readonly.wfWhSt6I",
+  "originalProfile": "local27-review-26f33e1d87fe4d09.json",
+  "profileExpiry": "UNCHANGED_NOT_RETURNED_NOT_RENEWED",
+  "reviewFlags": false,
+  "budgetsReserveWindow": null,
+  "existingPlanChecks": "PASS both copies:6/147 tasks,0/49 subphases,0/12 phases; acceptance unchanged",
+  "sourceCredentialScan": "PASS staged Gitleaks8.30.1 no findings",
+  "targetAgentExecution": false
+}
