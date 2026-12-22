@@ -9,6 +9,7 @@ SELECT set_config('lmps_sender.action',:'action',false),
        set_config('lmps_sender.expected_actor',:'expected_actor',false),set_config('lmps_sender.expected_owner',:'expected_owner',false),
        set_config('lmps_sender.database',:'database',false),
        set_config('lmps_sender.expected_baseline',:'baseline',false),
+       set_config('lmps_sender.expected_instance',:'instance',false),
        set_config('lmps_sender.witness',:'witness',false),
        set_config('lmps_sender.script_set',:'script_set',false),
        set_config('lmps_sender.mutating',:'mutating',false),set_config('lmps_sender.applying',:'applying',false),
@@ -80,8 +81,12 @@ SELECT set_config('lmps_sender.owner_permissions_before',(:'sender_state'::jsonb
 DO $preflight$
 DECLARE s jsonb:=current_setting('lmps_sender.state')::jsonb; a text:=current_setting('lmps_sender.action');
 BEGIN
+ IF COALESCE(s->>'instanceSha256','') !~ '^[0-9a-f]{64}$'
+ THEN RAISE EXCEPTION 'SENDER_INDEX_PHYSICAL_INSTANCE_IDENTITY_REQUIRED'; END IF;
  IF (s->>'indexCount')::int>64 THEN RAISE EXCEPTION 'SENDER_INDEX_CATALOG_INVENTORY_CAPPED'; END IF;
  IF a IN ('APPLY','RECOVER') THEN
+  IF current_setting('lmps_sender.expected_instance') IS DISTINCT FROM s->>'instanceSha256'
+  THEN RAISE EXCEPTION 'SENDER_INDEX_REVIEWED_INSTANCE_CHANGED'; END IF;
   IF current_setting('lmps_sender.expected_baseline')<>s->>'baselineSha256'
   THEN RAISE EXCEPTION 'SENDER_INDEX_REVIEWED_BASELINE_CHANGED'; END IF;
   IF (s->>'activeBuilds')::int<>0 OR (s->>'waitingRelationLocks')::int<>0 OR (s->>'oldTransactions')::int<>0
@@ -135,6 +140,8 @@ COMMIT;
  DO $postflight$
  DECLARE s jsonb:=current_setting('lmps_sender.state')::jsonb; a text:=current_setting('lmps_sender.action');
  BEGIN
+  IF s->>'instanceSha256' IS DISTINCT FROM current_setting('lmps_sender.expected_instance')
+  THEN RAISE EXCEPTION 'SENDER_INDEX_REVIEWED_INSTANCE_CHANGED'; END IF;
   IF s->>'ownerPermissionsSha256' IS DISTINCT FROM current_setting('lmps_sender.owner_permissions_before')
   THEN RAISE EXCEPTION 'SENDER_INDEX_OWNER_PERMISSIONS_CHANGED_REVIEW_REQUIRED'; END IF;
   IF s->>'baselineSha256'<>current_setting('lmps_sender.expected_baseline')

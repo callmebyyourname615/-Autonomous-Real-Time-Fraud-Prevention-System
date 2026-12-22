@@ -41,6 +41,11 @@ WITH indexes AS (
            OR oid IN ('public.transfer'::regclass,'public.transfer_sync_staging'::regclass))
       AND oid IS DISTINCT FROM to_regclass('fraud_core.transfer_outbox_sender_event_v1')::oid)
  ) AS value
+), instance AS (
+ SELECT jsonb_build_object('contract','lmps-sender-index-instance-v1',
+  'serverAddress',inet_server_addr()::text,'serverPort',inet_server_port(),
+  'postmasterStartEpoch',extract(epoch FROM pg_postmaster_start_time()),
+  'database',current_database(),'databaseOid',(SELECT oid FROM pg_database WHERE datname=current_database())) AS value
 ), baseline AS (
  SELECT jsonb_build_object(
   'database',current_database(),'databaseOid',(SELECT oid FROM pg_database WHERE datname=current_database()),
@@ -68,6 +73,10 @@ SELECT baseline.value::text AS sender_baseline,
  encode(sha256(convert_to(baseline.value::text,'UTF8')),'hex') AS sender_baseline_sha,
  jsonb_build_object('contract','lmps-sender-index-state-v1','stage',:'stage',
   'snapshotAt',clock_timestamp(),'database',current_database(),'databaseInstance',pg_postmaster_start_time(),
+  'backendInstance',instance.value,
+  'instanceSha256',CASE WHEN instance.value->>'serverAddress' IS NOT NULL AND instance.value->>'serverPort' IS NOT NULL
+                   AND instance.value->>'postmasterStartEpoch' IS NOT NULL
+                  THEN encode(sha256(convert_to(instance.value::text,'UTF8')),'hex') END,
   'operationMode',current_setting('lmps_sender.operation_mode'),'actor',current_user,'session',session_user,
   'owner',(SELECT rolname FROM pg_roles WHERE oid=(SELECT relowner FROM pg_class WHERE oid='fraud_core.transfer_outbox'::regclass)),
   'ownerPermissionsSha256',(SELECT encode(sha256(convert_to(value::text,'UTF8')),'hex') FROM permissions),
@@ -87,6 +96,6 @@ SELECT baseline.value::text AS sender_baseline,
   'indexBytes',pg_indexes_size('fraud_core.transfer_outbox'),
   'backendPid',pg_backend_pid(),'backendStarted',(SELECT backend_start FROM pg_stat_activity WHERE pid=pg_backend_pid())
  )::text AS sender_state
-FROM baseline \gset
+FROM baseline CROSS JOIN instance \gset
 SELECT set_config('lmps_sender.state',:'sender_state',false),set_config('lmps_sender.baseline',:'sender_baseline_sha',false) \gset
 SELECT :'sender_state';

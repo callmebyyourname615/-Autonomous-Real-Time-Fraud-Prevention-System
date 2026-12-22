@@ -110,7 +110,7 @@ def connection_witness(connection):
 
 def approval(path, action, metadata, scripts, connection=None):
     value = decode(read(path, 65536))
-    fields = {"contract", "action", "operationId", "expiresAt", "database", "baselineSha256", "packageSourceCommit",
+    fields = {"contract", "action", "operationId", "expiresAt", "database", "baselineSha256", "instanceSha256", "packageSourceCommit",
               "scriptSetSha256", "maintenanceWindow", "reviewEvidenceFile", "reviewEvidenceSha256", "headroomReviewed",
               "walReplicationImpactReviewed", "buildTimeoutSeconds", "lockTimeoutSeconds", "maintenanceWorkMemMB",
               "tempFileLimitMB", "maxTransactionAgeSeconds"}
@@ -126,7 +126,7 @@ def approval(path, action, metadata, scripts, connection=None):
             "SENDER_INDEX_EXPLICIT_ACTION_APPROVAL_REQUIRED")
     require(connection is None or all(value[key] == expected for key, expected in witness.items()),
             "SENDER_INDEX_DBA_APPROVAL_ACTOR_OWNER_CONNECTION_MISMATCH")
-    require(re.fullmatch("[0-9a-f]{32}", value["operationId"]) and digest(value["baselineSha256"])
+    require(re.fullmatch("[0-9a-f]{32}", value["operationId"]) and digest(value["baselineSha256"]) and digest(value["instanceSha256"])
             and value["database"] == metadata["database"]
             and value["packageSourceCommit"] == metadata["sourceCommit"] and value["scriptSetSha256"] == scripts,
             "SENDER_INDEX_APPROVAL_BINDING_INVALID")
@@ -176,6 +176,8 @@ def recovery_identity(root, value, connection=None):
     before = [e for e in events if e.get("stage") == "BEFORE_DDL" and e.get("action") == "APPLY"]
     require(len(before) == 1 and before[0]["state"]["namedObjectOid"] is None
             and before[0]["baselineSha256"] == value["baselineSha256"], "SENDER_INDEX_RECOVERY_ABSENT_BEFORE_CREATE_PROOF_REQUIRED")
+    require(digest(attempt.get("instanceSha256")) and before[0]["state"].get("instanceSha256") == attempt["instanceSha256"],
+            "SENDER_INDEX_RECOVERY_ORIGINAL_INSTANCE_PROOF_REQUIRED")
 
 
 def events_in(log):
@@ -192,6 +194,7 @@ def run(action, root, metadata, scripts, value, connection=None):
     directory = Path(tempfile.mkdtemp(prefix="sender-index-evidence.", dir=root))
     database = value["database"] if value else metadata["database"]
     parameters = {"action": action, "database": database, "baseline": value["baselineSha256"] if value else "",
+                  "instance": value["instanceSha256"] if value else "",
                   "operation_mode": "DBA" if connection else "OWNER",
                   "expected_actor": connection["expectedActor"] if connection else "",
                   "expected_owner": connection["expectedOwner"] if connection else "",
@@ -227,7 +230,7 @@ def run(action, root, metadata, scripts, value, connection=None):
     args += ["--file", str(HERE / "sender-index.sql")]
     result, status = 1, "FAILED_OR_UNKNOWN_NO_RETRY"
     started = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    process = None
+    process, summary = None, {}
     try:
         with (directory / "psql.stdout").open("xb") as out, (directory / "psql.stderr").open("xb") as err:
             process = subprocess.Popen(args, cwd=HERE, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
@@ -256,6 +259,7 @@ def run(action, root, metadata, scripts, value, connection=None):
                    "actor": states[-1]["actor"] if states else None, "owner": states[-1]["owner"] if states else None,
                    "ownerPermissionsSha256": states[-1]["ownerPermissionsSha256"] if states else None,
                    "baselineSha256": states[-1]["baselineSha256"] if states else None,
+                   "instanceSha256": states[-1]["instanceSha256"] if states else None,
                    "indexPresent": states[-1]["namedObjectOid"] is not None if states else None,
                    "activeBuilds": states[-1]["activeBuilds"] if states else None,
                    "pilotPlanVerified": False, "realCoverage": "UNVERIFIED", "scoringEnabled": False, "dispatchEnabled": False, "blockingEnabled": False}
@@ -266,11 +270,14 @@ def run(action, root, metadata, scripts, value, connection=None):
         attempt = {"contract": "lmps-sender-index-attempt-record-v1", "action": action, "operationId": value["operationId"] if value else None,
                    "connection": witness,
                    "baselineSha256": value["baselineSha256"] if value else None, "scriptSetSha256": scripts,
+                   "instanceSha256": value["instanceSha256"] if value else None,
                    "startedAt": started, "result": result, "state": status,
                    "stdoutSha256": sha((directory / "psql.stdout").read_bytes()) if (directory / "psql.stdout").exists() else None,
                    "stderrSha256": sha((directory / "psql.stderr").read_bytes()) if (directory / "psql.stderr").exists() else None}
         publish(directory, "attempt.json", encoded(attempt))
     print("SENDER_INDEX_" + status)
+    if digest(summary.get("instanceSha256")):
+        print("SENDER_INDEX_INSTANCE_SHA256=" + summary["instanceSha256"])
     print(directory)
     return 0 if status in ["READ_ONLY_REVIEW_COMPLETE", "RECOVERY_VERIFIED_NO_REBUILD", "CATALOG_VERIFIED_PRIVATE_PILOT_REQUIRED"] else result or 1
 
