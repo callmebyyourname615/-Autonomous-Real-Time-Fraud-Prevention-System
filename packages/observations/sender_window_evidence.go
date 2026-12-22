@@ -209,13 +209,16 @@ func EvaluateSenderFrequencyWithWindowEvidence(data []byte, c *Configuration, re
 	if err != nil {
 		return r, err
 	}
-	if len(evidence) == 0 {
-		return r, nil
+	if len(evidence) > 0 {
+		v, err := verifySenderWindow(data, c, request, evidence, r, now)
+		if err != nil {
+			return SenderFrequencyReport{}, err
+		}
+		r.WindowEvidence = v
 	}
-	v, err := verifySenderWindow(data, c, request, evidence, r, now)
+	r.RetainedReview, err = senderRetainedReview(c, request, policy, r, now)
 	if err != nil {
 		return SenderFrequencyReport{}, err
 	}
-	r.WindowEvidence = v
 	return r, nil
 }

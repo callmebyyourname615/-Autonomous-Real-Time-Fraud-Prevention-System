@@ -17,6 +17,8 @@ REPORT = "lmps-r002-r014-sender-frequency-v1"
 SUMMARY = "lmps-sender-input-summary-v1"
 WINDOW = "lmps-single-sender-window-v1"
 WINDOW_REQUEST = "lmps-single-sender-window-request-v1"
+RETAINED_REVIEW = "lmps-r002-r014-retained-review-v1"
+RETAINED_BASIS = "AUTHENTICATED_RETAINED_SNAPSHOT_CURRENT_APPROVED_MEMBER_PAIRS_NOT_FULL_SOURCE"
 
 
 def require(ok, code="SENDER_INPUT_CONTRACT_INVALID"):
@@ -255,6 +257,79 @@ def collection_summary(evidence):
             "nextCoverageStep": "Review one approved sender/300s pilot and source-key/window index+retention+late-arrival/receipt evidence; do not widen this prefix or declare COMPLETE."}
 
 
+def retained_review_artifact(capture, result, evidence, query):
+    core = result.get("retainedReview")
+    require(isinstance(core, dict) and core["contract"] == RETAINED_REVIEW, "SENDER_RETAINED_REVIEW_CORE_RESULT_REQUIRED")
+    for key in ["configuration", "inputSha256", "provenanceSha256", "eventClock", "identity", "countBasis", "policyState", "policyVersion", "policySha256"]:
+        require(core[key] == result[key], "SENDER_RETAINED_REVIEW_BINDING_MISMATCH")
+    require(instant(core["decisionAt"]) == instant(query["decisionAt"])
+            and instant(core["evaluatedAt"]) == instant(result["evaluatedAt"])
+            and instant(core["knowledgeCutoff"]) == instant(result["extractKnowledgeCutoff"])
+            and core["noFraudConclusion"] is False and isinstance(core["limitations"], list)
+            and type(core["collectorAuthenticated"]) is bool and type(core["retainedQueryComplete"]) is bool)
+    window = result.get("windowEvidence")
+    if window is None:
+        require(core["collectorAuthenticated"] is False and core["retainedQueryComplete"] is False
+                and core["snapshotAt"] is None and not core["evidenceSha256"] and not core["planSha256"])
+    else:
+        require(core["collectorAuthenticated"] == window["collectorAuthenticated"]
+                and core["retainedQueryComplete"] == window["retainedQueryComplete"]
+                and core["evidenceSha256"] == capture["evidenceSha256"] == window["evidenceSha256"]
+                and core["planSha256"] == evidence["planSha256"] == window["planSha256"]
+                and instant(core["snapshotAt"]) == instant(window["snapshotAt"]))
+    comparisons = core["comparisons"]
+    require(isinstance(comparisons, list) and len(comparisons) == 2 * len(query["targets"]) <= 200)
+    seen, review_ids, locators = set(), set(), []
+    states, reasons = collections.Counter(), collections.Counter()
+    for comparison in comparisons:
+        index, rule_id = comparison["targetIndex"], comparison["ruleId"]
+        require(type(index) is int and 0 <= index < len(query["targets"]) and rule_id in ["R002", "R014"]
+                and (index, rule_id) not in seen and re.fullmatch("[0-9a-f]{64}", comparison["reviewId"])
+                and comparison["reviewId"] not in review_ids)
+        seen.add((index, rule_id)); review_ids.add(comparison["reviewId"])
+        target, source = result["results"][index], query["targets"][index]
+        rule = next(v for v in target["rules"] if v["id"] == rule_id)
+        require(type(comparison["sourceId"]) is int and comparison["sourceId"] == source["sourceId"] and instant(comparison["sourceTxTime"]) == instant(source["sourceTxTime"])
+                and comparison["sender"] == target["sender"] and comparison["windowSeconds"] == rule["windowSeconds"]
+                and comparison["startUtc"] == rule["startUtc"] and comparison["endUtc"] == rule["endUtc"]
+                and comparison["policyState"] == rule["policyState"] and comparison["minTransactions"] == rule["minTransactions"],
+                "SENDER_RETAINED_REVIEW_TARGET_RULE_MISMATCH")
+        state, value = comparison["state"], comparison["retainedQueryCount"]
+        require(state in ["UNAVAILABLE", "RETAINED_REVIEW_CANDIDATE", "RETAINED_BELOW_CANDIDATE_THRESHOLD"]
+                and isinstance(comparison["reason"], str) and comparison["reason"])
+        if value is not None:
+            require(window is not None and core["collectorAuthenticated"] is True and core["retainedQueryComplete"] is True
+                    and rule["inputState"] == "AVAILABLE" and target["sender"] is not None and type(value) is int and 1 <= value <= 1000
+                    and comparison["dataBasis"] == RETAINED_BASIS
+                    and value == rule["sampleCount"]
+                    and value == next(v["retainedQueryCount"] for v in window["rules"] if v["id"] == rule_id))
+        else:
+            require(state == "UNAVAILABLE" and comparison["dataBasis"] == "UNAVAILABLE")
+        if state != "UNAVAILABLE":
+            require(value is not None and comparison["policyState"] == "CANDIDATE_CONFIGURED_NOT_PRODUCTION_APPROVED"
+                    and core["policyState"] == comparison["policyState"] and core["policyVersion"]
+                    and re.fullmatch("[0-9a-f]{64}", core["policySha256"]) and core["policyInputSha256"] == core["policySha256"]
+                    and type(comparison["minTransactions"]) is int and comparison["minTransactions"] > 0)
+            require(rule["sampleAtOrAboveThreshold"] is (state == "RETAINED_REVIEW_CANDIDATE"),
+                    "SENDER_RETAINED_REVIEW_ELIGIBILITY_BINDING_MISMATCH")
+        # Eligibility comes from Core; Python binds/serializes it and never runs a second threshold detector.
+        if state == "RETAINED_REVIEW_CANDIDATE":
+            locators.append({key: comparison[key] for key in ["reviewId", "targetIndex", "sourceId", "sourceTxTime", "ruleId"]})
+        states[state] += 1; reasons[comparison["reason"]] += 1
+    available = states["RETAINED_REVIEW_CANDIDATE"] + states["RETAINED_BELOW_CANDIDATE_THRESHOLD"]
+    aggregate = {"contract": RETAINED_REVIEW, "state": "RETAINED_COMPARISONS_AVAILABLE" if available == len(comparisons) else
+                 ("PARTIAL_RETAINED_COMPARISONS" if available else "UNAVAILABLE"),
+                 "requestedComparisons": len(comparisons), "availableComparisons": available,
+                 "unavailableComparisons": states["UNAVAILABLE"], "candidateComparisons": len(locators) if available else None,
+                 "belowCandidateThresholdComparisons": states["RETAINED_BELOW_CANDIDATE_THRESHOLD"] if available else None,
+                 "states": dict(states), "reasons": dict(reasons), "authoritativeMatches": None, "noFraudConclusion": False}
+    artifact = {"contract": "lmps-private-retained-review-candidates-v1", "coreReview": core, "candidateLocators": locators,
+                "eligibility": aggregate, "fullSourceCoverage": "UNVERIFIED", "authoritativeMatches": None, "noFraudConclusion": False,
+                "scoringEnabled": False, "dispatchEnabled": False, "blockingEnabled": False, "productionReady": False}
+    require(len(json_bytes(artifact)) <= 2 * 1024 * 1024, "SENDER_RETAINED_REVIEW_ARTIFACT_TOO_LARGE")
+    return artifact, aggregate
+
+
 def summarize(capture, result):
     evidence, history, query = validate_capture(capture)
     require(result["contract"] == REPORT and result["configuration"] == query["configuration"] and result["inputSha256"] == sha(history)
@@ -302,6 +377,7 @@ def summarize(capture, result):
             "policyComparisons": {"availableTargets": len(comparisons), "sampleAtOrAboveConfiguredCandidate": sum(comparisons)},
             "coverageStates": dict(coverage), "policyStates": dict(policies), "reasons": dict(reasons),
             "authoritativeMatches": None, "falsePositiveRate": None, "fraudAccuracy": None, "recall": None})
+    _, summary["retainedReview"] = retained_review_artifact(capture, result, evidence, query)
     return summary
 
 
@@ -376,6 +452,8 @@ def main(argv):
     require(action == "summarize" and len(argv) == 4, "SENDER_INPUT_USAGE")
     result = decode(private_read(argv[2], 2 * 1024 * 1024))
     summary = summarize(capture, result)
+    artifact, _ = retained_review_artifact(capture, result, evidence, query)
+    publish(argv[3], "review-candidates.json", json_bytes(artifact))
     publish(argv[3], "summary.json", json_bytes(summary))
     print(json.dumps(summary, separators=(",", ":")))
     return 0

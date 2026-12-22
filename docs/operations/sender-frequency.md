@@ -1,5 +1,7 @@
 # Standalone R002/R014 sender frequency
 
+FRAUD01.REVIEW01 adds retainedReview through EvaluateSenderFrequencyWithWindowEvidence/the existing CLI and a private review-candidates.json publisher. Only authenticated complete supported retained counts plus an explicit valid member-bound candidate policy qualify. Original authoritative fields remain unchanged; no full-source completeness or production policy is inferred. [Contract, aggregate/private outputs and recovery](../../deploy/observations/RETAINED_REVIEW.md).
+
 The existing Core worker action `evaluate-sender-frequency` and exported `observations.EvaluateSenderFrequency` evaluate R002 (60 seconds) and R014 (300 seconds). This is bounded retrospective source analysis, independent of receiver QR mapping, Portal and WhatsApp. No database is opened, source state written, score produced or payment/notification action taken.
 
 ## Definition and clocks

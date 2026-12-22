@@ -1,5 +1,7 @@
 # R002/R014 private collection to offline burden
 
+REVIEW01 adds Core-produced retained-snapshot candidate/below/unavailable comparisons and private0600 review-candidates.json, without changing authoritative count/MATCH. No policy is selected by default; aggregate unavailable eligibility differs from zero supported candidates. See [retained review contract and recovery](RETAINED_REVIEW.md). This new worker/helper package is target-unverified; prior packet20 scoped success remains separately recorded.
+
 This manually operated package captures real-source-shaped input for the existing standalone sender evaluator. Core fraud-pattern detection is the priority. Portal, WhatsApp, scoring, dispatch, blocking, service replacement and production activation remain deferred. A source push or verified packet does not mean the target has run it.
 
 Owner-reported packet20 completed its exact no-policy app01 Linux/Docker path successfully; see newest Plan target evidence. Its40s capped prefix does not establish sender-window completeness. The separately bounded [private exact-sender300s path](SENDER_WINDOW.md) adds actual index/plan/revision evidence and offline verification without promoting missing retention/capture/late-arrival/receipt facts. Legacy prefix requests remain sampling only.
