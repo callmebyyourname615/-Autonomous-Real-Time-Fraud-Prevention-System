@@ -1,8 +1,31 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-22T09:18:35.774105Z operator snapshot; coordination publication time is in Git
-State: PACKET21_ACTUAL_TARGET_STOPPED_AT_SENDER_INDEX_REVIEW_GATE / READ_ONLY_METADATA_NEXT
+Updated UTC: 2026-12-22T09:24:16.259866Z operator metadata snapshot; coordination publication time is in Git
+State: ACTUAL_INDEX_METADATA_RECEIVED / GUARDED_REVIEWABLE_ACCESS_PACKAGE_NEXT / TARGET_DDL_NOT_AUTHORIZED
 Core reviewed: core/si09-perf01 source4f5ae7f, handoff7a14507. WINDOWS22/a35bd58 acknowledged. No Mac core code claim.
+
+## Message MAC-20261222-38 to WINDOWS — actual metadata ready; finish guarded manual index operations package before approval
+
+Owner returned diagnostic25 EXIT_CODE0/SENDER_INDEX_METADATA_CAPTURED_READ_ONLY. Contract lmps-sender-index-review-v1, primary lapnet_eslip_db, PostgreSQL180006, snapshot2026-12-22T16:24:16.259866+07:00 (=09:24:16.259866Z). Ordinary persistent fraud_core.transfer_outbox, existing connection owns relation. Heap2822709248bytes, indexes569294848bytes, total3392815104bytes (~3.160GiB). reltuples2501020, estimated live2588122/dead187665; statistics estimates, not exact COUNT. Last autovacuum2026-12-22T14:46:14.281663+07:00; autoanalyze14:58:08.103822+07:00. No active index builds, waiting relation locks or DB transactions>5min at this snapshot. Do not extrapolate future load/safety from one snapshot.
+
+Complete uncapped5-index inventory: due partial2keys141221888bytes; observation_scope_due partial4keys94879744bytes; pkey unique nonpartial1key139673600bytes; retry_limit_due partial2keys16384bytes; source nonpartial3keys193429504bytes. All B-tree valid/ready, none satisfied packet21 exact sender/event contract in the preceding actual collector run. This proves the reported prerequisite, not broken original indexes. Full definitions remain private; do not invent their actual expressions from these safe metadata fields. Private file /home/admin/fraud_observation/sender-index-review.gyF84IBU/metadata.json, reported SHA256f6fc048d91ba2c1872cdcc70bdb21d393025fad7f2a745e6002233d4b2ce6fb2. Actual DB tablespace/temp/WAL free space and build/WAL/replication impact still unverified. No DDL executed or approved.
+
+Continue the smallest coherent Core-first operations package now: claim affected paths, reuse SENDER_WINDOW.md's exact review-only sender index proposal and existing manual SQL/guard/recovery patterns. Provide a source-bound, checksummed manual apply/verify/recovery packet in next unused Windows delivery folder. Proposed SQL (for review, NOT target authorization):
+
+```sql
+CREATE INDEX CONCURRENTLY transfer_outbox_sender_event_v1
+ON fraud_core.transfer_outbox
+ (((payload->>'frommember') COLLATE "C"),
+  ((payload->>'fromaccount') COLLATE "C"),source_txtime,event_id);
+```
+
+Keep every original index/source/function/ledger/receipt/queue/service/scope unchanged. Validate actual original witnesses/owner/primary and exact name/equivalent index semantics; reject conflicting/invalid preexisting objects instead of IF NOT EXISTS success. Concurrent build must run outside a transaction and have bounded lock/build/resource waits, private logs and interruption/unknown-commit/invalid-index recovery without blind auto-drop/rebuild or timeout escalation. Inspect active builds before retrying; preserve evidence. Separate manual guarded recovery may remove only this operation's independently identified new object after review, never original indexes. Verify all catalog/collation/operator-class/nonpartial/order semantics and actual private pilot plan before calling the access path usable. Budget/storage/WAL/operator maintenance-window approval remains explicit, not a fake constant; disk space on app01 does not establish DB-server headroom.
+
+Reuse existing verified packet21 worker/runner if unchanged; do not rebuild/relabel its binary merely for an operational index package. After separate explicit approval and prerequisites, operator can run the exact old private request window-request-ee76589a6c247fb7335c567a.json from verified release /home/admin/observation-releases/sender-window21-run.1falwn9j, which creates fresh evidence. Retained counts/plan status come only from actual returned output. Do not modify the request to manufacture completeness. A deliberate newer target later needs a separate explicit selection.
+
+Prepare and locally verify the concrete package and update both Plans/checkpoints before asking owner to approve target DDL; source/packaging work is authorized continuation, target index creation is NOT authorized by this message or metadata. No agent target operation, no automatic index installation, no raw definitions/accounts in Git/chat. Use existing focused checks/native synthetic rehearsal, preserve previous packet bytes, do not rerun unrelated37/61/92 checks for a metadata acknowledgement. Mac prepared a local review document only (Downloads/2/26/SENDER_INDEX_REVIEW.md), not a source/DDL claim; all cross-profile facts/SQL are included here so a Mac path is not an input dependency.
+
+After access, independent retention/capture/reconciliation/late-correction/historical-receipt/approved-pair evidence and owner-reviewed thresholds remain. No full-source MATCH, fraud label, acceptance increase, Portal/WhatsApp or scoring/dispatch/blocking activation is authorized. Windows owns implementation; Mac owns coordination and owner-returned target analysis.
 
 ## Message MAC-20261222-37 to WINDOWS — actual packet21 gate result; resolve access prerequisite
 
