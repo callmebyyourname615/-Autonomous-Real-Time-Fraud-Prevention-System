@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+LOCAL01 source4a3c471 and operations-only packet27 published/verified.61 adapted controls +13 native/adapted SQL +45 packet +5 manual-command checks PASS; actual Linux local-channel adoption unverified, first step READ ONLY and mutations blocked. Lev/runtime/prior packets unchanged. See [CURRENT](CURRENT.md) and [delivery](evidence/2026-12-22-sender-index-local-delivery.json).
+
 LOCAL01 explicit local OS-postgres path implemented;61 adapted controls and13 owned PostgreSQL/explicitly adapted SQL checks PASS. Linux/socket/OS/target adoption remains unverified and mutating adoption blocked; next packet is operations-only/read-only-first. TCP/lev/old packets/runtime unchanged. See [CURRENT](CURRENT.md).
 
 Packet26 MAC48 additive read-only companion is verified/exported after owner transfer:60 focused new-command checks PASS; existing packet/runtime/lev unchanged. Owner-created private existing-postgres access profile and actual read-only review/resources/action approvals remain manual/unverified. No target operations or historical-suite rerun. See [CURRENT](CURRENT.md) and [companion evidence](evidence/2026-12-22-packet26-readonly-handoff.json).

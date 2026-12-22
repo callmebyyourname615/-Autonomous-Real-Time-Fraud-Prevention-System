@@ -1,0 +1,133 @@
+{
+  "task": "LOCAL01.DELIVERY",
+  "result": "PASS_OPERATIONS_ONLY_LINUX_ADOPTION_UNVERIFIED",
+  "sourceCommit": "4a3c471992153a6128b431a993ad96eaff3d8455",
+  "batch": 27,
+  "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\27\\lmps-sender-index-local-4a3c47199215.tar.gz",
+  "archiveSha256": "237c2fad951aab218ac5c2c41460a5ddc350df1b54a8d4f8940867cad98ce7bb",
+  "archiveBytes": 33656,
+  "archiveFiles": 15,
+  "checksum": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\27\\lmps-sender-index-local-4a3c47199215.tar.gz.sha256",
+  "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\27\\operator-commands.txt",
+  "operatorSha256": "7f79f7d123873045a11aa9fd86155943dc78bb14aa6d57f8db6ed58a3bafbc13",
+  "scriptSetSha256": "1aa8e32db2a9609eaa7014307b3b11d8869785c6b7e8255c4718063a878f646a",
+  "assertions": 45,
+  "checks": [
+    "clean reviewed source before new operations-only packet",
+    "packet uses exact locally verified sender-index.py",
+    "packet uses exact locally verified sender-index.sql",
+    "packet uses exact locally verified sender-index-state.sql",
+    "packet uses exact locally verified sender-input.py",
+    "packaged Python syntax sender-index.py",
+    "packaged Python syntax sender-input.py",
+    "new operations payload credential scan no findings",
+    "actual archive exact unique operational inventory",
+    "actual archive safe regular member README.md",
+    "actual extracted exact bytes README.md",
+    "actual archive safe regular member SENDER_INDEX.md",
+    "actual extracted exact bytes SENDER_INDEX.md",
+    "actual archive safe regular member SHA256SUMS",
+    "actual extracted exact bytes SHA256SUMS",
+    "actual archive safe regular member packet.json",
+    "actual extracted exact bytes packet.json",
+    "actual archive safe regular member sender-index-approval.example.json",
+    "actual extracted exact bytes sender-index-approval.example.json",
+    "actual archive safe regular member sender-index-dba-approval.example.json",
+    "actual extracted exact bytes sender-index-dba-approval.example.json",
+    "actual archive safe regular member sender-index-dba-connection.example.json",
+    "actual extracted exact bytes sender-index-dba-connection.example.json",
+    "actual archive safe regular member sender-index-local-approval.example.json",
+    "actual extracted exact bytes sender-index-local-approval.example.json",
+    "actual archive safe regular member sender-index-local-postgres.example.json",
+    "actual extracted exact bytes sender-index-local-postgres.example.json",
+    "actual archive safe regular member sender-index-state.sql",
+    "actual extracted exact bytes sender-index-state.sql",
+    "actual archive safe regular member sender-index.py",
+    "actual extracted exact bytes sender-index.py",
+    "actual archive safe regular member sender-index.sql",
+    "actual extracted exact bytes sender-index.sql",
+    "actual archive safe regular member sender-input.py",
+    "actual extracted exact bytes sender-input.py",
+    "actual archive safe regular member source-bindings.json",
+    "actual extracted exact bytes source-bindings.json",
+    "actual archive safe regular member verification.json",
+    "actual extracted exact bytes verification.json",
+    "all actual internal checksums verified",
+    "actual extracted existing loader validates exact source/script set",
+    "actual manual review-first operator Bash syntax",
+    "manual first operation is explicit local REVIEW only",
+    "all prior packets19-26 and companion unchanged after export",
+    "final archive hash rechecked"
+  ],
+  "sourceBindings": {
+    "sender-index.py": {
+      "sourcePath": "deploy/observations/sender-index.py",
+      "sha256": "d72a5c3d4b65be1cf67912b2a400bb08d8cd9bd4abb16000e02903d3a8d0b88d",
+      "bytes": 24842
+    },
+    "sender-index.sql": {
+      "sourcePath": "deploy/observations/sender-index.sql",
+      "sha256": "0daa6f0ef0aa38087eb655a1715c016bde02c40e4343d8b5db668b9ce422e359",
+      "bytes": 12362
+    },
+    "sender-index-state.sql": {
+      "sourcePath": "deploy/observations/sender-index-state.sql",
+      "sha256": "b762faab50cf12298793b153cd9137cbe8f9695d802dea9f3ca088cd3bb25696",
+      "bytes": 10270
+    },
+    "sender-input.py": {
+      "sourcePath": "deploy/observations/sender-input.py",
+      "sha256": "5eb18ef047075781cdd72ca1d38c4ffdb9feafc03ad54c0fcd5b9dbf35bcc4ec",
+      "bytes": 32794
+    },
+    "SENDER_INDEX.md": {
+      "sourcePath": "deploy/observations/SENDER_INDEX.md",
+      "sha256": "f988fc334a7c881084561bb1514486e28135e14726858a69596b0e27f039c5c6",
+      "bytes": 24651
+    },
+    "sender-index-approval.example.json": {
+      "sourcePath": "infra/sender-index-approval.example.json",
+      "sha256": "b1787712add08214a03472f5b9d42710745ea9f1a108dffe413d5c06ebde5301",
+      "bytes": 900
+    },
+    "sender-index-dba-approval.example.json": {
+      "sourcePath": "infra/sender-index-dba-approval.example.json",
+      "sha256": "6fbb1493379d46248cc9a1f8d22bbc7b9bcbbc569ac6e70b86b58d4fd2d402ea",
+      "bytes": 1179
+    },
+    "sender-index-dba-connection.example.json": {
+      "sourcePath": "infra/sender-index-dba-connection.example.json",
+      "sha256": "5ca6b0a44f37b3b1df46f6e41f72c8f96bb00715d3e9d04ff58adca49476ef0b",
+      "bytes": 599
+    },
+    "sender-index-local-postgres.example.json": {
+      "sourcePath": "infra/sender-index-local-postgres.example.json",
+      "sha256": "b748f6003b22c6bef4456877a8f4ab7506244f7c550579f675853bd73c02850a",
+      "bytes": 599
+    },
+    "sender-index-local-approval.example.json": {
+      "sourcePath": "infra/sender-index-local-approval.example.json",
+      "sha256": "c8944cf931b9ff6462fd337d9b1d81fa6ce8d73793bc6fb6dda19162b9aec4a2",
+      "bytes": 1245
+    }
+  },
+  "targetOperationsExecuted": false,
+  "levPermissionsChanged": false,
+  "workerRebuilt": false,
+  "mutatingLocalAdoptionVerified": false,
+  "actualLinuxSocketOsProof": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "manualOperatorChecks": {
+    "assertions": 5,
+    "checks": [
+      "actual new operator exact hash/extract/internal checks reach one explicit REVIEW only (sudo adapter)",
+      "new manual staging allocates fresh directory without overlay",
+      "invalid-name stops before local controller/connection",
+      "bad-archive stops before local controller/connection",
+      "actual published operator/archive unchanged after isolated verification"
+    ],
+    "scope": "Actual new manual Bash commands with owned /home/admin path replacement and recording-only sudo adapter. No target/root/Linux/socket execution."
+  }
+}
