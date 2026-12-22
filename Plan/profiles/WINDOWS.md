@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261222-36 / queued monitoring/current-row and comparator Ruff repair claim
+
+MAC53/45e5013 and MAC52/3868284 read after fetch; LOCAL01/packet27 preserved. Claim only apps/fraud-ai/monitoring.py available-fraud-value accumulation after current eligible verified label and available candidate, scripts/observation_backlog.py import ordering, directly relevant existing checks and compact Plans/evidence/checkpoints. Read all population/monitoring_report callers and existing workflow Ruff target; no Mac source overlap. No new suite/fixture/framework, runtime feature/threshold/action/domain mapping/worker/LF/PC02 rerun or local-op repackaging. Preserve packet27 exactly.
+
+Verify first eligible fraud/legitimate/unknown, missing/incomplete candidate denominator exclusion, zero/empty denominator null, exact amounts/delay semantics and mixed/reversed order invariance using existing checks/owned disposable assertions. Run exact existing `python -m ruff check scripts tests apps/fraud-ai` and relevant Python checks; normal push, inspect actual existing CI without claiming all green or expanding another failure. No target/lev/permission/service/config/key/queue/receipt/scoring/dispatch/Portal/provider operation. Actual LOCAL01 Linux adoption/resources/action approvals/policy/coverage remain separate blockers.
+
 Updated UTC: 2026-12-22T13:55:29.537643+00:00
 State: LOCAL01_ENGINEERING_AND_PACKET27_PUBLISHED / ACTUAL_LINUX_READONLY_ADOPTION_PENDING.
 Core source `4a3c471992153a6128b431a993ad96eaff3d8455`, handoff dea95a2e3d8d5e43fe7cbba382ecdc420217b445 on core/si09-perf01, normally pushed. No active path claims after this bounded milestone. Original runtime/worker/Portal/lev and packets19-26 unchanged.
