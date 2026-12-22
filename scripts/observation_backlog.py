@@ -1,10 +1,10 @@
 """Compare bounded read-only outbox diagnostics offline; never connect to a database."""
 
 import argparse
-from datetime import datetime
 import json
-from pathlib import Path
 import sys
+from datetime import datetime
+from pathlib import Path
 
 
 class SnapshotError(ValueError):

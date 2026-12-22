@@ -68,8 +68,6 @@ def population(rows):
                                         1 if row['amount'] < 5*p90 else 2 if row['amount'] < 10*p90 else 3] += 1
         if not row['eligible']:
             continue
-        if is_fraud:
-            available_fraud_value += row['amount']
         eligible += 1
         if row['label'] is None:
             continue
@@ -85,6 +83,8 @@ def population(rows):
         if candidate is None:
             unavailable += 1
             continue
+        if is_fraud:
+            available_fraud_value += row['amount']
         blocked = candidate['wouldAction'] == 'BLOCK'
         tp += is_fraud and blocked
         fp += not is_fraud and blocked

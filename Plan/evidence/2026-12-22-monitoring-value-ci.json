@@ -1,0 +1,75 @@
+{
+  "taskId": "MONITORING.VALUE01.CI01",
+  "recordedAt": "2026-12-22T14:16:34.876958+00:00",
+  "claim": "WINDOWS36/0033eb7",
+  "acknowledgedMac": [
+    "MAC53/45e5013",
+    "MAC52/3868284"
+  ],
+  "status": "LOCAL_REPAIR_VERIFIED_NEW_HOSTED_CI_PENDING",
+  "implementation": "Move existing available_fraud_value accumulation after eligible current-row verified label and candidate availability; comparator import ordering only. No new runtime feature/threshold/approval.",
+  "verification": {
+    "task": "MONITORING.VALUE01",
+    "result": "PASS",
+    "assertions": 19,
+    "rowPermutations": 720,
+    "checks": [
+      "actual prior source reproduces first eligible row UnboundLocalError",
+      "first eligible verified fraud preserves exact max-int64 value and value recall",
+      "first legitimate row never enters fraud value denominator",
+      "first unknown label stays unknown with no candidate-metric denominator",
+      "unavailable candidate retains verified fraud value but excludes available-value denominator",
+      "empty population has null ratio/delay rather than a fabricated zero metric",
+      "not-yet-eligible verified label excluded before value accumulation",
+      "mixed available fraud values use only current eligible verified fraud rows with a candidate",
+      "confusion and verified label reporting delays remain independent of candidate availability",
+      "all720 mixed row permutations including reverse produce identical full aggregates without previous-label leakage",
+      "real existing intake fixture/monitoring_report honors verified cutoff-aware label and exact reported delay",
+      "real verified legitimate intake excludes value denominator",
+      "real unknown/absent intake labels never become negatives or verified fraud",
+      "actual monitoring validation normalizes INCOMPLETE candidate to unavailable before denominator selection",
+      "actual requested minimum-delay eligibility remains enforced",
+      "empty report period retains null denominator",
+      "metric basis and nonactivating report contract unchanged",
+      "comparator repair changes import ordering only; executable body AST identical",
+      "all packet27 files and original operator remain byte-exact"
+    ],
+    "scope": "Existing real monitoring/intake fixture and cutoff-aware dataset with explicitly owned synthetic rows; no DB/target/model policy/activation. No new automated suite/fixture or worker/LF rerun.",
+    "sourceSha256": {
+      "apps/fraud-ai/monitoring.py": "325b8cb258db9f13cf9dad1c24351e7ef3fef1a1f5641d088fd4022a286abcb1",
+      "scripts/observation_backlog.py": "1007c18798842707f5f24ad2ac3046533dc4312418dbf607fbb03c1d145c342a"
+    }
+  },
+  "existingChecks": {
+    "python": "3.14.11",
+    "ruffVersion": "0.17.7 pinned requirements-dev.txt in ignored isolated target",
+    "exactRuffTarget": "python -m ruff check scripts tests apps/fraud-ai",
+    "ruffResult": "PASS All checks passed",
+    "intake": "python -m unittest discover -s apps/fraud-ai -p test_intake.py:15 PASS",
+    "splits": "python -m unittest discover -s apps/fraud-ai -p test_splits.py:5 PASS",
+    "disposableWrapperCorrection": "Owned direct monitoring_report fixture initially omitted existing evidence amountLak; corrected helper only, guard unchanged."
+  },
+  "priorActualCi": {
+    "headSha": "dea95a2e3d8d5e43fe7cbba382ecdc420217b445",
+    "runId": 51074936326,
+    "url": "https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/actions/runs/51074936326",
+    "result": "Both Windows/Ubuntu failed exact Ruff step; later build/database steps skipped"
+  },
+  "newActualCi": "PENDING source push and inspection; no whole-CI success inferred",
+  "preservation": {
+    "packet27": "All archive/checksum/operator/delivery bytes compared unchanged",
+    "localOperations": "No edits/repackaging",
+    "targetOperations": false,
+    "workerLfPc02SuitesManuallyRerun": false,
+    "newAutomatedSuiteFixtureFramework": false,
+    "productionActivation": false
+  },
+  "remainingBlockers": [
+    "Inspect actual hosted run for repaired source after push; report further failures without widening scope",
+    "LOCAL01 actual Linux/socket/OS guarded adoption/resources/five budgets/window/action approvals remain separate",
+    "Private pilot/candidate policy/full coverage and production acceptance unchanged"
+  ],
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false
+}
