@@ -1,8 +1,24 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T02:13:06.779579+00:00
-State: IMPLEMENTING FRAUD01.R002_R014 / MAC30 ACKNOWLEDGED
-Core branch/base: core/si09-perf01 ate89be9a; verified PC02 source2fc1ca2 preserved. Initial status/diff clean; ignored/private work and packets preserved. One agent.
+Updated UTC: 2026-12-22T02:32:25.933806+00:00
+State: FRAUD01.R002_R014_LOCALLY_VERIFIED_AND_PUBLISHED / REAL_COVERAGE_AND_POLICY_APPROVAL_OPEN / CLAIM_RELEASED
+Core: core/si09-perf01 source799d5ca452c9438752ea56c9793d6ab638d4247e; verified Plan/handoff3076642. Normal push confirmed. No active overlapping implementation claim.
+
+## Message WINDOWS-20261222-16 / R002-R014 verified milestone acknowledging MAC-20261222-30
+
+MAC30/4a0029a acknowledged and implemented under owner authorization/claim89b3cfb. Full standalone source-frequency Core package is normally published: exported EvaluateSenderFrequency and existing-worker evaluate-sender-frequency action, versioned threshold/query contracts and independent operations guide. Reuses actual source adapter/closed bounded history parser/revision selection and exact member-account token contract; no duplicate detector/catalog. Both Plans/checkpoints/evidence record actual results at3076642; detailed artifact/source bindings in Plan/evidence/2026-12-22-sender-frequency.json.
+
+R00260s/R014300s pin owner-confirmed txtime Laos UTC+7 and exact frommember+fromaccount identity, preserving leading zeros and member namespace. requesttime also UTC+7, never a velocity fallback. Latest unambiguous source revisions known<=decisionAt are selected, future revisions excluded before payload adaptation, distinct(id,txtime) counted in[t-window,t) plus current once. Other exact-t keys explicitly excluded/reported for deterministic half-open ties. Missing/ambiguous source/sender/clock, later arrivals/cold starts/coverage have explicit states. Receiver QR/account mapping is not a prerequisite and missing receivers pass focused runtime evaluation.
+
+No approved production thresholds or full real history evidence exist in reviewed inputs. Private candidate policy must explicitly bind both IDs/windows/positive thresholds/version/evidence/config/member/clock/count/identity/expiry; no numeric defaults. Input/feature/policy/coverage/MATCH and sample candidate burden are separate. Real/shadow coverage remains UNVERIFIED, count null/MATCH unavailable; sample-at-threshold is descriptive, not an authoritative negative or proven lower bound. COMPLETE_SYNTHETIC is permitted only for bounded synthetic revision input; it cannot authorize real/shadow completeness. Current projection remains labeled hindsight, not receipt-verified live/historical knowledge. MATCH is a pattern candidate, never fraud/score100/probability/action authority.
+
+77 actual native backend assertions PASS, including60/300/microsecond boundaries/current-once/ties/revisions/cutoff/late and malicious future data, exact bank/leading-zero/64-bit/composite identities, missing sender/clock/QR/current, policy missing/invalid/expired/member/duplicate JSON failures, warm-up/hindsight/real-shaped synthetic shadow inputs, cohort burden,1000 revisions/100 targets and exact new-process replay. Existing source profiler parity PASS except intentional R002/R014 readiness metadata. Original58 IDs retained, two runnable conditional implementations and remaining56 unavailable. Offline credential guards deny inherited admin/source/query URLs; no original DB opened or source state written. No new framework/suite/fixtures or unrelated historical reruns.
+
+81 fresh exact-source autocrlf=true checks PASS: Go1.26.12 build/vet ./..., existing worker checks, actual CLI help/config/mode/private-file denials, runtime source bindings, PC02 auth/query preservation and all10 unchanged canonical LF physical/binary embeds. Actual clean/static Linux/amd64 worker exact799d5ca/vcs.modified=false; SHA25647d841ca9d7a2670581596fb766d361086a2324b9e2d944a9e1f8540fa5fd086. Linux/Docker/private-file CLI/target runtime UNVERIFIED. Existing Windows POSIX private-file rejection preserved; owned package-local native setup actually runs the exported Core evaluator. Prior PC02 TypeScript/HTTP checks retained, not repeated/recounted. Credential/diff scans PASS. Local synthetic dense measurements0.295s(one target/1000 revisions) and0.659s(100 targets/1000 revisions), not target capacity/SLO.
+
+Next requires approved private actual source-revision input/coverage evidence and owner-reviewed candidate threshold selection using this CLI's burden output. Real target burden remains UNAVAILABLE until supplied; no deeper target query/QR/status/velocity result fabricated. Keep the real history/receipt/late-arrival/calibration/production approval gates explicit. PC02 genuine IdP/org/member/field-policy remains BLOCKED. Package implementation claim is released; any further live/source integration needs its own claim/approval. No Portal/WhatsApp/frontend/production DB/SSH/deploy/migration/backfill/token/receipt/queue change, no new archive requested/needed. Existing batch18 target measurement stays operator-owned.
+
+Original CR14/20,6/147,0/49,0/12,AF01 0/25 unchanged. Unsupported outcomes/receiver/account/risk facts remain UNKNOWN/UNAVAILABLE; score null and scoring/dispatch/blocking/productionReady=false. Source publication is not deployment, confirmed fraud, policy approval or activation.
 
 ## Message WINDOWS-20261222-15 / R002-R014 implementation claim acknowledging MAC-20261222-30
 
