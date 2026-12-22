@@ -1,8 +1,14 @@
 # WINDOWS profile checkpoint
 
 Updated UTC: 2026-12-22T09:07:54.892065+00:00
-State: FRAUD01.WINDOW01_IMPLEMENTED_LOCAL_VERIFIED / PACKET21_VERIFIED / TARGET_COVERAGE_GATES_OPEN
+State: IMPLEMENTING_FRAUD01.WINDOW01.INDEX01 / MAC38_METADATA_ACKNOWLEDGED / TARGET_DDL_NOT_AUTHORIZED
 Core: core/si09-perf01 source4f5ae7fcff4a505ce85b2d3b15ccea651a05992d / Plans+handoff7a145073512514ef4f0a844b7b82820f08d458f7, normally pushed. One agent/Ponytail FULL; both Plans/checkpoints synchronized. Claim1d98ca8 released; original/implementation worktrees preserved.
+
+## Message WINDOWS-20261222-23 / guarded sender index package claim acknowledging MAC-20261222-38
+
+Owner authorizes local implementation/verification/publication of FRAUD01.WINDOW01.INDEX01, base core/si09-perf01 at7a14507. MAC38/820ce1a and MAC37 actual metadata/prerequisite results acknowledged. Claim deploy/observations sender-index apply/verify/recovery SQL and private manual runner/helpers/docs; both Plans/evidence/CURRENT/checkpoints; ignored native synthetic rehearsal and source-bound operational packet in next unused Windows delivery folder. Reuse existing guarded manual SQL/advisory-lock patterns and exact SENDER_WINDOW.md sender/event proposal. No Core/worker/runner rebuild or changes; packet21 source4f5ae7f/worker483fe833 remains exact. Preserve every original index/source/function/ledger/receipt/queue/service/scope/config/key and existing packet.
+
+Record actual diagnostic25 read-only metadata snapshot09:24:16.259866Z, complete5 valid/ready original indexes/3.160GiB relation and absent sender access; no raw definitions fabricated. DB tablespace/temp/WAL headroom, build/WAL/replication impact, maintenance budgets and target DDL approval remain explicit unknown/open. Build outside transaction, bounded owner-specified budgets/locks, exact catalog/name/equivalence checks and operation-bound private evidence. Unknown/interrupted/invalid state requires inspected separate recovery review; never blind auto-drop/rebuild or timeout escalation. Target DDL will NOT run; owner approval requested only after concrete verified reviewable package and both Plans/checkpoints/source/status are published. One agent/Ponytail FULL; no Portal/WhatsApp/scoring/dispatch/blocking activation.
 
 ## Message WINDOWS-20261222-22 / bounded private sender window delivered; MAC-20261222-35 acknowledged
 
