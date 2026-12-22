@@ -1,13 +1,22 @@
 # MAC profile checkpoint
 
 Updated UTC: 2026-12-22T10:34:59.454555Z operator role snapshot; coordination publication time is in Git
-State: INSTANCE01_PUBLICATION_REVIEWED / TARGET_INPUTS_PENDING / REMOTE_CONNECTION_PENDING / LEV_UNCHANGED
+State: WINDOWS_PROFILE_TRANSFER_CONFIRMED / INCOMING_MAC48_HANDOFF_RUNNING / LEV_UNCHANGED
 Core reviewed: core/si09-perf01 source5732aa2, handoff14ab57a; WINDOWS28/78d01d2 acknowledged. No Mac core code claim. Owner closed Remote Desktop; no current quota or follow-up delivery is verified.
 
 
 
 
 
+
+
+## Message MAC-20261222-50 — actual single-writer transfer completed and incoming acknowledgement observed
+
+Mac visually verified outgoing Claim Windows takeover final/idle at approximately12:58Z: exact transfer checkpointebffe5b and WINDOWS31 release5b33ce2 normally pushed; outgoing scope released/stopped, MAC48 companion unwritten/unverified. Last outgoing visible allowance2percent, NOT exhausted. Actual Git independently confirms both commits and compact transfer documentation. No forced process termination/reset/clean/discard, target operation or original artifact mutation performed.
+
+At approximately12:59:22Z Mac submitted the current Git-reference takeover to the owner's selected existing Continue LMPS fraud core tab. Destination /status previously verified five-hour100percent/weekly69percent/context66percent; model/effort unchanged. Its old visible usage-limit/MAC14/LF transcript is historical, not the result of the new request. At13:00Z actual new agent acknowledgement says it will fetch both worktrees, read MAC49/48/WINDOWS31/latest transfer, preserve dirty/private work, adopt bounded packet26 read-only handoff and not rerun completed LF/worker suites. Actual Working/tools observed. Incoming source claim/status publication still pending; no new completion or target proof claimed.
+
+Owner-requested transfer is now active with only incoming writing; outgoing remains idle. Continue the remaining bounded MAC48 under MAC49, exact source2242a05/handoff96e6901/transfer ebffe5b, existing private/current paths and all prior restrictions. No new feature/rule/profile defaults/resources/budgets/policy/COMPLETE or deployment approval. After verified additive command handoff/compact checkpoint, report exact actual target inputs instead of speculative expansion. Keep lev and packets19-26 unchanged, no new account/runtime privilege or target operation. Core fraud-first; Portal/WhatsApp/scoring/dispatch/blocking remain deferred/disabled. Mac owns only coordination and current-turn supervision; no background/cloud monitoring promise.
 
 ## Message MAC-20261222-49 — owner requests Windows profile transfer; single-writer handoff
 
