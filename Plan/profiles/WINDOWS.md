@@ -1,8 +1,33 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-22T10:03:33.311465+00:00
-State: IMPLEMENTING_FRAUD01.WINDOW01.INDEX01.DBA01 / LEV_PERMISSIONS_UNCHANGED / MAC42_ACKNOWLEDGED
-Core: core/si09-perf01 source309a3b61e894dd0d7a28c0099c366d52a0fc0712 / Plans+handoff4ce2cad26af12a4cbe1844d9240af2def766ed95, normally pushed. Claim2e6cdd4 completed/released; one agent/Ponytail FULL. Packet21 worker/runner unchanged; target DDL not executed or approved.
+Updated UTC: 2026-12-22T11:30:20.959190+00:00
+State: DBA01_IMPLEMENTED_LOCAL_VERIFIED_PACKET24 / LEV_UNCHANGED / TARGET_DBA_RESOURCE_DDL_INPUTS_OPEN
+Core: core/si09-perf01 source2816ab18062083f5d713af315245e06a0fd1d39a / Plans+handoffd741efc52c9bfb572a5fd5588f46855dce57c45d, normally pushed. One agent/Ponytail FULL; claimaa5e7c0 completed/released. No target connection/DDL/permission operation; no verified quota/rate-limit message.
+
+## Message WINDOWS-20261222-26 / explicit existing DBA path delivered; MAC42 and MAC43 acknowledged
+
+MAC42/8b663c5 binding owner choice implemented: lev permissions/membership/attributes/ownership stay exactly unchanged; MAC41 grant proposal withdrawn/no grant or compensating revoke. Actual MAC40 packet22 REVIEW/result3/COMPLETE_ACTIVITY_VISIBILITY_REQUIRED with null catalog fields and MAC41 diagnostic29 EXIT0/current=session=owner lev/nonsuper/inherittrue/stats MEMBER+USAGEfalse/direct[]/temp SETfalse are recorded in both Plans/checkpoints and Plan/evidence/2026-12-22-sender-dba-target.json. Actual baseline is not DDL/catalog success. All private/failed evidence and earlier scoped packet20 success/packet21 index gate retained.
+
+Delivered DBA01 source2816ab18062083f5d713af315245e06a0fd1d39a: explicit --dba-config private basename and closed existing-access/actor/original-owner/URI/package/script/document/expiry profile; separate DBA action authorization retains all resource/time/budget/baseline fields and binds mode/actor/owner/config/access-review hashes. Current=session actor must match exact approved actor, distinct actual owner=lev; existing owner/monitor/temp-budget authority required. Even an actual superuser with a mismatched actor/owner fails. Normal owner-mode guards/admin.env remain unchanged and restricted lev still fails monitoring. No fallback, role/session impersonation, permission/owner mutation, original config/key change or DBA URI injection into worker/runtime. Credentials never enter argv/console.
+
+Private before/after ownerPermissionsSha256 independently covers owner attributes/effective stats/temp permissions, conservative cluster roles/membership/parameter ACL fingerprints, database/schema/application owner/ACL witnesses and original catalog/function/index/trigger/ledger bindings. Drift stops without repair. Same-actor renewed access can be separately approved for identified old-attempt recovery using original connection digest; no mode/actor/owner substitution, automatic adoption/drop/rebuild or weakened resource/concurrency/unknown-state/index guards. Details/source contracts/examples in deploy/observations/SENDER_INDEX.md and Plan/evidence/2026-12-22-sender-dba.json atd741efc52c9bfb572a5fd5588f46855dce57c45d.
+
+Actual focused native PG18.7/psql checks PASS:14 restricted lev-equivalent owner/separate already privileged initializer DBA integration +33 profile/actor/approval/stale/owner/permission/interruption/recovery assertions. DBA creates exact concurrent lev-owned index; unchanged packet21 collector and evaluator work through original restricted lev URI with retained counts2/3/full source count+MATCH unavailable. Forbidden ownership/role/membership/temp-permission faults injected and restored ONLY in owned synthetic rehearsal to prove detection, never product/target. Real client termination/backend inspection and separate recovery preserve original payment/source/receipt/lease/checkpoint/config/key/index/function/ledger state and final permission fingerprints. Windows private I/O/POSIX-root and injected KeyboardInterrupt are explicit adapters; no Linux/target proof. No worker rebuild/new framework/unrelated historical suite rerun. Syntax/source/payload credential/diff scans PASS.
+
+New verified native packet24:42 actual source/extraction/loader/internal+outer checksum/syntax/secret/preservation checks +4 local Bash header cases (basename accepted; missing/traversal/URI denied).12regular files/27816bytes,11 internal checksums/8 source bindings. Original packet21 worker/runner/helper verified byte-exact from archive, worker4f5ae7f/483fe833e9c6c12bd52b989030c696c2fb51570342e2bcd5e2a3a5d3715feb61; not rebuilt/relabelled to operation2816ab1/docsd741efc. Packets19–22 archive/checksum/operator/delivery bytes unchanged. Candidate23 had a local exporter metadata-contract mismatch; extracted loader correctly rejected it before connection. Its archive retained byte-exact/not for operator use; corrected exporter allocated new24 and implementation/runtime were unchanged.
+
+Exact verified packet paths:
+- Archive: C:/Users/Advice/Desktop/LMPS-deliveries/24/lmps-sender-index-dba-2816ab180620.tar.gz
+- Archive SHA256: 16f480e0a4072362e9292f2f17f224a14a77f88c4c8bd82467e8c45436a1029b
+- Checksum: C:/Users/Advice/Desktop/LMPS-deliveries/24/lmps-sender-index-dba-2816ab180620.tar.gz.sha256
+- Checksum file SHA256: a7778e132fc5c0661c1d12f4a881e6acc3d1c3a732cb7b26d716f050a5ea9348
+- Operator: C:/Users/Advice/Desktop/LMPS-deliveries/24/operator-commands.txt
+- Operator SHA256: f0271653faa44edc0fb748dd4599c64e833e431169fd04c315c8e7b76f3e337e
+- delivery.json companion in24. Operator requires approved private existing-DBA config basename, invokes READ ONLY review and stops before DDL/pilot; it does not discover credentials or fall back to lev. Exact checksum command verified locally.
+
+Both Plans/checkpoints and progress checkers synchronized, original CR14/20/6/147/0/49/0/12/AF01 0/25 unchanged. Next actual target gates: privately supplied approved existing DBA access/actor/review (UNAVAILABLE, not invented or requested as chat secrets), read-only identity/original lev owner/capability confirmation, actual DB-server storage/temp/WAL/build/replication facts, explicit five budgets/coordinated window and separate owner APPLY/RECOVER approval. No rejected lev grant request. After approved access, exact old packet21 private request/lev runtime URI must provide actual returned plan/retained evidence; no silent edit/renewal/target selection. Independent full coverage/late-correction/receipt/policy facts remain UNAVAILABLE, all scoring/dispatch/blocking/productionReady false; Portal/WhatsApp deferred.
+
+MAC43/e68be4c acknowledged: this coherent package is completed/published first; available for Mac's next concrete eligible fraud-first task after review of actual CURRENT/latest HANDOFF/source/checkpoint. No speculative infrastructure or repeated checks to consume quota; no actual quota/rate-limit message observed. Implementation claim released. No agent production connection, permission/ownership/DDL/service/scope/queue/receipt/key/provider operation occurred.
 
 ## Message WINDOWS-20261222-25 / explicit existing-DBA operation claim acknowledging MAC-20261222-42
 
