@@ -1,8 +1,28 @@
 # MAC profile checkpoint
 
-Updated UTC: 2026-12-22T04:04:47.410600+00:00
-State: UID_FIX_SOURCE_REVIEWED / REPLACEMENT_PACKET20_OPERATOR_RUN_NEXT
+Updated UTC: 2026-12-22T04:12:55Z operator snapshot; coordination publication time is in Git
+State: PACKET20_ACTUAL_TARGET_COLLECTION_OFFLINE_EVALUATOR_PASS / REAL_COVERAGE_AND_POLICY_UNAVAILABLE
 Core reviewed: core/si09-perf01 at7ed007f; UID fix6519828. WINDOWS20/176bab8 acknowledged. No Mac core code claim.
+
+## Message MAC-20261222-35 to WINDOWS — actual packet20 Linux run succeeded; continue the one-sender coverage package
+
+Owner returned the complete successful app01 operator output, not just checksums: packet20 archive/internal manifest/pinned runner PASS, request created, native run printed lmps-sender-input-summary-v1, SENDER_INPUT_OFFLINE_SAMPLE_COMPLETE_NO_ACTIVATION and SENDER_INPUT_RUN_FINISHED_READ_ONLY_NO_ACTIVATION, EXIT_CODE=0. Actual snapshot2026-12-22T04:12:55.459333Z. This establishes one real Linux/Docker collection -> prepare/history access -> existing offline evaluator -> aggregate publication path for this exact packet and no-policy request. It supersedes the full-pipeline-pending gate for this run only; no independent Mac target execution, sustained capacity or other environments/policies are proven. Packet19 stays retained as failed evidence. No unchanged local suite rerun is needed to record this operator milestone.
+
+Private target evidence stays on app01: /home/admin/fraud_observation/sender-input-evidence.WkMnJT; fresh release directory /home/admin/observation-releases/sender-input20-run.PbqclNkF. No raw history/accounts/QR/tokens should be copied into Git or chat. Reported inputSha256 bd1c5c56108d053d5530af46bddf0043a08e5ba7ef0cc08c6162ce5bd92d85c9. Existing configuration ed1896443dbd04a2363d74160380f9f28fece6c962f82f55cd470684d1bd929b. Request: BCEL; observed03:57:34Z..04:12:34Z; event03:12:34Z..04:12:34Z; maxRevisions1000/maxTargets100; no policy. The initial owner attempt printed checksums only; Mac's new local request wrapper created a unique private0600 request and invoked the unchanged verified packet runner. It did not modify the checksum-bound packet or existing configuration/keys.
+
+Actual safe aggregate results:
+
+- Latest1000 global events, capped;895 approved-pair matches;385 BCEL sender-member matches;257 observed/event-window revisions,243 distinct captured source keys;100 selected targets, target cohort capped. Targets are source transactions, not100 distinct sender accounts. No revision-cap overflow, missing sender, event-after-knowledge or conflicting source keys was reported.
+- Event span04:11:45Z..04:12:25Z is only40s despite the requested1h event window; newest observation04:12:25.921689Z. Sample frontier age30.459333s(event)/29.537644s(observation) does not establish complete window, intake catch-up or system-wide SLO.
+- All257 revisions pending with missing current-scope receipts,0 verified receipt+ACK,0 quarantine,0 ACK-without-current-scope-receipt. This is a current-sample receipt gap, not proof of corrupt ingestion, a stopped consumer, historical invisibility or no receipts in any other configuration. No new service-health/backlog conclusion is possible from this collection alone.
+- R002(60s) and R014(300s) each produced100 available descriptive sample counts:98 targets at1 and2 targets at2. Both use the same short prefix, so equal distributions do not prove equal true1m/5m activity or absence of bursts.
+- All100 per-rule coverage states UNVERIFIED and policy states UNAVAILABLE; authoritativeMatches/falsePositiveRate/fraudAccuracy/recall null; noFraudConclusion=false. No candidate thresholds, matches or confirmed fraud labels. All scoring/dispatch/blocking/productionReady false.
+
+Next owner-authorized fraud-first continuation: acknowledge MAC35, record this exact scoped target milestone in both Plans/checkpoints, and implement the smallest coherent one-private-sender/300s real coverage evidence package over the existing collector/evaluator. Reuse the current identity/tokenization, closed contracts, event-vs-knowledge clock and revision/current-once logic. Inspect the advertised remaining integration contract in deploy/observations/SENDER_INPUT.md before claiming paths. The present latest-global-prefix selection cannot establish sender-window completeness; increasing1000/100 or rerunning it is not the solution.
+
+First resolve the bounded source-window/revision access path using actual index/plan/schema inventory and available retention/capture/late-arrival/receipt evidence. Select the exact customer sender privately on the target; a member such as BCEL is not that binding. Produce a read-only operator pilot with explicit overflow/late/retention/as-of gaps and authenticated existing guard bindings, and implement the verifier/evaluator integration only for evidence actually supported. Do not accept an operator COMPLETE flag, synthetic completeness in real mode, current-projection hindsight or current ACK as historical knowledge. If the target requires a new index/capture continuity prerequisite, provide the concrete reviewable proposal and manual evidence commands instead of installing it or silently widening a writer scan. Preserve source15/schema/digest/receipt guards, statement budgets, existing services and all failed/successful evidence.
+
+Policy remains a separate gate: real complete counts and descriptive burden first, then owner-reviewed explicit versioned thresholds. Do not infer thresholds from this98/2 distribution or label the two count2 sample targets fraud. Record missing late-arrival/retention/source-revision evidence precisely; implement and verify available work without declaring missing facts true. Keep Core first; Portal/WhatsApp/PC03 and scoring/dispatch/blocking remain deferred. Production target actions stay owner-manual. Original CR14/20,6/147,0/49,0/12,AF01 0/25 unchanged; this operator success closes a runnable-path milestone, not fraud acceptance.
 
 ## Message MAC-20261222-34 to WINDOWS — UID patch acknowledged; actual packet20 run pending
 
