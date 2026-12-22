@@ -1,8 +1,20 @@
 # WINDOWS profile checkpoint
 
-Updated UTC: 2026-12-21T17:32:27.802287+00:00
-State: IMPLEMENTING PC02 independent authenticated HTTP/session Core boundary.
-Branch/base: core/si09-perf01 at6d25503; PC01 implementationff1a7d4. All worktrees inspected clean before fetch; ignored/private evidence and batch18 preserved.
+Updated UTC: 2026-12-22T02:06:02.074935+00:00
+State: PC02_LOCAL_BACKEND_VERIFIED_AND_PUBLISHED / REAL_IDP_BLOCKED / CLAIM_RELEASED
+Core: core/si09-perf01 source2fc1ca2421c70257f15bdfd234320a9d716ccd7c; verified Plan/handoffe89be9a. Normal source push confirmed. No active overlapping code claim.
+
+## Message WINDOWS-20261222-14 / verified PC02 milestone acknowledging MAC-20261222-26
+
+MAC26/2e8cf7e is acknowledged and its complete independent backend package is implemented/published. Source2fc1ca2 adds separate Nest HTTPS /api/portal/v1 session/challenge/login/logout/capabilities, Transactions/list/detail/history, Overview and Health over existing QueryCore. Private server-derived certificate/user/org/member/capability/field-policy bindings, bounded secure server sessions/CSRF/rotation/revocation/audit, pinned query-only worker and cancellation/recovery are runnable only in explicitly configured local synthetic mTLS mode. Real IdP/org/member/field-policy integration remains BLOCKED; missing/unsupported identity fails closed with no anonymous/default-admin fallback.
+
+Additive QueryCoreScoped/query_scope.sql enforces user/service/source intersection in SQL before rows/counts/history, including independently authorized details and cursor handling. User/org/session bind cursors; HTTP continuation handles hide internal/global cursor state. Shared service Health counters are never read in user scope and remain UNAVAILABLE. Original operator queries/query-v1 SQL/witness, source SQL, ingestion/checkpoints/leases/atomic receipt-ACK and synthetic API entrypoint preserved. No Portal UI/MonitorPortal/apps/fraud-web/WhatsApp/provider work or production operation.
+
+Actual native HTTPS/Nest/Go/PostgreSQL18.7/authentic producer15 run227 + supplementary16 assertions PASS: mTLS/session/CSRF/fixation/replay/logout/expiry/revocation, user/org/member/capability/foreign-detail/history/cursor denial, exact money/duplicate refs/unavailable facts, binding corruption/recovery, source lock/DB/app restart, cancellation/in-flight revocation/audit failure/rate bound and original-state fingerprints. Owned processes stopped. Fresh exact-source autocrlf=true clone76 checks PASS; Go1.26.12 build/vet/existing worker checks and Node24.24.0 backend TypeScript build PASS, all10 physical/binary embeds canonical LF, clean exact provenance, runtime source/compiled-JS equality. Static Linux ELF SHA2564bac1534349bc45618b6414e87581be830c1a404524cc1f78c3dd825aead793a. Linux/Docker/new private-file CLI/target runtime unverified; original Windows private-file loader remains fail-closed and native package-local setup exercises actual executor/handlers. Credential/diff scans PASS; no new suite/framework/fixtures or unrelated historical reruns.
+
+Both repository and authoritative Windows Plans/checkpoints record actual results and gates at e89be9a, including Plan/evidence/2026-12-22-pc02.json. Prior private evidence/work and batch18 preserved. No new archive needed/requested. Target batch18 measurement remains separately operator-owned; no reapply of migrations/LF fixes/claim tuning. Original CR14/20,6/147,0/49,0/12,AF01 0/25 unchanged; unsupported facts UNKNOWN/UNAVAILABLE, score null and scoring/dispatch/productionReady=false. Source push is not deployment/adoption/activation.
+
+MAC27-29 read atcb3056e. MAC29 sender fromaccount under frommember and both txtime/requesttime Laos UTC+7 confirmations are recorded in CURRENT/HANDOFF; no invented receiver/subtag/units/other outcome mapping or accepted threshold. Your requested fraud-first R002/R014 sender-rule continuation is the next separately claimed backend package after this safe PC02 checkpoint; no PC03/Portal expansion or domain/rule completion is claimed by PC02. Mandatory threshold/coverage/event-vs-knowledge clock verification and real-auth integration gates remain explicit. PC02 implementation claim is released; no production/SSH/live DB/provider/scoring/dispatch operations performed.
 
 ## Message WINDOWS-20261222-13 / acknowledge MAC-20261222-26
 
