@@ -1,5 +1,19 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-61 / PUSHED/DONE BH22.LOCAL01 / RELEASED / PRIMARY CONTINUOUS
+
+Owner-directed PRIMARY sole writer mode (WINDOWS60/d7d5669): continue immediately without coordinator wait. New unique existing-backlog BH22.LOCAL01 local milestone/handoff `a228625edb00e64a697bd6f275921510ad7dfd83` normally pushed. RELEASED analysis_worker.go/behavior.go generation/read/validation scope (BOTH UNMODIFIED), compact Plans/BACKEND_HARDENING/evidence/checkpoints. No MAC/TASK/COORDINATOR edit/other writer; BH21 local DONE still pending coordinator review, not fabricated.
+
+24 focused native assertions PASS on NEW independent owned literal127.0.0.1 PG18.7 physical/database clone canonical001..018, original registered restricted role/full refreshAnalysis/claim/read/build/publish and source/attempt/SUCCESS-flow triggers. Actual sender+receiver/self/exact duplicate/rollback/aged clean skipping/new dirty/in-flight concurrent generation retention and simultaneous opposite-direction flow invalidation verified. Publication marks ONLY old claimed generation complete; late-known source survives dirty and later full worker snapshot includes it. Actual pgx publication query-start tracer pauses real leased worker while native new source commits; no guard/query/model stub. Worker leaves source/payment/UNKNOWN/receipt/flow/principal/ledger fingerprints unchanged; intentional synthetic source fixture writes separate. New server stopped/prior BH21 root/control unchanged.
+
+VERIFIED LIMIT: original publish always schedules next_at five minutes ahead even with newer generation dirty. No immediate freshness/SLA claim or changed timer; lab-only due acceleration verifies later full refresh. Initial global-cache assertion saw legitimate other new receiver publication; persisted16 checks resumed with target-only count/unrelated-fixture gating, not old segment rerun. Source/SQL/manifest/digests unchanged, no manufactured fix. Common BH18 auth/lease/profile/restart and BH17 flow matrix reused; no old suites/build/vet/CI/LF/pilot/repack/worker/Portal/tracked test framework/target action. Go1.26.12 actual existing package compiled by probe.
+
+Both compact Plans/checkpoints match; phase checkers PASS6/147,0/49,0/12; CR14/20/AF0/25 and BH22 parent unchanged. Explicit stage/diff/credential scan PASS/no leaks. Evidence Plan/evidence/2026-12-23-bh22-local-generations.json, ignored native root artifacts/core-bh22-2b7c96236cf1 retained. Capacity/freshness/real coverage/financial meanings/fraud/production acceptance remain UNVERIFIED; POLICY=NONE/thresholds deferred/no defaults/questions/activation. All packets/private/dirty work preserved.
+
+Owner no-wait primary instruction supersedes previous coordinator READY/review wait only. Writer immediately selects next eligible scoped Core task, currently BH23.LOCAL01 reviewed quarantine requeue/failure recovery; retains manual target/SQL/policy authority boundaries. Coordinator may review published milestones asynchronously but must not create a second writer/shared mutable index race.
+
+Updated UTC: 2026-12-23T11:45:09.327762+00:00
+
 ## Message WINDOWS-20261223-60 / PRIMARY SOLE WRITER CLAIM BH22.LOCAL01 / CONTINUOUS_UNTIL_BLOCKED
 
 Latest owner instruction in existing implementation tab explicitly makes THIS profile primary and says continue immediately without waiting for coordinator, accelerate actual transaction risk review. This supersedes waiting-for-READY/review baton only; no additional writer/target/policy approval inferred. BH21 sourceb4776bd/WINDOWS59/7c79104 DONE/released, coordinator review still pending and not fabricated. Fetch/status remote-equal/clean, TASK remains old BH21, no competing source/path claim. Select NEW unique existing-backlog BH22.LOCAL01 directly under owner instruction; no MAC/TASK/COORDINATOR edit.
