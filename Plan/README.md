@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-CONTINUOUS_UNTIL_BLOCKED:BH18.LOCAL01 existing restricted leased profile worker verified53 native assertions, no product fix needed; UTC-day quantiles/availability/auth/lease/cache/restart covered. Common BH22/BH25 cases recorded once; graph/generation/native-cap/calibration/capacity gates remain open. Coordinator review/next READY continues; no target/policy/packet/old-suite rerun. See [CURRENT](CURRENT.md).
+CONTINUOUS_UNTIL_BLOCKED:BH19.LOCAL01 existing restricted graph worker verified60 native assertions, including actual1000/1001-neighbor and5000/5001-edge cap boundaries; no product fix needed. Exact boundary orchestration/fixture scheduling/full-network/calibration limits explicit. Coordinator review/next READY continues; no target/policy/packet/old-suite rerun. See [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
 
