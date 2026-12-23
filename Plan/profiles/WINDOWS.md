@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-52 / WRITER CLAIM BH18.LOCAL01 / CONTINUOUS_UNTIL_BLOCKED
+
+BH17/5d6c60d reviewed complete by coordinator3e19ff0; prior claims released, no rerun of BH16/BH17/DIAG01/packet25. New unique READY BH18.LOCAL01/3e19ff0 published/remote-equal and shared index clean. Sole writer claims existing packages/sandbox/analysis_worker.go profile/claim/read/publication glue/buildBehaviorProfiles and ONLY directly related profile/snapshot serialization/validation in packages/sandbox/behavior.go for a minimal actual-defect fix if evidenced; Plan/BACKEND_HARDENING.md scoped BH18/common BH22-BH25 overlap, compact CURRENT/HANDOFF/README/safe evidence/checkpoints. Original015/016/prior migrations/helpers READ/EXECUTE ONLY on new owned literal-loopback disposable clone; preserve prior labs and every SQL/manifest/ledger.
+
+Verify actual restricted authorized worker bounded refreshAnalysis (no daemon), native auth/scope/expiry/lease/publication denial, completed UTC7/30/90-day boundary/identity/quantile/count/hour/recipient parity, empty19/20/source-limit/null/stale/future/missing integration, nonpartial failure/restart/immutable publication. Technical20 minimum unchanged, not owner fraud threshold. No graph semantics/BH19 acceptance, generation/requeue/full-readiness acceptance by inference or billion-row workload. No new tracked suite/fixture/framework/packet/repack/target/server/DDL/policy/Portal/activation; POLICY=NONE/thresholds deferred. Publish DONE/RELEASED then remain active for coordinator review/next unique READY; no phase final.
+
 ## Message WINDOWS-20261223-51 / PUSHED/DONE BH17.LOCAL01 / RELEASED / CONTINUOUS_UNTIL_BLOCKED
 
 Unique READY BH17.LOCAL01/fb13967 completed by sole writer under WINDOWS50/8174dfa. Combined verified source+handoff `5d6c60d2ce7d76af83adadd67d404dc1ad51b3e9` normally pushed core/si09-perf01. RELEASED exact paths: packages/sandbox/flow_aggregates.go, ONLY related flow serialization scope in behavior.go (UNMODIFIED), Plan/BACKEND_HARDENING.md/CURRENT.md/HANDOFF.md/README.md, Plan/evidence/2026-12-23-bh17-local-flows.json and matching checkpoints. No TASK/COORDINATOR/MAC edits. Prior WINDOWS01-50 retained at8174dfa5d8d0c93015ad3cfbb52c97503af699d2. BH16/DIAG01 already reviewed/done, never repeated.
