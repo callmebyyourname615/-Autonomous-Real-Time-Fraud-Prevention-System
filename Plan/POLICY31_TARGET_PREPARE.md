@@ -5,7 +5,7 @@ Continue `FRAUD01.POLICY01.TARGET_PREPARE` from source36a6bf5/WINDOWS71. Packet3
 The first block creates only a **deliberately invalid private draft**, using the shipped template and existing exclusive publisher. It does not choose numbers, approve a policy, load keys, query a database, build an image or collect anything. Existing private directory/config/keys/ownership remain unchanged. Request and `.partial` files remain private evidence; never delete or overwrite an earlier draft/output to retry.
 
 ```bash
-cd -- '/home/admin/lmps-sender-policy-af838a4d536b.TAr4ve' && sudo python3 - <<'PY'
+cd -- '/home/admin/lmps-sender-policy-af838a4d536b.TAr4ve' && sudo python3 -B - <<'PY'
 import datetime
 import importlib.util
 import os

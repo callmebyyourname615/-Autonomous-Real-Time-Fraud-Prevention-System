@@ -6,11 +6,11 @@
   "claim": "WINDOWS72/280768ecea5274e14fb06ec960fc4451961630d8",
   "authority": "Owner explicitly names incoming primary sole writer; WINDOWS71/14ef774 outgoing stopped/released, no coordinator READY wait",
   "handoff": "Plan/POLICY31_TARGET_PREPARE.md",
-  "handoffSha256": "76c35544a0177ce89b270956df414396e05ecf8bd5c2940532a4b9ea5d0baccd",
+  "handoffSha256": "1a0f6232c1225affb889c48ed9e3f85a26685132e146aff8f1ec7da8d6221dbb",
   "verification": {
     "task": "FRAUD01.POLICY01.TARGET_PREPARE",
     "state": "OWNER_TERMINAL_HANDOFF_SYNTAX_CONTROL_FLOW_VERIFIED_TARGET_PENDING",
-    "recordedAt": "2026-12-23T13:11:57.313336+00:00",
+    "recordedAt": "2026-12-23T13:15:13.866334+00:00",
     "assertions": 17,
     "checks": [
       "four bounded owner-terminal stages, no automatic pilot chain",
@@ -32,7 +32,7 @@
       "all runtime/runner/template/SQL/source code unchanged"
     ],
     "handoff": "Plan/POLICY31_TARGET_PREPARE.md",
-    "handoffSha256": "76c35544a0177ce89b270956df414396e05ecf8bd5c2940532a4b9ea5d0baccd",
+    "handoffSha256": "1a0f6232c1225affb889c48ed9e3f85a26685132e146aff8f1ec7da8d6221dbb",
     "scope": "Actual local Bash syntax/Python compile/AST and explicitly substituted sudo dispatch/control-flow only; no private target/template publisher/Go/Docker/SSH execution or policy request generated. Existing packet31 Core/publisher checks reused, not rerun.",
     "targetRequestCreated": false,
     "ownerInputsSupplied": false,
@@ -48,7 +48,7 @@
     "scoringEnabled": false,
     "dispatchEnabled": false,
     "blockingEnabled": false,
-    "lab": "C:\\Users\\Advice\\Desktop\\LMPS-si09-perf01\\artifacts\\policy31-target-handoff-cb7xpxtg"
+    "lab": "C:\\Users\\Advice\\Desktop\\LMPS-si09-perf01\\artifacts\\policy31-target-handoff-oke_b_nj"
   },
   "existingTargetFactsReused": {
     "stage": "OWNER_REPORTED_PACKET31_ARCHIVE_AND_18_INNER_CHECKS_PASS_NO_NEW_RUN",
@@ -87,5 +87,6 @@
     "Actual successful safe prepare state/hash/bytes/evidence path/exit code",
     "New explicitly approved current source transaction/window request before fresh retained pilot",
     "Actual retained authentication/completeness/availability/candidate burden/coverage limits without fraud or live-monitoring claim"
-  ]
+  ],
+  "draftImportCache": "python3 -B prevents bytecode-cache writes into immutable staged release"
 }
