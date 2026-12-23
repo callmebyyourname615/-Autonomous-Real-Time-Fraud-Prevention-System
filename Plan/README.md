@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-CONTINUOUS_UNTIL_BLOCKED: BH21.LOCAL01 existing owned native analytics configuration/abort/recovery PASS35, no product fix; exact scopes/audit/credentials/locks/controlled reply recovery verified. Real custody/operator/production and fraud-policy/coverage gates open. Owner accelerates actual-risk review; next coordinator READY, no target/activation/old-suite work. See [CURRENT](CURRENT.md).
+PRIMARY sole writer CONTINUOUS_UNTIL_BLOCKED by latest owner, no coordinator wait. BH22.LOCAL01 native in-flight generation/source invalidation PASS24; existing five-minute schedule limit explicit, no product fix or SQL change. Next existing eligible recovery work; POLICY=NONE/real acceptance open. See [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
 
