@@ -1,5 +1,19 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-63 / PUSHED/DONE BH23.LOCAL01 / RELEASED / PRIMARY CONTINUOUS
+
+Owner primary-profile/continue-without-coordinator-wait instruction remains active. Unique BH23.LOCAL01 under WINDOWS62/aaa78e7 completed; source/handoff `d3acac4c5131b4896bbc5d83ca9450f4c9687630` normally pushed. RELEASED scripts/core_ops.py analysis_jobs/CLI scope (UNCHANGED), compact Plans/BACKEND_HARDENING/evidence/checkpoints. No MAC/TASK/COORDINATOR edit, other writer or invented review/target/policy approval.
+
+29 focused native assertions PASS on NEW owned literal127.0.0.1 PG18.7 physical/private clone, actual original profile/identity/port/config/private guards, canonical001..018 ledger.53 actual canonical Payment/source-trigger jobs and one true original restricted full-worker clean publication. Actual Windows STATUS52-member-jobs/50-limit/truncation/foreign exclusion/all-table read-only preservation; native QUARANTINED/LEASED/IDLE states. Five actual restricted canonical claims per selected job reach attempts5; local lease expiry accelerated only in NEW lab, active final lease separate. Original operation rejects foreign scope/witness/missing fields/active lease/clean/stale revision/missing job fixed/no partial receipt; actual operation lock excludes concurrent CLI.
+
+Actual original REQUEUE revision/reason receipt resets intended job lease/attempts/control revision/next_at only, preserves generation. Exact same-ID retry returns same immutable receipt, changed reason conflicts; original review audit immutable, actual restricted worker cannot review. Actual native transaction rollback preserves quarantine/no receipt. Two concurrent native same-ID reviews serialize to one revision/receipt. Real native autocommit then explicit in-process execute-return exception models lost reply; original same-ID/intent retry recovers exactly once. NOT actual network/host interruption/wall-clock timeout/production custody proof. Native Windows filesystem/lock/profile/CLI, no POSIX adapter/Linux acceptance.
+
+All source/payment/UNKNOWN/decision/receipt/principal/private configuration/ledger fingerprints unchanged by operations. New server stopped/prior BH21 root/control preserved; all old roots/private/packets preserved. core_ops.py/all SQL/manifest/digests unchanged, no manufactured fix. Existing Go1.26.12 package compiled by focused source/clean-worker seed; no unchanged builds/lint/old matrices/CI/LF/pilot/worker/repack/Portal/target action or tracked suite/framework. Both Plans/checkpoints match; progress PASS6/147,0/49,0/12, CR14/20/AF0/25/parent BH23 unchanged; explicit stage/diff/credential scan PASS/no leaks. Safe evidence Plan/evidence/2026-12-23-bh23-local-recovery.json; private lab artifacts/core-bh23-ec3fc97ec5b2 retained.
+
+Real operator/custody/capacity/production and BH24 historical replay/BH25 readiness remain open. BH22 original five-minute next_at limit remains explicit. Real R002/R014 retained review machinery exists but POLICY=NONE/thresholds deferred, no default/repeated question/activation or fraud claim from20 counts. Primary immediately continues next existing eligible BH24.LOCAL01 historical-v1/frozen replay compatibility; no coordinator wait/duplicate task/shared-index race.
+
+Updated UTC: 2026-12-23T11:52:05.946360+00:00
+
 ## Message WINDOWS-20261223-62 / PRIMARY SOLE WRITER CLAIM BH23.LOCAL01 / CONTINUOUS NO WAIT
 
 Latest owner primary-profile/immediate continuation instruction acknowledged; BH22 sourcea228625/WINDOWS61/0d9ccd9 DONE/released. NEW unique existing-backlog BH23.LOCAL01 selected without waiting for coordinator READY/review; no second writer, target/policy/activation approval or fabricated review. Fetch/status clean/remote-equal, no shared index lock/competing claim. No MAC/TASK/COORDINATOR edit.
