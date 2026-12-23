@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-CONTINUOUS_UNTIL_BLOCKED:BH16.LOCAL01 canonical local migration/backfill/parity/concurrency/restart verified50 native assertions; minimal counters.go UTC recipient-evidence fix and Go1.26.12 package build/vet PASS. Parent capacity/real integration remain unchecked; no target/policy/packet/old-suite rerun. Coordinator review/next READY continues automatically. See [CURRENT](CURRENT.md).
+CONTINUOUS_UNTIL_BLOCKED:BH17.LOCAL01 original SUCCESS projection/current-v2 flow helpers locally verified71 native assertions;4-line UTC knowledge-evidence fix, Go1.26.12 build/vet PASS. BH24 overlapping helper cases covered once; billion-row limit/frozen replay/capacity unverified. Coordinator review/next READY continues; no target/policy/packet/old-suite rerun. See [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
 

@@ -72,6 +72,10 @@ func runtimeFlowWindows(ctx context.Context, tx pgx.Tx, p Payment, now time.Time
 		}
 		previousIn, previousOut, previousSenders = counts[1], counts[2], counts[3]
 		previousIncoming, previousOutgoing = incoming, outgoing
+		if known != nil {
+			utc := known.UTC()
+			known = &utc
+		}
 		result.LatestKnownAt = known
 		n++
 	}
