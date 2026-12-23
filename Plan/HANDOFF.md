@@ -1,5 +1,10 @@
 # Work log and next steps
 
+## Owner actual packet33 archive/staging PASS / interactive source read pending -23 December2026
+
+- Owner supplied actual uploader output: archive and11 inner hashes OK, VERIFIED_RELEASE=/home/admin/lmps-mariadb-review30-upload.FTgLPY/release, explicit no database operation. No separate exit, Core registration/Python/TTY/login/source data or coverage result supplied. Corrective source ddba848 / delivery8d2ee60 unchanged. [Safe staging evidence](evidence/2026-12-23-mariadb-review33-target-stage.json).
+- Exact next owner terminal step is original export-mariadb-review.sh from that release, current private root/BCEL, then actual EXIT_CODE. Personally enter actual MariaDB username/hidden password once; no service password read or disclosure. Return fixed status/private path/safe-summary only; keep raw TSV/logs private. Record-only both Plans/checkpoints; no implementation/new packet/upload/extraction/build/old suite/server action by agent. Packet32 failure/private/dirty/lev/permissions/canonical/receipt/ACK/lease guards preserved; no policy/coverage/production acceptance inferred.
+
 ## Corrective packet33 verified / owner hidden MariaDB password handoff ready -23 December2026
 
 - Corrective source ddba848852c5b4095d3616219f834f698f45e088;22 focused existing-env/interactive-login/native scope/source/failure controls PASS. New unused operations-only packet33 verified24 actual archive/Git-source/import/checksum/preservation checks +6 actual PowerShell parser/stubbed SSH-SCP uploader checks. Public source/payload/operator scan PASS; no target action or repeated30-day suite/build/worker/image. Original32 remains byte-exact failed preflight/staging evidence,31 hash preserved. [Delivery](evidence/2026-12-23-mariadb-review33-delivery.json).
