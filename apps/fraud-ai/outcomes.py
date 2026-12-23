@@ -9,7 +9,7 @@ import os
 import re
 import sys
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
@@ -194,10 +194,10 @@ class OutcomeStore:
                 raise OutcomeError('FUTURE_OUTCOME_CUTOFF')
             if any(len(snapshot[key]) > SNAPSHOT_LIMIT for key in ('transactions', 'reports', 'conflicts')):
                 raise OutcomeError('OUTCOME_SNAPSHOT_LIMIT')
-            intake = model(snapshot['transactions'], snapshot['reports'], snapshot['conflicts'])
             try:
+                intake = model(snapshot['transactions'], snapshot['reports'], snapshot['conflicts'])
                 result = monitoring_report(intake, snapshot, start, split, until, cutoff, minimum_delay)
-            except (KeyError, TypeError, ValueError, OverflowError) as error:
+            except (AttributeError, InvalidOperation, KeyError, TypeError, ValueError, OverflowError) as error:
                 raise OutcomeError('INVALID_RETAINED_MONITORING_EVIDENCE') from error
             recheck(connection, identity)
         return result
