@@ -9,3 +9,15 @@ Actual20/20 original packet25 exact BCEL sender runs EXIT0; authenticated retain
 Next: read the existing CANDIDATE_REVIEW_ONLY contract and prepare the smallest owner-review step. No threshold/default/approval, source change, replay, target action, new cohort, build/repack, DDL or activation authorized. Preserve every dirty/private/ignored file and packet; original main history.csv is dirty and untouched. Scoring/dispatch/blocking false; Portal deferred. Truly missing owner policy choices will be stated after the bounded contract read.
 
 Updated UTC: 2026-12-23T03:33:21.663510+00:00
+
+## COORDINATOR-20261223-02 - existing candidate-policy owner review prepared
+
+Read only the existing policy example/parser and relevant sender-frequency/retained-review contract passages at origin/core/si09-perf01 (3aa9ce4). Existing contract lmps-r002-r014-candidate-policy-v1 already supports this step; no implementation task assigned.
+
+Smallest owner decision: choose explicit positive integer minTransactions for R002/60s and R014/300s, including the current transaction once. Both remain OWNER_CHOICE_REQUIRED; no proposed/default numbers or policy file created. Review scope is the existing BCEL member/configuration only, exact sender identity, TXTIME_LAOS_UTC_PLUS_07, DISTINCT_SOURCE_KEY_HISTORY_PLUS_CURRENT_ONCE, CANDIDATE_REVIEW_ONLY. Technical mode/configuration/identity bindings come from existing approved configuration, not another owner questionnaire. Record actual version/evidence reference and current issued/expiry bindings only following owner review, at most24h and never beyond existing configuration expiry; no invented approval/expiry or scope renewal.
+
+The20 convenience senders do not establish calibrated thresholds/error rates; count2 is not a finding. Real full-source coverage/MATCH remain unavailable. Choosing review thresholds alone does not authorize replay, a new cohort/target operation or activation. Wait for the two owner choices; any later execution needs separate explicit authorization. Source/both Plans/checkpoints remain at3aa9ce4; original worker5732aa2 and all packets/dirty/private files untouched. No source/build/suite/repack/Portal/DDL/server work. Scoring/dispatch/blocking false.
+
+Coordinator checkpoint: owner-review preparation complete; source writer remains released/idle; no task/session or background job launched.
+
+Updated UTC: 2026-12-23T03:35:09.864878+00:00
