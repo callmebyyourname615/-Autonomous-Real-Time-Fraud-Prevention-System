@@ -1,5 +1,12 @@
 # Work log and next steps
 
+## Primary takeover: packet31 owner-terminal TARGET_PREPARE handoff verified - 23 December 2026
+
+- Owner resumes source36a6bf5; outgoing WINDOWS71/14ef774 stopped/released. Primary claim WINDOWS72/280768e, no coordinator wait/duplicate writer. Existing source/coordination clean at takeover; original-main history.csv dirty/untouched. Runtimeaf838a4/packet31/preflight facts preserved without upload/build/check reruns.
+- [Owner-terminal handoff](POLICY31_TARGET_PREPARE.md) reuses exact staged release and original shipped template/exclusive private publisher for an INVALID draft; owner privately fills explicit version/evidence/dates/BCEL/counts via existing editor. No request/policy/number/fresh source key or approval fabricated, no repeated chat threshold question. Actual basenames/Core preparation/result then newly approved window runner are still external gates; agent SSH255/no credentials, no blind retry.
+- 17 focused local syntax/compile/AST/substituted-sudo control checks PASS. Four shell stages parse, wrong release blocks calls, original prepare once and exact failed exit retained, no automatic pilot. Existing runtime/publisher checks reused, no private POSIX/Core/Docker/DB/target acceptance claimed. Handoff explicitly notes original prepare's built-in pinned Docker image build/check; no separate static worker/archive build, no guard skip. Stop after draft if owner's no-build restriction includes that companion step. [Safe evidence](evidence/2026-12-23-policy31-target-prepare-handoff.json).
+- Both Plans/checkpoints updated; task waits only on actual private owner input/terminal execution and new approved selection, not invented source work. Config/keys/ownership/lev/SQL/ledgers/queues/receipts/services/old packets unchanged. All activation false; original acceptance and coverage/domain/calibration/capacity/custody gates remain open.
+
 ## Owner-confirmed packet31 app01 staging + config-file preflight PASS / outgoing profile checkpoint - 23 December 2026
 
 - Record-only claim WINDOWS70/6cfa928; owner changes Codex profile and requests GitHub update. Original implementation af838a4/delivery-handoff ea74b95/packet31 byte hashes preserved, no implementation/packet/target operations by this record. [Safe target evidence](evidence/2026-12-23-policy31-target-stage.json), [incoming transfer](WINDOWS_TRANSFER.md).

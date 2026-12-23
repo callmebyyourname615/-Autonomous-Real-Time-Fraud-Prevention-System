@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+PRIMARY TARGET_PREPARE takeover: exact owner-terminal private draft/edit/original prepare/fresh-selection handoff is locally syntax/control-flow verified (17 checks); actual private inputs/target execution remain pending. Packet31 staging/config-file preflight reused, no upload/static build/old checks repeated. Original prepare includes its pinned image build/check; never bypass it. See [CURRENT](CURRENT.md) and [operator handoff](POLICY31_TARGET_PREPARE.md).
+
 OWNER PROFILE TRANSFER: packet31 app01 staging/all18 hashes PASS and config-file preflight shadow/unexpired/19members/BCEL present, expiry2026-12-28. No target policy/worker/collection result yet. Incoming primary continues TARGET_PREPARE from exact release; no upload/old suites again. Read [WINDOWS_TRANSFER](WINDOWS_TRANSFER.md) and [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
