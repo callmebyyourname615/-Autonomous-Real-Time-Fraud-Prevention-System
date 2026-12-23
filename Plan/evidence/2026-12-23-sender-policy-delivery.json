@@ -1,0 +1,177 @@
+{
+  "taskId": "FRAUD01.POLICY01.DELIVERY",
+  "result": "PASS",
+  "verifiedAt": "2026-12-23T12:30:22.289687+00:00",
+  "sourceCommit": "af838a4d536bd66c9c42916458e422fb66ba599d",
+  "sourceTree": "4ca7e6077d55f65e8d641919b3c0f4308b1d8064",
+  "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\31",
+  "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\31\\lmps-sender-policy-af838a4d536b.tar.gz",
+  "archiveSha256": "3b58fc0ef06580fe26f29732b50aa0733c4c66c84fa9bb0e1347931c000b2bf8",
+  "archiveBytes": 8713560,
+  "archiveFiles": 19,
+  "workerSha256": "498fe186695b1f1ba661a9be578dd52101af9610834edb314e73d13180b16e0e",
+  "workerBytes": 18174773,
+  "image": "lmps-observation:sender-input-af838a4d536b",
+  "internalChecksums": {
+    "build-info.json": "b2de9ac20e48fc75cb5245e8613564feeb26eb5f0ac9f229b44962b7440385e1",
+    "Dockerfile": "ed1b464976e39857413af09756629a93d7f935fb61e53916ccc7cfd53c9ce825",
+    "fraud-worker": "498fe186695b1f1ba661a9be578dd52101af9610834edb314e73d13180b16e0e",
+    "packet.json": "5881aeda40ba61bd5f5bd93f2968ddb29700018143038e29c23c4999763d6d58",
+    "prepare-sender-policy.sh": "1a1e795b893e271218a8225c48150120edbf78cb7abaf65244258460ce7a16c4",
+    "RETAINED_REVIEW.md": "4d6b5c2e6ff67d2b88fe24e4d667594ba05de66ba76a2f671dd5b29a7a2fd131",
+    "run-sender-input.sh": "88246d2af5a71835bfe46f9438a35ea481e60c4a97bb8fc37fb9bf94a79abfbc",
+    "sender-capture-request.example.json": "617794ff51445a53d9402422deb649b9039d0326e324b7bf523686b34f5c6da5",
+    "sender-frequency-policy.example.json": "3222be83215b880025e5e64efc42f56590d352ebf0bbd4617d187d42e6b92108",
+    "sender-input.py": "52187f043243d3d6c4886d8b0a09c377228cb035e856eedc21f1653cc93f973a",
+    "sender-policy-request.example.json": "8d81e567dbd857373093b1df72e06a06cf663d2b996cc8cff189bd66f63c23c8",
+    "sender-window-request.example.json": "f181d2a1925a7cd1e7a4ea21f4aa7ee3f083b8d9e503c2f6f6bf23465334c5f5",
+    "SENDER_EVALUATOR.md": "5e9ee55b6c8169d2db37beb36d87d01b8462340ded9e81a82e7a118dcfff6fe2",
+    "SENDER_INPUT.md": "f058df1909b79c15930c60402fbf1b65b848a45c3780dcd3e4f7da0ecfbdff9c",
+    "SENDER_POLICY.md": "b6747facee754a7b2b3d97b37d5d02923b9d51b09dd10cf587370fe993e6a1bb",
+    "SENDER_WINDOW.md": "9efa1be5184f2b5f2c6cecfa29ecdc6a30619dd6f3958122212469af70d2300e",
+    "source-bindings.json": "0b17169d4b9fb10aa51113916b0a48f1b52cc5c47964daddcde980856e52e6be",
+    "verification.json": "b5d9ad5b200d26e41cb0704c5e4dd719f93c0e566235ff038678a6ce2e9591c3"
+  },
+  "payloadSourceBindings": {
+    "Dockerfile": {
+      "sourcePath": "deploy/observations/Dockerfile",
+      "sha256": "ed1b464976e39857413af09756629a93d7f935fb61e53916ccc7cfd53c9ce825",
+      "bytes": 238
+    },
+    "run-sender-input.sh": {
+      "sourcePath": "deploy/observations/run-sender-input.sh",
+      "sha256": "88246d2af5a71835bfe46f9438a35ea481e60c4a97bb8fc37fb9bf94a79abfbc",
+      "bytes": 6055
+    },
+    "sender-input.py": {
+      "sourcePath": "deploy/observations/sender-input.py",
+      "sha256": "52187f043243d3d6c4886d8b0a09c377228cb035e856eedc21f1653cc93f973a",
+      "bytes": 34946
+    },
+    "SENDER_INPUT.md": {
+      "sourcePath": "deploy/observations/SENDER_INPUT.md",
+      "sha256": "f058df1909b79c15930c60402fbf1b65b848a45c3780dcd3e4f7da0ecfbdff9c",
+      "bytes": 13455
+    },
+    "RETAINED_REVIEW.md": {
+      "sourcePath": "deploy/observations/RETAINED_REVIEW.md",
+      "sha256": "4d6b5c2e6ff67d2b88fe24e4d667594ba05de66ba76a2f671dd5b29a7a2fd131",
+      "bytes": 7476
+    },
+    "SENDER_WINDOW.md": {
+      "sourcePath": "deploy/observations/SENDER_WINDOW.md",
+      "sha256": "9efa1be5184f2b5f2c6cecfa29ecdc6a30619dd6f3958122212469af70d2300e",
+      "bytes": 9779
+    },
+    "sender-window-request.example.json": {
+      "sourcePath": "infra/sender-window-request.example.json",
+      "sha256": "f181d2a1925a7cd1e7a4ea21f4aa7ee3f083b8d9e503c2f6f6bf23465334c5f5",
+      "bytes": 238
+    },
+    "SENDER_EVALUATOR.md": {
+      "sourcePath": "docs/operations/sender-frequency.md",
+      "sha256": "5e9ee55b6c8169d2db37beb36d87d01b8462340ded9e81a82e7a118dcfff6fe2",
+      "bytes": 9200
+    },
+    "sender-capture-request.example.json": {
+      "sourcePath": "infra/sender-capture-request.example.json",
+      "sha256": "617794ff51445a53d9402422deb649b9039d0326e324b7bf523686b34f5c6da5",
+      "bytes": 316
+    },
+    "sender-frequency-policy.example.json": {
+      "sourcePath": "infra/sender-frequency-policy.example.json",
+      "sha256": "3222be83215b880025e5e64efc42f56590d352ebf0bbd4617d187d42e6b92108",
+      "bytes": 689
+    },
+    "prepare-sender-policy.sh": {
+      "sourcePath": "deploy/observations/prepare-sender-policy.sh",
+      "sha256": "1a1e795b893e271218a8225c48150120edbf78cb7abaf65244258460ce7a16c4",
+      "bytes": 3595
+    },
+    "SENDER_POLICY.md": {
+      "sourcePath": "deploy/observations/SENDER_POLICY.md",
+      "sha256": "b6747facee754a7b2b3d97b37d5d02923b9d51b09dd10cf587370fe993e6a1bb",
+      "bytes": 5635
+    },
+    "sender-policy-request.example.json": {
+      "sourcePath": "infra/sender-policy-request.example.json",
+      "sha256": "8d81e567dbd857373093b1df72e06a06cf663d2b996cc8cff189bd66f63c23c8",
+      "bytes": 315
+    }
+  },
+  "sourceBindingCount": 52,
+  "canonicalEmbeds": 10,
+  "checks": [
+    "staged actual verified clean Linux worker contains runnable new action",
+    "actual staged canonical LF shell payloads parse; private helper syntax valid",
+    "shipped example deliberately cannot choose/infer numeric policy or member scope",
+    "actual complete public staging credential scan PASS/no findings",
+    "new unused numeric delivery allocated, no overwrite",
+    "actual archive regular safe basenames only; every extracted byte matches verified stage",
+    "archive contains19 exact files with18 complete internal checksum entries",
+    "all pre-existing delivery files1-30 unchanged, including packet25/27/28/29/30"
+  ],
+  "assertions": 8,
+  "priorDeliveryFilesPreserved": 63,
+  "linuxDockerTargetExecution": false,
+  "numericPolicy": "UNKNOWN_NO_DEFAULTS",
+  "targetOperation": false,
+  "oldPacketsUnchanged": true,
+  "nativePowerShellUploaderParse": "PENDING_FOCUSED_CHECK",
+  "finalVerification": {
+    "taskId": "FRAUD01.POLICY01.DELIVERY_FINAL",
+    "result": "PASS_LOCAL_RELEASE_ONLY",
+    "verifiedAt": "2026-12-23T12:35:55.622585+00:00",
+    "sourceCommit": "af838a4d536bd66c9c42916458e422fb66ba599d",
+    "archiveSha256": "3b58fc0ef06580fe26f29732b50aa0733c4c66c84fa9bb0e1347931c000b2bf8",
+    "workerSha256": "498fe186695b1f1ba661a9be578dd52101af9610834edb314e73d13180b16e0e",
+    "nativeCoreAssertions": 37,
+    "publisherAssertions": 22,
+    "publisherScope": "Native NTFS/exclusive/hardlinks/fsync with explicitly adapted POSIX/root/UID/GID/dir_fd/fchown metadata; Linux acceptance UNVERIFIED",
+    "cleanBuildAssertions": 12,
+    "packetAssertions": 8,
+    "publishedCompanionAssertions": 4,
+    "uploaderAssertions": 4,
+    "uploaderScope": "Native PowerShell/hash/parameter/native-process arguments; SCP executable explicitly stubbed, not real upload or target authentication",
+    "supersedesPendingField": "delivery.json nativePowerShellUploaderParse PENDING_FOCUSED_CHECK is completed by this final companion; original files retained unchanged",
+    "actualTargetUploadOrExecution": false,
+    "LinuxDockerPositiveExecution": "UNVERIFIED_NO_INSTALLED_RUNTIME",
+    "numericPolicy": "UNKNOWN_NO_DEFAULTS_NO_REAL_POLICY_INCLUDED",
+    "sourceCoverageFraudCalibration": "UNVERIFIED",
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "blockingEnabled": false,
+    "productionReady": false
+  },
+  "finalVerificationPath": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\31\\FINAL_VERIFICATION.json",
+  "finalVerificationSha256": "faebca5d30f3a5ed85f5e3e6000c527b95db68a1f3847926125b74fdab12c393",
+  "finalChecksumPath": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\31\\FINAL_SHA256SUMS",
+  "finalChecksumSha256": "04d37f30dd258ab9f89e53726c83e0526ce739e6c0acfc173207f5a74b42d7f7",
+  "companionVerification": {
+    "result": "PASS",
+    "checks": [
+      "actual published operator checksum command executes successfully from actual delivery bytes",
+      "actual published operator checksum command executes successfully from actual delivery bytes",
+      "actual outer archive/checksum/uploader/operator/README/delivery hashes match without touching packet",
+      "actual delivered archive provenance binds already verified new source/static worker"
+    ],
+    "assertions": 4,
+    "scope": "Actual local Bash published checksum command bytes/outer hashes; NO target upload/query/extraction executed"
+  },
+  "uploaderVerification": {
+    "assertions": 4,
+    "result": "PASS",
+    "scope": "Native PowerShell/hash/parameter/native-process arguments; SCP executable explicitly stubbed, not real upload or target authentication",
+    "checks": [
+      "Actual native PowerShell uploader parses",
+      "Actual native process/checksum/parameter/argument routing with explicitly substituted SCP executable, no network",
+      "Unsafe destination rejected before SCP",
+      "Altered copied archive fails before SCP; actual delivery untouched"
+    ],
+    "initialProbeFailure": "PowerShell function stub/5.1 ConvertFrom-Json array wrapper assumptions corrected ONLY in disposable probe; actual native executable argument capture proves all six arguments. Public uploader unchanged; failed logs/stubs retained."
+  },
+  "firstManualStep": "Existing operator session: umask 077; mktemp -d /home/admin/lmps-sender-policy-upload.XXXXXX. Then explicit existing SSH destination + exact returned path to Windows upload.ps1; read operator-commands.txt for hash-checked new extraction/no DB. No target action performed.",
+  "policyPreparationCommand": "sudo bash ./prepare-sender-policy.sh reviewed-policy-request.json candidate-policy-new.json",
+  "retainedReviewCommand": "sudo bash ./run-sender-input.sh approved-window-request.json candidate-policy-new.json",
+  "explicitInputsRemain": "Actual numeric values/version/evidence/dates/current approved member scope in private request, valid current config/keys and approved source transaction request; never infer from general approval or convenience counts"
+}

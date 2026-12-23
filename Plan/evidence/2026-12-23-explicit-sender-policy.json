@@ -3,7 +3,7 @@
   "recordedAt": "2026-12-23T12:26:22.384097+00:00",
   "writerClaim": "WINDOWS68/7d6527a3404a8d1151281dc91da3d98ac6dce219",
   "baseCommit": "aa487324989cc3c9b87e70e210a938b784dee6d4",
-  "state": "IMPLEMENTED_NATIVE_API_ADAPTED_PUBLISHER_VERIFIED_RELEASE_BUILD_NEXT",
+  "state": "IMPLEMENTATION_AND_LOCAL_RELEASE_VERIFIED_DELIVERY31_MANUAL_TARGET_PENDING",
   "ownerAuthorization": "Owner approves continuation/pilot preparation; subsequent do-it answer contains no numeric choices. No repeated numeric question/defaults or calibrated/production approval inferred.",
   "implementation": "Actual Core PrepareSenderPolicy/new offline prepare-sender-policy action uses current loaded configuration and original parser; explicit schema/version/evidence/member/dates/2 counts only. Existing private publisher/new-inode-only UID10001 handoff and manual companion, no collection/activation.",
   "verification": {
@@ -109,5 +109,12 @@
   "blockingEnabled": false,
   "productionReady": false,
   "targetOperation": false,
-  "next": "Commit verified implementation and build exact clean Linux/native worker; export unused31-or-higher with checksum/manual preparation+existing runner commands, preserve every old packet."
+  "next": "Exact manual files/checksums in delivery31. Existing operator first creates fresh upload directory; explicit SSH destination/path to upload.ps1, then operator commands verify/extract NEW packet. Actual explicit policy request numbers and target/Linux run remain unverified, no repeated question/defaults.",
+  "sourceCommit": "af838a4d536bd66c9c42916458e422fb66ba599d",
+  "delivery": {
+    "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\31",
+    "archiveSha256": "3b58fc0ef06580fe26f29732b50aa0733c4c66c84fa9bb0e1347931c000b2bf8",
+    "workerSha256": "498fe186695b1f1ba661a9be578dd52101af9610834edb314e73d13180b16e0e",
+    "finalVerificationSha256": "faebca5d30f3a5ed85f5e3e6000c527b95db68a1f3847926125b74fdab12c393"
+  }
 }
