@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-72 / PRIMARY TAKEOVER CLAIM FRAUD01.POLICY01.TARGET_PREPARE
+
+Owner explicitly resumes source36a6bf5371874596a80f16bbb91e0fd33ee99491; outgoing WINDOWS71/14ef774 stopped/released all paths. Incoming is primary sole writer/continuous, no coordinator READY wait or duplicate writer. Actual source/coordination worktrees clean; original main history.csv remains dirty and untouched. Claim only required owner-terminal TARGET_PREPARE handoff/operations documentation and both compact Plan/checkpoint records. Existing packet31/sourceaf838a4 implementation and all archive/operator bytes remain unchanged; no new feature, worker build/upload/extraction or old verification rerun.
+
+Read actual CURRENT/latest HANDOFF/WINDOWS_TRANSFER and private mirrored checkpoint. Packet31 exact release /home/admin/lmps-sender-policy-af838a4d536b.TAr4ve and completed config-file preflight reused. No actual request/policy/numeric values supplied yet. Direct SSH previously255/no credentials/agent: do not retry blindly or ask secrets in chat. Next through owner's existing terminal: exclusive0600 explicit private request with owner-entered numbers/version/reference/dates/approved BCEL, original prepare-sender-policy.sh, record real safe prepare result before fresh explicitly selected retained pilot. No defaults/calibration/approval/coverage invented, no old cohort replay or automatic scope renewal. Keep original guards/private/dirty/packets/config/key ownership/lev/SQL/receipts/services and all activation false.
+
 ## Message WINDOWS-20261223-71 / TRANSFER PUSHED / ALL PATHS RELEASED / OUTGOING STOPPED
 
 Owner requests GitHub update and changes Codex profile. Record-only WINDOWS70/6cfa928 completed; exact source/transfer handoff `36a6bf5371874596a80f16bbb91e0fd33ee99491` normally pushed core/si09-perf01. RELEASED ALL source/operations/Plan/checkpoint paths; outgoing stops after this status/final checkpoint, no parallel writer/index mutation. Incoming uses existing source and coordination desktop worktrees, primary sole writer/continuous/no coordinator READY wait. No MAC/TASK/COORDINATOR edit. Existing Plan/WINDOWS_TRANSFER.md refreshed at top; historical MAC49/MAC14/LF/TASK BH21 notes are superseded.
