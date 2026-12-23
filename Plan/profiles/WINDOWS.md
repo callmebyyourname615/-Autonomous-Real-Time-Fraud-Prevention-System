@@ -1,6 +1,6 @@
 # WINDOWS profile checkpoint
 
-Owner refinement during active claim: deliver a bounded READ ONLY seven-day TSV export script and exact table/column contract FIRST. Owner requested 7 days, recommendation target30 days not an authorization for30-day reads. No new evaluator/Core feature or trial policy now. Current mirrors and immutable outbox revisions private, both approved members, exact decimals/identities/clocks, explicit caps/coverage/failure retention. All earlier invariants remain.
+Latest owner authorization: 30 completed days replaces7; bounded per-day private TSV only, no target execution or new detector. Owner requested recovery of accidentally deleted folders: exact original coordination/deliveries restored via Recycle Bin, file counts321/72 match and packet31 archive checksum unchanged. Owner refinement during active claim: deliver a bounded READ ONLY transaction TSV export script and exact table/column contract FIRST. Owner requested 7 days, recommendation target30 days not an authorization for30-day reads. No new evaluator/Core feature or trial policy now. Current mirrors and immutable outbox revisions private, both approved members, exact decimals/identities/clocks, explicit caps/coverage/failure retention. All earlier invariants remain.
 
 ## Message WINDOWS-20261223-74 / PRIMARY CLAIM FRAUD01.ANALYSIS05.READONLY
 
