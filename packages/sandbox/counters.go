@@ -68,6 +68,10 @@ func runtimeCounterActivity(ctx context.Context, tx pgx.Tx, p Payment, now time.
 			if err != nil || recipient < 0 || recipient > count || (recipient > 0) != (seen != nil) || (seen != nil && seen.After(now)) {
 				return nil, 0, nil, errors.New("durable recipient window unavailable")
 			}
+			if seen != nil {
+				utc := seen.UTC()
+				seen = &utc
+			}
 			priorRecipient, lastSeen = int(recipient), seen
 		}
 		n++
