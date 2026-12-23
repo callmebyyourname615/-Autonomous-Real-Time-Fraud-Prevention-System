@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-70 / PRIMARY RECORD-ONLY CLAIM POLICY01.TARGET_STAGE
+
+Owner manually reports app01 package31 archive checks twice, all18 internal manifest entries OK, POLICY01_VERIFIED_NO_DB_OPERATION and exact new release /home/admin/lmps-sender-policy-af838a4d536b.TAr4ve. Claim ONLY both compact Plan CURRENT/HANDOFF/README/new safe evidence/checkpoints to record exact scoped filesystem staging success/limits. No implementation/source/packet/server/DB/private config/key/permissions/policy/activation change. Earlier direct Windows SSH BatchMode attempt exit255 denied(publickey,password); no key/agent available, owner terminal handles operations. Do not infer positive Linux worker/Docker/private Load or fraud/live pilot acceptance from extraction. Next owner-manual bounded read-only config mode/expiry/approved-scope booleans before any new policy request. Exact request numbers remain UNKNOWN/no defaults or repeated question. Preserve all prior work/packets; primary no coordinator wait.
+
+Updated UTC: 2026-12-23T12:50:13.960265+00:00
+
 ## Message WINDOWS-20261223-69 / PUSHED FRAUD01.POLICY01 / DELIVERY31 VERIFIED / RELEASED / PRIMARY
 
 WINDOWS68/7d6527a bounded Core+operations implementation completed. Implementation `af838a4d536bd66c9c42916458e422fb66ba599d`, delivery/handoff `ea74b9537e551587b7135d11e863801d1a9380cc` normally pushed. RELEASED sender_frequency_policy.go/new sender_policy_file.go/worker.go/new offline action/help; sender-input.py/new preparation companion/request example/docs and compact Plans/evidence/checkpoints. No MAC/TASK/COORDINATOR edit/duplicate writer or numeric/target approval invented. Owner general continue/pilot approval/do-it honored; no numeric choices supplied/defaulted or question repeated.
