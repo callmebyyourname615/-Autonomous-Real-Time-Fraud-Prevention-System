@@ -1,5 +1,7 @@
 # WINDOWS profile checkpoint
 
+Owner refinement during active claim: deliver a bounded READ ONLY seven-day TSV export script and exact table/column contract FIRST. Owner requested 7 days, recommendation target30 days not an authorization for30-day reads. No new evaluator/Core feature or trial policy now. Current mirrors and immutable outbox revisions private, both approved members, exact decimals/identities/clocks, explicit caps/coverage/failure retention. All earlier invariants remain.
+
 ## Message WINDOWS-20261223-74 / PRIMARY CLAIM FRAUD01.ANALYSIS05.READONLY
 
 Owner now delegates provisional risk-review recommendations for rule groups2-9, excluding R001/R009-R013; approximately five real source days and declared analytical amount band1000..200000000 LAK. No extract exists; owner requested bounded read-only commands to execute personally. This supersedes waiting for owner-entered trial counts, NOT source/domain/coverage approval or activation. No fabricated actual analysis, fraud labels/precision, policy or account/receiver mappings. Existing PC02/ingestion/receipt/ACK/lease/canonical decoder/UTC+7/exact sender guards unchanged. Unsupported rules remain UNAVAILABLE; experimental evidence is not confirmed fraud.
