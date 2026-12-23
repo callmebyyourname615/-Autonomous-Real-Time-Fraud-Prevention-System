@@ -21,3 +21,11 @@ The20 convenience senders do not establish calibrated thresholds/error rates; co
 Coordinator checkpoint: owner-review preparation complete; source writer remains released/idle; no task/session or background job launched.
 
 Updated UTC: 2026-12-23T03:35:09.864878+00:00
+
+## COORDINATOR-20261223-03 - MAC66 roles confirmed; one READY task
+
+Owner deferred thresholds for later personal analysis; supersedes default/threshold requests above. POLICY=NONE; no repeated threshold questions. Claim Windows takeover coordinates only TASK/COORDINATOR. Existing Continue LMPS fraud core profile is sole implementation writer; previous WINDOWS45 claim released.
+
+READY FRAUD01.SOURCE01.DIAG01 at source3aa9ce4: shared canonical fixed rejection reasons plus additive bounded aggregates in EXISTING inspect-identifiers, generic admission/errors and existing sampling unchanged. Source evidence: payload.go generic ErrPayload; inspection.go has canonical acceptance/rejection counters but no reasons. MAC64's separate QR newline observation is not exact failed-snapshot proof. Exact scope/invariants/focused local acceptance and PUSHED/DONE review point in TASK.md. No collector/target rerun/new action/worker packet/policy/Portal/DDL/activation. Mac may wake the existing writer; no duplicate session/agent is launched.
+
+Coordinator will follow relevant Git claim/result during this active handoff at finite reasonable intervals and review the relevant diff/local evidence after PUSHED/DONE. No source/Plans edits or parallel implementation by coordinator.
