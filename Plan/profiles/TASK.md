@@ -1,7 +1,8 @@
 # Coordinator task
 
-Status: READY
+Status: IN_PROGRESS
 Task: FRAUD01.SOURCE01.DIAG01
+Writer claim: WINDOWS46/27ded3b; exact READY scope accepted, no parallel writer.
 Writer: existing Continue LMPS fraud core profile only; no new session/agent.
 Coordinator: Claim Windows takeover; owns this TASK and COORDINATOR only.
 Base: origin/core/si09-perf01 3aa9ce4ce58ecfe437a32e68bff12e9188b1d795.

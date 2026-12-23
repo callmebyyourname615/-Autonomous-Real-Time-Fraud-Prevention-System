@@ -29,3 +29,7 @@ Owner deferred thresholds for later personal analysis; supersedes default/thresh
 READY FRAUD01.SOURCE01.DIAG01 at source3aa9ce4: shared canonical fixed rejection reasons plus additive bounded aggregates in EXISTING inspect-identifiers, generic admission/errors and existing sampling unchanged. Source evidence: payload.go generic ErrPayload; inspection.go has canonical acceptance/rejection counters but no reasons. MAC64's separate QR newline observation is not exact failed-snapshot proof. Exact scope/invariants/focused local acceptance and PUSHED/DONE review point in TASK.md. No collector/target rerun/new action/worker packet/policy/Portal/DDL/activation. Mac may wake the existing writer; no duplicate session/agent is launched.
 
 Coordinator will follow relevant Git claim/result during this active handoff at finite reasonable intervals and review the relevant diff/local evidence after PUSHED/DONE. No source/Plans edits or parallel implementation by coordinator.
+
+## COORDINATOR-20261223-04 - writer claim accepted
+
+WINDOWS46/27ded3b claims exactly READY scope on the existing writer. TASK now IN_PROGRESS; no scope expansion/parallel source writer or new session. Review awaits PUSHED/DONE and published relevant diff/local evidence. POLICY=NONE and thresholds deferred.
