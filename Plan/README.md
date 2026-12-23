@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-PRIMARY writer: BH25 actual native capability/scope readiness PASS48, no product fix. All scoped local engineering results/limits recorded; real domain/coverage, approved policy/evaluation, fresh pilot/manual target acceptance and BH24 authentic legacy/signed gates remain open. POLICY=NONE/no activation. See [CURRENT](CURRENT.md).
+FRAUD01.POLICY01 actual explicit current-bound offline policy preparation implemented;37 native Core +22 explicitly adapted publisher checks/relevant build-vet/syntax PASS. No defaults/DB/activation; clean release build/new packet/manual handoff next, Linux/target unverified. See [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
 

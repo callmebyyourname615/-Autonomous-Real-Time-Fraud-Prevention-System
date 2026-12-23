@@ -28,6 +28,8 @@ Real/source extracts require coverage `UNVERIFIED`. A declared start date, owner
 
 ## Explicit threshold candidates and states
 
+The offline `prepare-sender-policy` Core action and manual `prepare-sender-policy.sh` companion bind explicit version/reference/dates/member/count inputs to the currently loaded private configuration through the original parser. They provide no thresholds by default and open no database. See [preparation/publication/failure contract](../../deploy/observations/SENDER_POLICY.md). The deliberately invalid request example is `infra/sender-policy-request.example.json`.
+
 No approved production threshold exists in the reviewed source. `LMPS_OBSERVATION_SENDER_POLICY_FILE` optionally selects a private closed `lmps-r002-r014-candidate-policy-v1` document. It must explicitly name both IDs/windows, positive integer minTransactions, version/evidence reference, current issued/expiry interval (at most24h and within source-scope expiry), configuration/member scope, the fixed event clock, exact identity/count contracts and CANDIDATE_REVIEW_ONLY purpose. No numeric default is provided. The checked-in example is deliberately unusable until the owner selects actual values and bindings.
 
 Policy identity is version plus exact file digest; both must be retained to compare runs. No immutable production registry or policy approval is inferred from a private candidate file. An old decision cutoff can be analyzed using a newly selected current candidate policy; the report explicitly says retrospective policy applied now, not policy known/approved at historical decision time.

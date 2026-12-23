@@ -249,7 +249,7 @@ func run(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action strin
 // Execute is an explicit observation-only mode; it never invokes synthetic payment handlers or dispatch.
 func Execute(path, action string) error {
 	switch action {
-	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history", "evaluate-sender-frequency", "collect-sender-input", "collect-sender-window", "query-core", "query-portal", "migrate-query", "migrate-query-scope", "configure-query",
+	case "check", "migrate", "configure", "run", "inspect-identifiers", "inspect-mapping", "inspect-current", "inspect-source-readiness", "profile-source-history", "evaluate-sender-frequency", "prepare-sender-policy", "collect-sender-input", "collect-sender-window", "query-core", "query-portal", "migrate-query", "migrate-query-scope", "configure-query",
 		"migrate-processing", "configure-processing", "check-processing", "run-processing",
 		"migrate-normalization", "configure-normalization", "check-normalization",
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
@@ -269,6 +269,9 @@ func Execute(path, action string) error {
 		return err
 	}
 	defer c.Clear()
+	if action == "prepare-sender-policy" {
+		return prepareSenderPolicyFile(c)
+	}
 	if action == "profile-source-history" {
 		return profileSourceFile(c)
 	}

@@ -5,10 +5,10 @@ import datetime
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import stat
 import sys
+from pathlib import Path
 
 PRODUCER = "b71022c934f916da305b8fa297c4ce7c77faa0d0f6acc410c590ef8c47f86459"
 CAPTURE = "lmps-sender-input-capture-v1"
@@ -97,6 +97,38 @@ def access_paths(config_path, policy):
         require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}\.json", policy), "SENDER_INPUT_POLICY_PATH_INVALID")
         paths.append("/run/observer/" + policy)
     return paths
+
+
+def publish_policy(source, directory, name):
+    require(os.name == "posix" and os.geteuid() == 0, "SENDER_INPUT_POLICY_OWNER_REQUIRED")
+    require(isinstance(name, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,80}\.json", name),
+            "SENDER_INPUT_POLICY_PATH_INVALID")
+    data = private_read(source, 65536)
+    policy = decode(data)
+    require(isinstance(policy, dict) and policy.get("schemaVersion") == "lmps-r002-r014-candidate-policy-v1"
+            and policy.get("purpose") == "CANDIDATE_REVIEW_ONLY", "SENDER_INPUT_POLICY_CONTRACT_INVALID")
+    publish(directory, name, data)
+    directory_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory_fd)
+        try:
+            original = os.fstat(fd)
+            alias = os.stat(name + ".partial", dir_fd=directory_fd, follow_symlinks=False)
+            require(stat.S_ISREG(original.st_mode) and stat.S_ISREG(alias.st_mode)
+                    and (original.st_dev, original.st_ino) == (alias.st_dev, alias.st_ino)
+                    and original.st_uid == 0 and original.st_nlink == 2 and stat.S_IMODE(original.st_mode) == 0o600
+                    and os.read(fd, 65537) == data, "SENDER_INPUT_POLICY_PUBLICATION_INVALID")
+            # Only this newly published inode and its expected partial alias transfer; never the private directory/keys.
+            os.fchown(fd, 10001, 10001)
+            updated = os.fstat(fd)
+            require((updated.st_uid, updated.st_gid, stat.S_IMODE(updated.st_mode)) == (10001, 10001, 0o600),
+                    "SENDER_INPUT_POLICY_HANDOFF_FAILED")
+        finally:
+            os.close(fd)
+    finally:
+        os.close(directory_fd)
+    return {"state": "PRIVATE_CANDIDATE_POLICY_PUBLISHED_NOT_ACTIVATED", "sha256": sha(data), "bytes": len(data),
+            "productionApproved": False, "scoringEnabled": False, "dispatchEnabled": False}
 
 
 def handoff_history(directory):
@@ -286,7 +318,8 @@ def retained_review_artifact(capture, result, evidence, query):
         require(type(index) is int and 0 <= index < len(query["targets"]) and rule_id in ["R002", "R014"]
                 and (index, rule_id) not in seen and re.fullmatch("[0-9a-f]{64}", comparison["reviewId"])
                 and comparison["reviewId"] not in review_ids)
-        seen.add((index, rule_id)); review_ids.add(comparison["reviewId"])
+        seen.add((index, rule_id))
+        review_ids.add(comparison["reviewId"])
         target, source = result["results"][index], query["targets"][index]
         rule = next(v for v in target["rules"] if v["id"] == rule_id)
         require(type(comparison["sourceId"]) is int and comparison["sourceId"] == source["sourceId"] and instant(comparison["sourceTxTime"]) == instant(source["sourceTxTime"])
@@ -315,7 +348,8 @@ def retained_review_artifact(capture, result, evidence, query):
         # Eligibility comes from Core; Python binds/serializes it and never runs a second threshold detector.
         if state == "RETAINED_REVIEW_CANDIDATE":
             locators.append({key: comparison[key] for key in ["reviewId", "targetIndex", "sourceId", "sourceTxTime", "ruleId"]})
-        states[state] += 1; reasons[comparison["reason"]] += 1
+        states[state] += 1
+        reasons[comparison["reason"]] += 1
     available = states["RETAINED_REVIEW_CANDIDATE"] + states["RETAINED_BELOW_CANDIDATE_THRESHOLD"]
     aggregate = {"contract": RETAINED_REVIEW, "state": "RETAINED_COMPARISONS_AVAILABLE" if available == len(comparisons) else
                  ("PARTIAL_RETAINED_COMPARISONS" if available else "UNAVAILABLE"),
@@ -382,6 +416,10 @@ def summarize(capture, result):
 
 
 def main(argv):
+    if len(argv) == 4 and argv[0] == "publish-policy":
+        result = publish_policy(argv[1], argv[2], argv[3])
+        print(json.dumps(result, separators=(",", ":")))
+        return 0
     if len(argv) == 4 and argv[0] == "select-window":
         capture = decode(private_read(argv[1], 24 * 1024 * 1024))
         evidence, history, query = validate_capture(capture)

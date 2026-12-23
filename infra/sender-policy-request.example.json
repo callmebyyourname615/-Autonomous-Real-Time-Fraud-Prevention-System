@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "lmps-r002-r014-policy-request-v1",
+  "version": "SIM-owner-selected",
+  "evidenceRef": "SIM-replace-with-reviewed-candidate-reference",
+  "issuedAt": "1970-01-01T00:00:00Z",
+  "expiresAt": "1970-01-01T00:00:00Z",
+  "members": [],
+  "r002MinTransactions": null,
+  "r014MinTransactions": null
+}

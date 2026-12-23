@@ -3,6 +3,7 @@ package observations
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"strings"
 	"time"
 )
@@ -10,6 +11,7 @@ import (
 const SenderFrequencyContract = "lmps-r002-r014-sender-frequency-v1"
 const SenderFrequencyPolicyContract = "lmps-r002-r014-candidate-policy-v1"
 const SenderFrequencyQueryContract = "lmps-r002-r014-query-v1"
+const SenderPolicyRequestContract = "lmps-r002-r014-policy-request-v1"
 const senderEventClock = "TXTIME_LAOS_UTC_PLUS_07"
 const senderCountBasis = "DISTINCT_SOURCE_KEY_HISTORY_PLUS_CURRENT_ONCE"
 
@@ -43,6 +45,43 @@ type senderPolicyDocument struct {
 	CountBasis    string            `json:"countBasis"`
 	Purpose       string            `json:"purpose"`
 	Rules         []senderThreshold `json:"rules"`
+}
+
+// PrepareSenderPolicy binds explicit review inputs to the loaded scope; it never selects thresholds.
+func PrepareSenderPolicy(c *Configuration, request []byte, now time.Time) ([]byte, error) {
+	bad := failure("INVALID_SENDER_POLICY_REQUEST")
+	if c == nil || !validWitness(c.id) || c.TokenContract != TokenContract || now.IsZero() || !now.Before(c.ExpiresAt) ||
+		(c.Mode != "SYNTHETIC" && c.Mode != "OBSERVATION_SHADOW") || len(request) == 0 || len(request) > 65536 {
+		return nil, bad
+	}
+	var input struct {
+		SchemaVersion       string    `json:"schemaVersion"`
+		Version             string    `json:"version"`
+		EvidenceRef         string    `json:"evidenceRef"`
+		IssuedAt            time.Time `json:"issuedAt"`
+		ExpiresAt           time.Time `json:"expiresAt"`
+		Members             []string  `json:"members"`
+		R002MinTransactions int64     `json:"r002MinTransactions"`
+		R014MinTransactions int64     `json:"r014MinTransactions"`
+	}
+	if decodeClosed(request, &input, true) != nil || input.SchemaVersion != SenderPolicyRequestContract {
+		return nil, bad
+	}
+	policy := senderPolicyDocument{SchemaVersion: SenderFrequencyPolicyContract, Mode: c.Mode, Configuration: c.id,
+		Version: input.Version, EvidenceRef: input.EvidenceRef, IssuedAt: input.IssuedAt, ExpiresAt: input.ExpiresAt,
+		Members: input.Members, EventClock: senderEventClock, Identity: TokenContract, CountBasis: senderCountBasis,
+		Purpose: "CANDIDATE_REVIEW_ONLY", Rules: []senderThreshold{
+			{ID: "R002", WindowSeconds: 60, MinTransactions: input.R002MinTransactions},
+			{ID: "R014", WindowSeconds: 300, MinTransactions: input.R014MinTransactions},
+		}}
+	data, err := json.Marshal(policy)
+	if err != nil {
+		return nil, bad
+	}
+	if _, state, _ := parseSenderPolicy(data, c, now); state != "CANDIDATE_CONFIGURED_NOT_PRODUCTION_APPROVED" {
+		return nil, bad
+	}
+	return append(data, '\n'), nil
 }
 
 // No built-in threshold or production approval: these are explicitly selected review candidates.
