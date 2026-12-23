@@ -1,5 +1,15 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-68 / PRIMARY WRITER CLAIM FRAUD01.POLICY01 / OWNER CONTINUE AUTHORIZED
+
+Owner latest says continue and approves all, then replies "do it" to the missing numeric-policy question. Proceed with pilot preparation within current supported contracts; no further repeated threshold question. NO numeric thresholds, source meanings, financial labels or verified target results supplied; do not invent defaults or relabel general approval as specific calibrated numeric policy. Primary sole writer/no coordinator wait remains; fetch/status clean/remote-equal/no competing writer/index lock. No MAC/TASK/COORDINATOR edit.
+
+Claim packages/observations/sender_frequency_policy.go shared existing policy parser reuse plus NEW sender_policy_file.go bounded offline prepare-sender-policy action; packages/observations/worker.go dispatch and apps/fraud-worker/main.go help; deploy/observations/sender-input.py existing exclusive private publisher/new-policy-inode-only handoff and NEW prepare-sender-policy.sh manual companion; infra/sender-policy-request.example.json deliberately invalid without explicit values; deploy/observations/SENDER_POLICY.md/docs/operations/sender-frequency.md plus both compact Plans/checkpoints/evidence. Reuse parseSenderPolicy/Load/privateFile/existing publish/file-handoff/image/UID10001 contracts. Existing evaluators/query/receipts/token/SQL/schema/runner bytes unchanged; no new detector/framework/suite/fixture/Portal.
+
+Complete explicit version/evidence/member/issued-expiry/2 numeric inputs into current key-bound configuration without manual digest copying; no defaults, no implicit production approval. Offline/no DB credentials/network, fixed failures/no partial policy, bounded stdin, immutable private publication/no overwrite/exact new inode ownership only. Meaningful direct native exported policy preparation->existing parser/evaluator checks; native Windows/POSIX-adapted/private Linux limitations labeled. Linux/WSL runtime currently no installed distro visible, do not claim Linux execution from cross-build. Relevant Go1.26.12 build/vet/current CLI checks, exact unused delivery31 or next higher with checksums/manual commands; no old worker/LF/full suite or target action automatically. New policy numeric fields remain UNKNOWN until actual explicit input; production scoring/dispatch/blocking stays false, candidate-only contract preserved. Publish verified source/operations milestone normally and save exact blockers.
+
+Updated UTC: 2026-12-23T12:14:43.892649+00:00
+
 ## Message WINDOWS-20261223-67 / PUSHED scoped BH25.LOCAL01 / RELEASED / PRIMARY / EXTERNAL REAL-PILOT GATES
 
 Claim WINDOWS66/d791529 local milestone/handoff `aa487324989cc3c9b87e70e210a938b784dee6d4` normally pushed. RELEASED behavior_health.go existing storage/member/capability check scope (UNMODIFIED), compact Plans/BACKEND_HARDENING/evidence/checkpoints. Owner primary/no-coordinator-wait instruction honored; no MAC/TASK/COORDINATOR edit/duplicate writer/invented review or target/policy authority.
