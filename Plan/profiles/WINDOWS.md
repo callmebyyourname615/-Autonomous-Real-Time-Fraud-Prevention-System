@@ -1,5 +1,12 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-75 / OWNER SWITCH TO MARIADB30 / PRIMARY SOLE WRITER
+
+Owner explicitly replaces PostgreSQL data export with original MariaDB30-day source and supplies local lmps_schema.sql for actual table/column contract. Inspected metadata only: database lmps; transfer/transfer_hist/inquiry/inquiry_hist, InnoDB partitioned; source primary key(id,requesttime), exact decimal(24,2), DATETIME clocks. Dump schema is not30-day data/retention or field-semantic proof. Do not upload/private dump or conflate history tables with authenticated Core revisions.
+
+Preserve already implemented PG exporter37 focused native/adapted checks and all private labs/dirty work. No packet exported yet. Claim additive deploy/observations/export-mariadb-review.py/.sh, reviewed metadata-only schema contract, both Plans/checkpoints/operator handoff/new unused packet after focused verification. Reuse existing documented eslip-sync-worker SOURCE_DB_* SELECT-only transport privately and actual registered/key-bound Core scope metadata, no credential output/new profile/source permission change. Enforce both approved members and narrower selected member, exact identities/clock/decimal strings, per-day read-only snapshot/query/row/byte caps, provenance/explicit current-history overlaps/missing columns/gaps/truncation; no raw canonical admission/row dropping or invented completeness/policy. Source PK difference must be retained. No target execution/DDL/Portal/worker/image build/scoring/dispatch/blocking. One writer only; owner requested Recycle Bin restoration already completed exact two folders, packet31 checksum matches.
+
+
 Latest owner authorization: 30 completed days replaces7; bounded per-day private TSV only, no target execution or new detector. Owner requested recovery of accidentally deleted folders: exact original coordination/deliveries restored via Recycle Bin, file counts321/72 match and packet31 archive checksum unchanged. Owner refinement during active claim: deliver a bounded READ ONLY transaction TSV export script and exact table/column contract FIRST. Owner requested 7 days, recommendation target30 days not an authorization for30-day reads. No new evaluator/Core feature or trial policy now. Current mirrors and immutable outbox revisions private, both approved members, exact decimals/identities/clocks, explicit caps/coverage/failure retention. All earlier invariants remain.
 
 ## Message WINDOWS-20261223-74 / PRIMARY CLAIM FRAUD01.ANALYSIS05.READONLY
