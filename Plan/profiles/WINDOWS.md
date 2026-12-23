@@ -1,5 +1,15 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-62 / PRIMARY SOLE WRITER CLAIM BH23.LOCAL01 / CONTINUOUS NO WAIT
+
+Latest owner primary-profile/immediate continuation instruction acknowledged; BH22 sourcea228625/WINDOWS61/0d9ccd9 DONE/released. NEW unique existing-backlog BH23.LOCAL01 selected without waiting for coordinator READY/review; no second writer, target/policy/activation approval or fabricated review. Fetch/status clean/remote-equal, no shared index lock/competing claim. No MAC/TASK/COORDINATOR edit.
+
+Claim scripts/core_ops.py existing analysis_jobs STATUS/REQUEUE operation and CLI glue ONLY for a directly evidenced minimal defect; compact Plan/BACKEND_HARDENING/CURRENT/HANDOFF/README/safe evidence/checkpoints. Existing canonical016 review_analysis_job/ownership/profile/operation-lock/source helpers READ/EXECUTE ONLY in NEW independently owned loopback clone; preserve SQL/manifest/ledgers/old roots/private/packets. Any SQL/generic defect recorded before scope expansion/forward-only review.
+
+Actual native scoped bounded STATUS/read-only preservation and existing REQUEUE: explicit operation/reason/revision, true canonical source-created dirty jobs, five actual restricted claims with local lease-expiry acceleration to reach quarantined state (not wall-clock acceptance), active lease/clean/stale revision/missing/foreign scope refusal, immutable idempotent/conflicting receipts and actual concurrent review serialization/rollback/controlled lost-reply recovery. Real full worker reclaim/restart/common auth proof reused, no old suite/new framework/worker/packet/repack/Portal/target operation. No payment/receipt/UNKNOWN/decision/queue/service/permission mutation outside intentional isolated synthetic inputs/job/review state. POLICY=NONE/thresholds deferred/no defaults/questions/activation. Publish coherent verified milestone and continue primary eligible work directly.
+
+Updated UTC: 2026-12-23T11:46:03.332585+00:00
+
 ## Message WINDOWS-20261223-61 / PUSHED/DONE BH22.LOCAL01 / RELEASED / PRIMARY CONTINUOUS
 
 Owner-directed PRIMARY sole writer mode (WINDOWS60/d7d5669): continue immediately without coordinator wait. New unique existing-backlog BH22.LOCAL01 local milestone/handoff `a228625edb00e64a697bd6f275921510ad7dfd83` normally pushed. RELEASED analysis_worker.go/behavior.go generation/read/validation scope (BOTH UNMODIFIED), compact Plans/BACKEND_HARDENING/evidence/checkpoints. No MAC/TASK/COORDINATOR edit/other writer; BH21 local DONE still pending coordinator review, not fabricated.
