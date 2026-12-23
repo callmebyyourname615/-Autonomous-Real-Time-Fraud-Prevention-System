@@ -1,0 +1,99 @@
+{
+  "result": "PASS",
+  "assertions": 24,
+  "checks": [
+    "source checkout clean before immutable operations packet export",
+    "all payload source bytes bound to immutable committed tree; Python modules parse",
+    "actual packaged shell parses and has canonical LF",
+    "packet carries actual22 corrective controls and separately retained34 base-source evidence; no target claim",
+    "complete public archive payload credential scan PASS",
+    "new unused sequential numeric folder; no old packet/archive/operator overwrite",
+    "actual archive contains only flat regular public operator files; no links/traversal/worker",
+    "actual archive file inventory exact",
+    "inner checksum base-verification.json",
+    "inner checksum export-mariadb-review.py",
+    "inner checksum export-mariadb-review.sh",
+    "inner checksum export-review-tsv.py",
+    "inner checksum packet.json",
+    "inner checksum README.md",
+    "inner checksum review-mariadb-schema.json",
+    "inner checksum review-tsv-witnesses.json",
+    "inner checksum sender-input.py",
+    "inner checksum source-bindings.json",
+    "inner checksum verification.json",
+    "every archive file byte-identical to immutable staging",
+    "actual extracted inner SHA256SUMS command PASS",
+    "actual extracted modules import and aggregate retained30-day native outputs; all activation false",
+    "restored packet31 remains byte-identical after new export",
+    "failed original packet32 archive is preserved byte-for-byte"
+  ],
+  "sourceCommit": "ddba848852c5b4095d3616219f834f698f45e088",
+  "sourceTree": "77e4dcd9f33c66ad874f225c5b9ef97c338ee244",
+  "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33",
+  "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33\\lmps-mariadb-review30-ddba848852c5.tar.gz",
+  "archiveSha256": "ff722ebe1242747fb524975b4fd71ef2592e5b57e3c4e686c827d6d6f570fa15",
+  "archiveBytes": 32215,
+  "archiveFiles": 12,
+  "checksum": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33\\lmps-mariadb-review30-ddba848852c5.tar.gz.sha256",
+  "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33\\UPLOAD_MARIADB30.ps1",
+  "commands": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33\\UPLOAD_AND_RUN.txt",
+  "operatorSha256": "d7654c31680052c182511aed48034e4a262fe6ae5632a088be7e11e2de7daedc",
+  "sourceBindings": {
+    "export-mariadb-review.py": {
+      "path": "deploy/observations/export-mariadb-review.py",
+      "sha256": "237b5654100465c4ec99ab3389263e811b26145482382695097c77398c792744"
+    },
+    "export-mariadb-review.sh": {
+      "path": "deploy/observations/export-mariadb-review.sh",
+      "sha256": "5af01e802e038b7f7de054fe0c55b682a25fc292b13835469add33b90456511d"
+    },
+    "export-review-tsv.py": {
+      "path": "deploy/observations/export-review-tsv.py",
+      "sha256": "1208eaf126f46c3bede0803dae1e85020f628a0edf640fd1637e51546964ecd8"
+    },
+    "review-mariadb-schema.json": {
+      "path": "deploy/observations/review-mariadb-schema.json",
+      "sha256": "515e8927935a10483fcf9ac9de5a59f3650f40a1747e945ac3da442c77aa55de"
+    },
+    "review-tsv-witnesses.json": {
+      "path": "deploy/observations/review-tsv-witnesses.json",
+      "sha256": "778b0e846da0f3fbecea90496f3894702b4b8bfd1ced22df5ed7f588a32b305f"
+    },
+    "sender-input.py": {
+      "path": "deploy/observations/sender-input.py",
+      "sha256": "52187f043243d3d6c4886d8b0a09c377228cb035e856eedc21f1653cc93f973a"
+    },
+    "README.md": {
+      "path": "Plan/REVIEW_MARIADB30.md",
+      "sha256": "69a76870b32c34d6f30ebb41ded6de3177de2475219b96c8e2bbc936249e8b83"
+    },
+    "verification.json": {
+      "path": "Plan/evidence/2026-12-23-mariadb-review30-env-login-fix.json",
+      "sha256": "7e3842ad5cc201b596e5a79257d7397c982529639c184de5201a9dcb2a27380e"
+    },
+    "base-verification.json": {
+      "path": "Plan/evidence/2026-12-23-mariadb-review30.json",
+      "sha256": "f0f7bf4ae2c6f4d4b9671ec0324af127d14ecf30b6999bfbde573cbda574fb3c"
+    }
+  },
+  "priorSourceChecksRetained": 34,
+  "correctiveChecks": 22,
+  "targetOperation": false,
+  "workerBuild": false,
+  "previousPackets": "PRESERVED",
+  "operatorVerification": {
+    "scope": "Actual PowerShell parser/local archive hash plus explicitly stubbed SSH/SCP calls; no network or target operation",
+    "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33\\UPLOAD_MARIADB30.ps1",
+    "result": "PASS",
+    "checks": 6
+  },
+  "productionReady": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "verifiedAt": "2026-12-23T14:39:37.644819+00:00",
+  "ownerInteractivePassword": true,
+  "servicePasswordRead": false,
+  "originalPacket32": "PRESERVED_OWNER_PREFLIGHT_FAILURE_EVIDENCE",
+  "actualTargetReplacementRun": "NOT_REPORTED"
+}

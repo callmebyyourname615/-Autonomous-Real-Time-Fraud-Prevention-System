@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## Corrective packet33 verified / owner hidden MariaDB password handoff ready -23 December2026
+
+- Corrective source ddba848852c5b4095d3616219f834f698f45e088;22 focused existing-env/interactive-login/native scope/source/failure controls PASS. New unused operations-only packet33 verified24 actual archive/Git-source/import/checksum/preservation checks +6 actual PowerShell parser/stubbed SSH-SCP uploader checks. Public source/payload/operator scan PASS; no target action or repeated30-day suite/build/worker/image. Original32 remains byte-exact failed preflight/staging evidence,31 hash preserved. [Delivery](evidence/2026-12-23-mariadb-review33-delivery.json).
+- Exact archive C:/Users/Advice/Desktop/LMPS-deliveries/33/lmps-mariadb-review30-ddba848852c5.tar.gz SHA256ff722ebe1242747fb524975b4fd71ef2592e5b57e3c4e686c827d6d6f570fa15, same-name.sha256. Owner uses UPLOAD_MARIADB30.ps1 in33, then original printed command in actual new release. No new target release path invented. Owner personally enters actual MariaDB username/hidden password once;4 metadata fields only, service password never read. Existing env accepts exactly one expected URI among unrelated keys/comments with strict duplicate/URI/privacy guards; actual Core registered scope remains mandatory. No existing env/key/lev/source SQL/receipts/caps/permissions edited.
+- Replacement Linux/TTY/Docker/source endpoint/plan/TLS/full-data result remains unverified until owner execution; actual32 EXIT1/root0700/CONFIG_SCOPE_KEYS/EXPORT_ADMIN_ENV_INVALID retained. Source available100percent is owner statement, extraction measured separately. No raw TSV/key/log/password in Git/chat; safe-summary only. Both Plans/checkpoints/progress unchanged, all disabled flags/POLICY=NONE and original domain/coverage/custody/42 rule gates remain.
+
 ## Packet32 owner preflight denial / corrected existing env and hidden owner login22 PASS -23 December2026
 
 - Actual owner packet32 upload/staging archive+10 hashes PASS, then EXIT1/generic before capture-start. Safe metadata-only diagnostic ROOT0700, CONFIG_SCOPE_KEYS, EXPORT_ADMIN_ENV_INVALID; no raw env/password disclosed or source-data query proven. Claim WINDOWS77/13785f5, owner interactive password instruction5293a53. [Evidence](evidence/2026-12-23-mariadb-review30-env-login-fix.json), [updated operator](REVIEW_MARIADB30.md).

@@ -50,7 +50,7 @@
   "productionReady": false,
   "taskId": "FRAUD01.ANALYSIS30.MARIADB_ENV_LOGIN_FIX",
   "updatedAt": "2026-12-23T14:37:11.688020+00:00",
-  "state": "IMPLEMENTED_FOCUSED22_PASS_CORRECTIVE_PACKET_PENDING",
+  "state": "IMPLEMENTED_FOCUSED22_VERIFIED_PACKET33_READY",
   "claim": "WINDOWS77/13785f5; owner interactive5293a53",
   "baseCommit": "eba07b72521713ac99203bfdfcea0142399df80f",
   "fix": "Reuse original sender-index exact-key URI extraction from multiline env; still reject missing/duplicate/empty/quoted/unsupported URI. Owner hidden interactive MariaDB username/password once; endpoint metadata only, never read SOURCE_DB_PASSWORD; fixed allowlisted diagnostics.",
@@ -58,10 +58,20 @@
   "existingOwnershipPermissionsChanged": false,
   "levChanged": false,
   "oldPacketsPreserved": "19-32; no target patch/retry/build/upload",
-  "newPacket": null,
+  "newPacket": {
+    "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33",
+    "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33\\lmps-mariadb-review30-ddba848852c5.tar.gz",
+    "sha256": "ff722ebe1242747fb524975b4fd71ef2592e5b57e3c4e686c827d6d6f570fa15",
+    "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\33\\UPLOAD_MARIADB30.ps1",
+    "checks": 24,
+    "operatorChecks": 6
+  },
   "next": [
     "Commit source then NEW unused operations-only correction packet33/hash/uploader/verification",
     "Owner upload NEW packet, keep32; original corrected exporter in interactive terminal",
     "Actual registered/source/client/plan/TLS/Linux prompt/data/coverage result remains operator gate; no repeated full30 suites or invented threshold/approval"
-  ]
+  ],
+  "implementationCommit": "ddba848852c5b4095d3616219f834f698f45e088",
+  "sourceCredentialMode": "Owner actual username/hidden password once;4 endpoint fields only; no service password read",
+  "publicCredentialScan": "PASS"
 }
