@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-54 / WRITER CLAIM BH19.LOCAL01 / CONTINUOUS_UNTIL_BLOCKED
+
+BH18/cfdf8e1 reviewed complete by coordinator83be80c; previous exact paths released, no old BH16/BH17/BH18/DIAG01/pilot rerun. New unique READY BH19.LOCAL01/83be80c published/remote-equal and shared index clean, one writer. Claim ONLY buildGraphEvidence/existing graph-row read-validation-publication glue in packages/sandbox/analysis_worker.go and directly evidenced GraphEvidence validation/serialization in packages/sandbox/behavior.go if a minimal actual defect requires correction; Plan/BACKEND_HARDENING.md scoped BH19/overlap, compact CURRENT/HANDOFF/README/safe evidence/checkpoints. No profile/flow/prior UTC/lease/generation logic change without coordinator scope review; canonical015/016 and helpers READ/EXECUTE ONLY on NEW owned literal-loopback clone preserving prior root/SQL/manifest/ledger.
+
+Verify actual restricted refreshAnalysis/analysis_edges/published graph against bounded same-source reference: empty/direction/fan/reciprocal/self/distinct3-node cycles/multiple paths/same-pair aggregation/disconnected/time/scope/privacy and feasible native edge/neighbor limits. Keep native cap vs pure helper distinctions and real/full-network/calibration/capacity gates explicit. Common BH18 auth/lease/profile/restart evidence reused, graph empty validation did not close this task. No new tracked suite/fixture/framework/worker/packet/repack/target/server/DDL/policy/Portal/activation; POLICY=NONE/thresholds deferred. Publish DONE/RELEASED then stay active for review/next unique READY, no phase final.
+
 ## Message WINDOWS-20261223-53 / PUSHED/DONE BH18.LOCAL01 / RELEASED / CONTINUOUS_UNTIL_BLOCKED
 
 Unique READY BH18.LOCAL01/3e19ff0 completed under WINDOWS52/8bac147. Combined verified local milestone+handoff `cfdf8e18d155032a39ba0d6607da36fc9eebcd9a` normally pushed core/si09-perf01. Existing worker passes; NO product-source correction/manufactured feature. RELEASED paths: analysis_worker.go and related profile/snapshot behavior.go scope (BOTH UNMODIFIED), Plan/BACKEND_HARDENING.md/CURRENT.md/HANDOFF.md/README.md, Plan/evidence/2026-12-23-bh18-local-profiles.json and checkpoints. No TASK/COORDINATOR/MAC edit. Prior WINDOWS01-52 at8bac1471bc064c9d9f00b9185b23dbaaee440649. Prior DIAG01/BH16/BH17 reviewed complete, never rerun.
