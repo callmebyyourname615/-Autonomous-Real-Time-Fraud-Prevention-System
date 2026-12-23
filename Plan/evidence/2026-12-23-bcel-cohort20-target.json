@@ -1,0 +1,102 @@
+{
+  "taskId": "PILOT25.TARGET_BCEL_COHORT20_POLICY_NONE_RECORD",
+  "recordedAt": "2026-12-23T03:29:18.655424+00:00",
+  "evidenceKind": "Actual owner-authorized Mac app01 execution reported ONLY in MAC64/f39392d; record-only Windows handoff",
+  "sourceCommit": "5732aa2e6a459ad276cb6fae334f66ff51dac470",
+  "workerSha256": "f4637c1fae59ab88193a01e01b8ff28b5c2f4657593417b9ff0cdc442c4dee65",
+  "packet": "ORIGINAL_IMMUTABLE25",
+  "original15ManifestEntriesHelperRunnerPins": "VERIFIED_BEFORE_IMPORT_EXECUTION_AND_AFTER_COMPLETION",
+  "initialSeedFailure": {
+    "action": "collect-sender-input",
+    "exitCode": 1,
+    "error": "INVALID_SOURCE_OBSERVATION",
+    "captureBytes": 0,
+    "failedEvidence": "RETAINED"
+  },
+  "separateDiagnostic": {
+    "at": "2026-12-23T03:16:26.511405Z",
+    "globalOutboxEventsBound": 1000,
+    "approvedPairBCELSenderRows": 409,
+    "distinctExactSenders": 378,
+    "pythonShapeReason": "TOACCOUNT_CONTROL",
+    "affectedRows": 3,
+    "declaredQR": true,
+    "U000AOccurrences": 6,
+    "otherCheckedShapeReasons": 0,
+    "limit": "Not canonical Go decoder validation or reproduction of the failed seed snapshot. Exact seed failure cause not established; do not uniquely attribute failure to these3 rows. No source values/newlines stripped or changed, cap/timeout not widened, global-prefix completeness not claimed."
+  },
+  "selection": {
+    "count": 20,
+    "member": "BCEL",
+    "method": "First20 distinct exact senders in separate diagnostic newest-event order across ALL409 rows",
+    "receiverValidityRiskOrCountFilter": false,
+    "samplingBasis": "BOUNDED_CONVENIENCE_COHORT_NOT_REPRESENTATIVE"
+  },
+  "requestFailureAndCorrection": {
+    "firstManuallyGeneratedRequest": "INVALID_SENDER_WINDOW_REQUEST_BEFORE_QUERY",
+    "cause": "sourceTxTime serialized without timezone required by Go time.Time",
+    "correction": "ONLY new private request files corrected to existing RFC3339 zero-offset STORAGE-KEY representation, preserving wall components byte-for-value",
+    "notBusinessTimeConversionOrNewClockRule": true,
+    "malformedRequestAndFailureEvidenceRetained": true,
+    "validationBypass": false,
+    "captureHmacReceiptEvidenceFabricated": false
+  },
+  "canonicalRuns": {
+    "snapshotsFrom": "2026-12-23T03:21:53.752227Z",
+    "snapshotsUntil": "2026-12-23T03:24:21.622471Z",
+    "selected": 20,
+    "completed": 20,
+    "exit0": 20,
+    "originalRunnerInvocations": "Each same selected sender once, serially, after request correction",
+    "policy": "NONE",
+    "collectorAuthenticatedAll": true,
+    "retainedQueryCompleteAll": true,
+    "canonicalRelevantRevisionReceiverIdentitySchemaAccessPlanHmacGuards": "PRESERVED_NO_INVALID_WINDOW_ROW_DROPPED"
+  },
+  "retainedQueryCountDistributions": {
+    "R002_60s": {
+      "1": 20
+    },
+    "R014_300s": {
+      "1": 18,
+      "2": 2
+    }
+  },
+  "measurementBasis": "RETAINED_SNAPSHOT_SOURCE_KEYS_IN_EACH_SELECTED_TRANSACTION_RETROSPECTIVE_WINDOW_NOT_SUCCESSFUL_ECONOMIC_PAYMENTS_OR_LIVE_MONITORING",
+  "policyComparisons": {
+    "requested": 40,
+    "unavailable": 40,
+    "reason": "POLICY_UNAVAILABLE",
+    "candidateComparisons": null,
+    "authoritativeMatches": null,
+    "noFraudConclusion": false
+  },
+  "fullSourceCountMatchAndRealHistoryCoverage": "UNVERIFIED_UNAVAILABLE",
+  "limitations": [
+    "Bounded convenience cohort is not representative",
+    "Retention/purge continuity remains unproven",
+    "Source capture/reconciliation closure remains unproven",
+    "Late arrival/correction closure remains unproven",
+    "Historical receipt/ACK and external-knowledge gaps remain",
+    "Outside approved member pairs unavailable",
+    "20 selected senders cannot calibrate production thresholds/false-positive-rate/accuracy/recall/capacity",
+    "Unavailable comparisons are not zero candidates/no fraud/confirmed fraud; two count2 senders are not findings"
+  ],
+  "actualSafeSummary": "/home/admin/fraud_observation/sender-cohort20.ivm3ythw/canonical-request-run/actual-safe-summary.json",
+  "privateArtifacts": "Per-run manifest/mappings/histories/source locators/errors/partials/diagnostics retained under cohort root and original sender-input-evidence directories; no raw account/QR/token/plan/credential exported",
+  "preservation": {
+    "originalConfigKeyAdminEnvOwnerGroupModeContentFingerprintsEqual": true,
+    "originalPacketBytesUnchanged": true,
+    "sourceWorkerSchemaIndexReceiptQueueServiceLevUnchanged": true,
+    "allPriorWorkPacketsPreserved": true
+  },
+  "allOwnedPilotSubprocessesFinished": true,
+  "daemonInstalled": false,
+  "thresholdNumbers": "OWNER_REVIEW_REQUIRED_NO_DEFAULTS_OR_APPROVAL",
+  "productionReady": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "acceptanceDenominators": "UNCHANGED",
+  "windowsAction": "RECORD_ONLY_NO_IMPLEMENTATION_BUILD_NEW_PACKET_OLD_SUITE_TARGET_RERUN"
+}
