@@ -1,0 +1,79 @@
+{
+  "taskId": "FRAUD01.ANALYSIS30.MARIADB_TSV",
+  "updatedAt": "2026-12-23T14:19:09.572717+00:00",
+  "state": "IMPLEMENTED_FOCUSED_NATIVE_VERIFIED_PACKET_PENDING",
+  "claim": "WINDOWS75/a582de3",
+  "sourceBase": "01762ea0886af3f2239fa3a9824333f5606cc9df",
+  "ownerChoice": "Original MariaDB30 completed days replaces PostgreSQL/7days; owner-provided lmps_schema.sql; owner states source data exists100percent",
+  "ownerSchemaSha256": "446740c52ad188755d5751feaa2b92911efb2d13670c220eccc030e3822c5706",
+  "nativeAssertions": 24,
+  "supplementAssertions": 10,
+  "nativeScope": "NEW native MariaDB11.4.14 portable/literal-loopback + existing owned native PostgreSQL18.7 registered-scope metadata; original owner-supplied4 table/partition/index schemas. Actual source SELECT-only account, SQL/COPY/JSON/TSV/query-plan/runtime denial/recovery. Explicit Windows POSIX metadata and existing-source-transport adapters only. No target/Linux/Docker positive claimed.",
+  "supplementScope": "Actual final summary over retained30-day native outputs; native Maria11.4.14 real cap/plan/row/byte-denial paths; existing-source credential parser process stub explicitly adapted. No old30-day export/suite repeated.",
+  "actualNativeDays": 30,
+  "actualNativeTSVFiles": 120,
+  "postgresExporterPreservedChecks": 37,
+  "sourceTables": [
+    "lmps.transfer",
+    "lmps.transfer_hist",
+    "lmps.inquiry",
+    "lmps.inquiry_hist"
+  ],
+  "sourcePrimaryKey": [
+    "id",
+    "requesttime"
+  ],
+  "clocks": {
+    "transfer": "txtime UTC+7",
+    "inquiryCapture": "requesttime UTC+7; txtime retained"
+  },
+  "currencyPrecision": "source DECIMAL24,2 exact strings; unit/outcome meaning unapproved",
+  "identity": "frommember+exact fromaccount; both members current registered scope and selected incident member; no numeric account cast",
+  "nulls": "explicit null_fields_json preserves NULL vs literal backslash-N",
+  "domain": "Raw extraction only, no canonical admission/relaxed decoder/sanitization/row skipping; historical copies separate and overlap unknown",
+  "authorization": "Existing Core registered consumer/member/key fingerprint/mode/expiry/actor/schema witness before/after each source day; original documented source SELECT transport process fields private",
+  "rowCapPlusLookaheadPerTableDay": 10001,
+  "fileByteCap": 33554432,
+  "logicalTotalByteCap": 268435456,
+  "sourceQuerySeconds": 5,
+  "sourceClientSeconds": 12,
+  "sourcePlanGate": "Existing clock index, bounded EXPLAIN indexed plan and <=100000 estimated rows; never resource approval; actual busy native full-scan plan rejected",
+  "unverified": [
+    "Target30-day source data and existing endpoint/TLS/access/index plans/resources",
+    "Actual Linux private permissions/source transport Docker",
+    "Historical overlaps/retention/economic identity/financial outcomes/labels/42 rule implementations and all activation"
+  ],
+  "resolvedFindings": [
+    "Initial Python bracket corrected before any data execution",
+    "Empty Maria init-command yielded Query was empty; replaced with fixed connection-local max_statement_time command, no force/reconnect/LOAD capability",
+    "Ignored probe budget root initially included owned DB storage; corrected ONLY probe root and resumed same schemas/source rows",
+    "Final summary exposes aggregate field availability; reserved publication budget and manifest-last completion",
+    "Supplement fixture missing USE lmps fixed only ignored probe; existing native cap rows preserved; busy optimizer plan denied rather than relaxed",
+    "No further30-day export after successful native run; final summary/cap/transport/byte controls verified separately"
+  ],
+  "restoredOwnerDeletedFolders": {
+    "coordinationFiles": 321,
+    "deliveryFiles": 72,
+    "method": "Exact Recycle Bin undelete, targets absent first; counts match; no other item touched",
+    "packet31Sha256": "3b58fc0ef06580fe26f29732b50aa0733c4c66c84fa9bb0e1347931c000b2bf8"
+  },
+  "newPacket": null,
+  "targetOperation": false,
+  "targetDataRead": false,
+  "existingOwnershipPermissionsChanged": false,
+  "levChanged": false,
+  "policy": "NONE",
+  "financialOutcome": "UNKNOWN",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false,
+  "acceptance": "6/147;0/49;0/12;CR14/20;AF0/25 unchanged",
+  "next": [
+    "Review source/staged credential/diff checks and both progress checkers",
+    "Commit source/normal push and export NEW unused operations-only packet with exact archive/hash/operator paths",
+    "Owner manual upload/extraction/checksum then original MariaDB exporter; no old packet or worker rebuild",
+    "Return actual fixed exit/status, safe-summary and private path only; real source coverage/index/TLS/private Linux adoption remains unverified",
+    "Only then private analysis/recommendations/evidence; all42 other rule implementations/dependencies and financial/receiver/device/auth/fraud-label gates preserved"
+  ]
+}

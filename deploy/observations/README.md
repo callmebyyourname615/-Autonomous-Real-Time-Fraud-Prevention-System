@@ -1,5 +1,7 @@
 # Separate observation-consumer rollout
 
+Owner now selects the [original MariaDB30 private TSV package](../../Plan/REVIEW_MARIADB30.md), based on the supplied actual source schema. It reuses existing sync SELECT transport and current Core registered authorization metadata, with per-day snapshots and explicit access/size/cap/failure gates. No source permission, service, policy or activation change. The earlier [PostgreSQL exporter](../../Plan/REVIEW_TSV30.md) is preserved separately; the active collection reads MariaDB source rows.
+
 SI09.PERF01.SCHEDULE01 adds healthy full-batch intake continuation and an independent bounded member-pair backlog report. See [INTAKE_SCHEDULING.md](INTAKE_SCHEDULING.md) for the contract, manual capture, caps and failure/recovery boundaries. Existing global-prefix snapshots/comparator remain unchanged.
 
 ## Scoped due-claim continuation

@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+Original MariaDB30 TSV package locally verified24+10 checks/120 native TSVs. Owner-selected source schema and PK/clock/null/scope/history/cap/failure invariants; actual target remains manual/unverified. New verified packet publication next, no worker/old packet build. See [CURRENT](CURRENT.md) and [operator](REVIEW_MARIADB30.md).
+
 PRIMARY TARGET_PREPARE takeover: exact owner-terminal private draft/edit/original prepare/fresh-selection handoff is locally syntax/control-flow verified (17 checks); actual private inputs/target execution remain pending. Packet31 staging/config-file preflight reused, no upload/static build/old checks repeated. Original prepare includes its pinned image build/check; never bypass it. See [CURRENT](CURRENT.md) and [operator handoff](POLICY31_TARGET_PREPARE.md).
 
 OWNER PROFILE TRANSFER: packet31 app01 staging/all18 hashes PASS and config-file preflight shadow/unexpired/19members/BCEL present, expiry2026-12-28. No target policy/worker/collection result yet. Incoming primary continues TARGET_PREPARE from exact release; no upload/old suites again. Read [WINDOWS_TRANSFER](WINDOWS_TRANSFER.md) and [CURRENT](CURRENT.md).

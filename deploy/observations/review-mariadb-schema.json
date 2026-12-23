@@ -1,0 +1,151 @@
+{
+  "contract": "lmps-reviewed-mariadb-export-schema-v1",
+  "database": "lmps",
+  "ownerSchemaSha256": "446740c52ad188755d5751feaa2b92911efb2d13670c220eccc030e3822c5706",
+  "dumpServerVersion": "11.1.2-MariaDB-log",
+  "tables": {
+    "transfer": {
+      "clock": "txtime",
+      "columns": {
+        "id": "int(11)",
+        "txtime": "datetime",
+        "requesttime": "datetime",
+        "reference": "varchar(200)",
+        "frommember": "varchar(200)",
+        "fromuser": "varchar(200)",
+        "fromaccount": "varchar(200)",
+        "totype": "varchar(200)",
+        "toaccount": "varchar(5000)",
+        "tomember": "varchar(200)",
+        "responsetime": "datetime",
+        "result": "varchar(200)",
+        "amount": "decimal(24,2)",
+        "ccy": "varchar(200)",
+        "isreconciled": "tinyint(1)",
+        "issettled": "tinyint(1)",
+        "settletime": "datetime",
+        "txtype": "varchar(200)",
+        "fee": "decimal(24,2)",
+        "originalreference": "varchar(200)",
+        "shouldrevert": "int(11)",
+        "qrtype": "varchar(100)",
+        "receipt": "varchar(100)",
+        "fromchannel": "varchar(100)"
+      },
+      "primaryKey": [
+        "id",
+        "requesttime"
+      ],
+      "engine": "InnoDB",
+      "omittedSourceColumns": [
+        "purpose",
+        "requesttime_dt"
+      ]
+    },
+    "transfer_hist": {
+      "clock": "txtime",
+      "columns": {
+        "id": "int(11)",
+        "txtime": "datetime",
+        "requesttime": "datetime",
+        "reference": "varchar(200)",
+        "frommember": "varchar(200)",
+        "fromuser": "varchar(200)",
+        "fromaccount": "varchar(200)",
+        "totype": "varchar(200)",
+        "toaccount": "varchar(5000)",
+        "tomember": "varchar(200)",
+        "responsetime": "datetime",
+        "result": "varchar(200)",
+        "amount": "decimal(24,2)",
+        "ccy": "varchar(200)",
+        "isreconciled": "tinyint(1)",
+        "issettled": "tinyint(1)",
+        "settletime": "datetime",
+        "txtype": "varchar(200)",
+        "fee": "decimal(24,2)",
+        "originalreference": "varchar(200)",
+        "shouldrevert": "int(11)",
+        "qrtype": "varchar(100)"
+      },
+      "primaryKey": [
+        "id",
+        "requesttime"
+      ],
+      "engine": "InnoDB",
+      "omittedSourceColumns": [
+        "purpose",
+        "requesttime_dt"
+      ]
+    },
+    "inquiry": {
+      "clock": "requesttime",
+      "columns": {
+        "id": "bigint(20)",
+        "txtime": "datetime",
+        "requesttime": "datetime",
+        "reference": "varchar(200)",
+        "frommember": "varchar(200)",
+        "fromuser": "varchar(200)",
+        "fromaccount": "varchar(200)",
+        "totype": "varchar(200)",
+        "toaccount": "varchar(5000)",
+        "tomember": "varchar(200)",
+        "responsetime": "datetime",
+        "result": "varchar(200)",
+        "amount": "decimal(24,2)",
+        "accountccy": "varchar(200)",
+        "qrtype": "varchar(100)",
+        "fromchannel": "varchar(100)"
+      },
+      "primaryKey": [
+        "id",
+        "requesttime"
+      ],
+      "engine": "InnoDB",
+      "omittedSourceColumns": [
+        "accountname",
+        "accountlocation",
+        "accountphone",
+        "invoice",
+        "terminal",
+        "purpose",
+        "purposerequired"
+      ]
+    },
+    "inquiry_hist": {
+      "clock": "requesttime",
+      "columns": {
+        "id": "bigint(20)",
+        "txtime": "datetime",
+        "requesttime": "datetime",
+        "reference": "varchar(200)",
+        "frommember": "varchar(200)",
+        "fromuser": "varchar(200)",
+        "fromaccount": "varchar(200)",
+        "totype": "varchar(200)",
+        "toaccount": "varchar(5000)",
+        "tomember": "varchar(200)",
+        "responsetime": "datetime",
+        "result": "varchar(200)",
+        "amount": "decimal(24,2)",
+        "accountccy": "varchar(200)",
+        "qrtype": "varchar(100)"
+      },
+      "primaryKey": [
+        "id",
+        "requesttime"
+      ],
+      "engine": "InnoDB",
+      "omittedSourceColumns": [
+        "accountname",
+        "accountlocation",
+        "accountphone",
+        "invoice",
+        "terminal",
+        "purpose",
+        "purposerequired"
+      ]
+    }
+  }
+}
