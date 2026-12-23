@@ -1,49 +1,40 @@
 # Coordinator task
 
-Status: REVIEWED_DONE
-Task: FRAUD01.SOURCE01.DIAG01
-Writer claim: WINDOWS46/27ded3b; exact READY scope accepted, no parallel writer.
-Writer: existing Continue LMPS fraud core profile only; no new session/agent.
-Coordinator: Claim Windows takeover; owns this TASK and COORDINATOR only.
-Base: origin/core/si09-perf01 3aa9ce4ce58ecfe437a32e68bff12e9188b1d795.
-Authority: owner role/continuation request and MAC66/a57107d. Thresholds DEFERRED; POLICY=NONE. Previous default/threshold-question instructions superseded.
+Status: READY
+Task: BH16.LOCAL01
+Mode: CONTINUOUS_UNTIL_BLOCKED (owner/MAC67/458c61e).
+Writer: existing Continue LMPS fraud core only; coordinator never edits source.
+Base: a67dd878d31ef96e1e52a01e6052bae328ee727f on core/si09-perf01.
+Previous: FRAUD01.SOURCE01.DIAG01 REVIEWED_DONE at ef5b8f6; do not repeat it. Prior task details retained in that Git history.
 
-## Observed gap and selected outcome
+## Existing backlog evidence and selected outcome
 
-Canonical payload.go decodePayload/Decode/DecodeTyped return generic ErrPayload. Existing inspection.go inspectIdentifiers calls both decoders and reports only legacyDecoder/currentDecoder ACCEPTED or REJECTED counters, alongside separate structural/control metrics. There is no bounded canonical rejection-reason counter. Existing source-observation-intake.md documents accepted/quarantined 100+100/24h samples; it excludes pending events and is not the global failed collector snapshot.
+Plan/BACKEND_HARDENING.md BH16 explicitly states durable high-volume counters are compiled but migration/backfill/parity/concurrency/capacity unverified. Existing packages/sandbox/counters.go runtimeCounterActivity implements complete-second aggregates plus fractional-boundary source reads for1/5/10/60/1440 minutes, current-once count, amount and recipient fields. database/migrations/014_activity_counters.sql already defines transactional normalized attempts, accumulator/source triggers and populated backfill; payment.go selects this via existing ActivityCounters flag. No BH16 native-runtime completion evidence was found in targeted committed evidence/source search.
 
-Implement fixed, value-free canonical validation rejection reasons in that EXISTING inspection result, sharing the actual canonical validator, not a second decoder. Preserve generic ErrPayload/error compatibility for ingestion, collectors, callers and unrecognized inspection envelope/scope failures. The actionable gap is diagnostic opacity, not permission to accept invalid data or a proven cause of MAC64's failed global seed. Three QR newline rows were a separate observation; do not claim exact cause/reproduction or make them a risk finding.
+Close the independently actionable LOCAL counter migration/backfill/parity/concurrency/recovery gap using existing owned synthetic backend tools. If focused execution exposes an actual query/helper defect, fix only that defect in counters.go and verify it. Do not manufacture a feature or claim workload/capacity/production acceptance. Actual source sender rules/packet25 remain entirely separate and unchanged; POLICY=NONE/thresholds deferred.
 
-## Exact bounded scope
+## Exact scope
 
-- packages/observations/payload.go: smallest shared canonical validation/reason path; original Decode/DecodeTyped signatures, accepted payloads, returned error compatibility and legacy-versus-typed missing-identity semantics stay intact. Fixed finite reason vocabulary/order; no source-derived text/value/path/key diagnostics.
-- packages/observations/inspection.go: additive aggregate reason counters for existing legacy/current rejection counts where existing envelope/scope checks permit a result; no SQL/sample/cohort/member/time/cap expansion. Count at most one canonical first-rejection reason per decoder/rejected record; counts reconcile with existing REJECTED counts. Existing malformed-envelope/unknown-scope denial remains fixed/no partial result.
-- docs/operations/source-observation-intake.md: explain fixed taxonomy/count semantics and old sample limits. Both compact Plans/checkpoints and safe handoff evidence for actual verification. No unrelated source/Portal/runner/schema/migration changes. If another runtime path is genuinely necessary, stop at the exact finding and request coordinator scope review before editing it.
+- packages/sandbox/counters.go: read/rehearse actual existing function; only minimal directly evidenced correctness fix if needed. No redesign/new option/window/threshold, payment.go or unrelated caller change without coordinator scope review.
+- Existing database/migrations/014_activity_counters.sql and existing owned database/backend migration/runtime helpers: READ/EXECUTE only in independently identified NEW disposable owned literal-loopback synthetic databases. Preserve all existing migration SQL/digests/ledgers; no production or existing root migration/configuration. No manual substitute schema/trigger or modeled query to claim native behavior.
+- Plan/BACKEND_HARDENING.md scoped local BH16 status, both compact CURRENT/HANDOFF/README as necessary, safe evidence and matching checkpoints. Keep capacity/real integration/parent production gates explicitly unverified. Existing counters documentation may receive a small actual-limit correction only if needed; name it in the narrow WINDOWS claim before editing.
+- No tracked tests/fixtures/framework. Use existing helpers/checks and ignored disposable direct traces; preserve old evidence and dirty/private files. No new delivery/build/repack unless a real necessary scope change is reviewed first.
 
-## Invariants
+## Preserved invariants
 
-No permissive decoder, text trimming/control stripping, dropped invalid rows/history, row/account substitution, receiver-validity selection, forged capture/receipt/HMAC, new mapping, inferred full coverage or changed sender counts. Preserve closed JSON/UTF8/duplicate/unknown/required-field handling, exact source-key/time/decimal/identity/control/synthetic limits, existing ErrPayload behavior and canonical rejection. Existing admin/private inspection scope/schema/auth/expiry, read-only transaction, 5s/1s limits and 100+100/24h cap stay unchanged; no raw account/QR/token/reference/amount/source IDs/SQL/credentials in diagnostics. No ingestion/checkpoint/lease/receipt/ACK/state changes. Existing embedded LF/schema digests must not change through formatting.
+Original idempotency/request identity, atomic source/attempt/aggregate transaction, per-account serialization/leases and UNKNOWN/payment outcome protections. Exact member/sender/currency isolation, inclusive fractional boundaries and knowledge cutoff, current once, recipient/amount semantics, count ceiling and exact overflow failure. Existing source-trigger validation/immutability/ownership/restricted grants/migration witnesses remain; rollback/failure must leave no partial attempt/aggregate or changed original request/evidence. No successful-payment/economic meaning or full-source coverage inference from attempts. No policy/default threshold/activation/dispatch/scoring, new real-data mapping/cohort, Portal/WhatsApp or target query/server/DDL/service/role/config/key/receipt/queue operation. Local synthetic isolated migration rehearsal is the only database setup permitted; no target credentials or endpoints.
 
-MAC64 actual20/20 source5732aa2 packet25 results remain recorded and complete; do not rerun or relabel them. Real full-source count/MATCH/coverage and original gaps remain unavailable. POLICY=NONE; no threshold questions/defaults/private policy/replay/activation. No server/DDL/recovery/grants/config/key/service/queue operations, new cohort, new runtime action/framework/worker packet, Portal or WhatsApp. Preserve every dirty/private/ignored file and existing packet. Scoring/dispatch/blocking/productionReady false.
+## Focused acceptance
 
-## Focused acceptance and publication
+1. Publish narrow same-task WINDOWS claim before changes; preserve local status/diff and all old packets. Establish actual existing migration path and disposable ownership/literal-loopback isolation before executing it.
+2. Actual native migration of populated pre-counter synthetic data, exact normalized-attempt/second aggregate backfill parity and rollback on invalid/conflicting backfill. Preserve original rows and migration witnesses; no edited applied SQL or bypassed trigger/guard. If schema/migration repair is required, preserve failure and report exact finding for coordinator scope review rather than rewriting014.
+3. Actual runtimeCounterActivity parity with existing pre-aggregate runtimeActivity or an exact bounded raw-source reference over the SAME native rows: empty/current-once; five windows; fractional/exact-second lower and upper boundaries, simultaneous events/future exclusion; sender/member/currency/recipient isolation; recipient familiarity and exact attempted amount. Preserve legacy return/error/evidence semantics; no performance acceptance from tiny synthetic data.
+4. Focused native idempotent duplicate and two-connection/concurrent insert/rollback behavior through existing source/trigger path, plus restart durability of committed normalized/aggregate data. Verify denied/failed transactions have no partial projections and existing immutable/request/unknown-state protections stay intact.
+5. Count-ceiling and amount-overflow failures are explicit unavailable/errors, not wraparound/truncation or negative/zero fallback; cancellation/query failure remains bounded and nonmutating. Build/vet only changed package if source changes; reuse unrelated completed verification and do not run old full suites/DIAG01/packet25 pilot.
+6. Publish actual scoped results/limitations in both compact Plans/checkpoints; normal source/handoff push and same-task WINDOWS PUSHED/DONE/released paths. If an actual blocker/failure prevents completion, publish exact preserved partial state/finding instead of claiming acceptance. Native verification is local only; BH16 real workload/capacity and broader acceptance remain open.
 
-1. Publish narrow WINDOWS claim before edits, inspect actual dirty state and preserve it. Use existing components/checks and ignored focused direct traces, no new tracked test framework/fixtures or unrelated suites.
-2. Demonstrate ordinary valid and typed missing-identity inputs preserve exact canonical acceptance; legacy missing-identity rejection remains. Demonstrate fixed reasons for representative closed-envelope, source/time binding, controls (including QR account newline), invalid decimal and synthetic restrictions; original generic ErrPayload compatibility stays intact. No value leakage, decoding bypass or accepted-invalid input.
-3. Through the existing inspection path using owned local synthetic/runtime tooling, verify bounded deterministic reason aggregates reconcile with rejection counts, valid records unchanged, malformed/scope/unavailable failures produce no partial groups, and original state is unmodified. Reuse completed guard verification where source is unchanged; do not rerun target or old full suites/build/repack. Build/check only what changed and report precise limits.
-4. Update both compact Plans/checkpoints, document actual local results and remaining exact failure-cause/target limits, commit/push source/handoff normally. No delivery/operator execution is requested in this task; if operator execution becomes necessary, report gate rather than silently running it or repacking old packets.
-5. Publish WINDOWS PUSHED/DONE with exact source/handoff commits, claimed paths released and focused verification/limitations. Coordinator then reviews only relevant diff/results and sets REVIEWED or a concrete bounded correction. Do not independently start another task.
+## Continuous handoff
 
-Next review point: writer's published narrow claim, then PUSHED/DONE Git result. One writer only. No infinite polling/background automation.
+Coordinator has finished READY publication before writer claims. Writer is the only committing party through claim/implementation/DONE and must not edit TASK/COORDINATOR/MAC. Coordinator performs read-only Git waits while that claim is active; after same-task PUSHED/DONE/release, reviews only relevant diff/evidence and immediately publishes next feasible READY in the same active conversation. No per-phase final,5min stop or await-owner-next; stop only owner STOP, genuine all-ready-work blocker/exhaustion, actual failure or low quota with exact checkpoint. No permanent poller/new session/cloud automation.
 
-Prepared UTC: 2026-12-23T03:45:18.608599+00:00
-
-## Coordinator review result
-
-Accepted published source/handoff a67dd878d31ef96e1e52a01e6052bae328ee727f; writer PUSHED/DONE WINDOWS47/c02fe74 and exact claims released. Relevant diff stays in scope: shared12 fixed canonical rejection stages and two existing-inspection counters, original predicates/order/public generic errors/typed-vs-legacy admission unchanged. No second decoder, sanitization/skipping or new action/query/cohort.
-
-Writer reports189 focused native assertions and changed-package Go build/vet PASS; coordinator reused those results, did not rerun them. Independent read-only review verified both Go hashes against committed blobs, unchanged payload helpers/public entry definitions/token suffix, inspection byte-identical to prior source after only removing two call substitutions/two counters, and matching both compact Plans/evidence/checkpoints. Documentation's reported physical Windows CRLF digest matches its working bytes and normalized committed blob; no LF fix/rebuild needed. No corrective finding.
-
-Scope remains local source/inspection verification, not target/CLI/Linux rollout or reproduction of exact failed global-seed snapshot. Existing malformed/scope failures remain no-partial, accepted/quarantined100+100/24h and pending/global exclusions intact. MAC64 actual20-run/packet evidence unchanged; POLICY=NONE, thresholds deferred, full-source count/MATCH/coverage gaps unverified, scoring/dispatch/blocking false. Task complete; no independent next task/source claim or target action assigned.
-
-Reviewed UTC: 2026-12-23T03:59:37.514686+00:00
+Prepared UTC: 2026-12-23T04:06:31.584233+00:00
