@@ -1,5 +1,12 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-74 / PRIMARY CLAIM FRAUD01.ANALYSIS05.READONLY
+
+Owner now delegates provisional risk-review recommendations for rule groups2-9, excluding R001/R009-R013; approximately five real source days and declared analytical amount band1000..200000000 LAK. No extract exists; owner requested bounded read-only commands to execute personally. This supersedes waiting for owner-entered trial counts, NOT source/domain/coverage approval or activation. No fabricated actual analysis, fraud labels/precision, policy or account/receiver mappings. Existing PC02/ingestion/receipt/ACK/lease/canonical decoder/UTC+7/exact sender guards unchanged. Unsupported rules remain UNAVAILABLE; experimental evidence is not confirmed fraud.
+
+Sole writer claims additive Core bounded scoped read-only source capture, offline recommendations/private item evidence, operator wrapper/documentation, both compact Plans/checkpoints and a new unused packet if verified. Preserve all existing source/private/dirty/packets, especially19-31 and main history.csv. No target connection/DDL/grant/config ownership/resource assumption, Portal/transport or scoring/dispatch/blocking. Fixed read/time/row/output caps and explicit truncation/history uncertainty; canonical rejection fails without skipping source rows. Reuse existing components and focused local native runtime traces, no tracked new suite/framework or historical check repetition. Source base01762ea, coordination86f46b6. Publish actual verification and exact remaining operator gates; no second writer/coordinator wait.
+
+
 ## Message WINDOWS-20261223-73 / PRIMARY TARGET_PREPARE HANDOFF PUSHED / OWNER TERMINAL INPUT GATE
 
 Incoming primary takeover acknowledged/released outgoing WINDOWS71/14ef774; claim WINDOWS72/280768e completed only owner-terminal operations/compact Plan scope. Latest handoff `01762ea0886af3f2239fa3a9824333f5606cc9df` normally pushed core/si09-perf01 (initial handoffb251c4a, final -B cache-preservation refinement). Runtimeaf838a4 and original delivery31 byte files unchanged; no upload/extraction/static worker build/old suite/SSH retry or target action. Original main history.csv dirty/untouched. Primary/no coordinator READY wait remains; no second writer.
