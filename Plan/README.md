@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-PRIMARY continuous/no coordinator wait: BH24 native current retained-feature bridge PASS19; explicit synthetic v1 compatibility only, authentic historical-v1/full signed freeze/evaluation/capacity remain BLOCKED/UNVERIFIED. No product fix, POLICY=NONE/no activation. Next storage/scope readiness. See [CURRENT](CURRENT.md).
+PRIMARY writer: BH25 actual native capability/scope readiness PASS48, no product fix. All scoped local engineering results/limits recorded; real domain/coverage, approved policy/evaluation, fresh pilot/manual target acceptance and BH24 authentic legacy/signed gates remain open. POLICY=NONE/no activation. See [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
 
