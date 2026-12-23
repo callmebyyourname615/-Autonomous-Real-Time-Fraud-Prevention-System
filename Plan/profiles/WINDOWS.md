@@ -1,5 +1,12 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-82 / CLAIM COMPLETE30 PAGING AND RESUMABLE OUTPUT BUDGET
+
+Owner actual34 ran from9ICgtX/release using personal lev login, capture /home/admin/fraud_observation/mariadb-review30.mwgvor6s. Six days2026-11-23..28 verified but all truncated=true, then MARIA_EXPORT_BYTE_LIMIT/EXIT1. Owner safe file summary:6 completed days,269423425 logical bytes,1921408770048 client disk bytes free; largest files about13MiB, not32MiB/file. Actual df app01 root47G used/1.8T free/3percent, home3.5G including LMPS_Exports1.7G; no cleanup performed. This is actual app01 output capacity only, NOT MariaDB server headroom/full-source size or resource approval. Current481da29/source96ff preserved, all failed captures/archives retained.
+
+Owner now explicitly resumes30-day analytical export. Sole writer claims additive paged exporter and shared helpers only where necessary: exact keyset(clock,id,requesttime) pages without artificial10k/day truncation, existing adaptive index/100k-plan/time/32MiB-page/privacy/auth guards, explicit operator-supplied total output budget, durable per-page cursor/receipts/recovery, optional validated import of completed old34 TSV prefixes without editing old evidence. Personal hidden DB password once, no service secret read or new profile/role/grant/index/DDL. Preserve explicit multi-snapshot/retention/source-history uncertainty; never label pages exhausted as authenticated full historical coverage or fraud precision. Both Plans/checkpoints/new unused packet35 after focused native execution; no full old suite/worker/image/framework/Portal/scoring/dispatch/blocking. No agent target connection, owner manual run only. Publish actual results and exact continuation before quota.
+
+
 ## Message WINDOWS-20261223-81 / ADAPTIVE PACKET34 PUSHED / OWNER MANUAL RUN GATE / RELEASED
 
 Claim WINDOWS80/7f5bc58 complete; record-only WINDOWS79 actual33 staging carried into same handoff. Adaptive source96ff32eac85750a1f96cab0d5059f71588c3f4a5 and latest source/handoff481da29fe5b69da44f62d65ce3406a3365ecae2c normally pushed core/si09-perf01. Both Plans/checkpoints/progress6/147,0/49,0/12 unchanged, source checkout clean/main history.csv dirty/untouched. Source/ops paths released pending actual34 result, no parallel writer/session/task.
