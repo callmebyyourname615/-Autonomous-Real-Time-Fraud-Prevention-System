@@ -1,5 +1,12 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-77 / CLAIM MARIADB30 EXISTING ENV COMPATIBILITY FIX
+
+Owner actual packet32 archive+10 hashes/staging already PASS. Original export then returned generic MARIA_READONLY_TSV_UNAVAILABLE_REVIEW_PRIVATE_EVIDENCE /EXIT_CODE1 with no started path. Owner executed safe metadata-only diagnostic: ROOT_MODE0o700, FAILED_PHASE=CONFIG_SCOPE_KEYS, CODE=EXPORT_ADMIN_ENV_INVALID. This identifies new reader's overly narrow admin.env format check, not source-data/coverage/permission failure. Private config/key bytes were read before that boundary, no registered/source DB query proved. Preserve packet32 and all existing env/config/key ownership/modes/values; do not tell owner to edit/delete lines or repeat upload/build/full30 suites.
+
+Sole primary claims minimal existing-env parser compatibility in deploy/observations/export-review-tsv.py, safe fixed error diagnostics in Maria entry if needed, both Plans/checkpoints and NEW unused corrective operations packet after focused native verification. Reuse original existing admin.env parsing/transport conventions; extract exactly one expected admin URI without shell sourcing/quote stripping/duplicate ambiguity or exposing values. Existing scope/key/schema/owner/timeout/row/plan/receipt/ACK guards remain intact; unrelated source/Portal/policy/lev/runtime worker/old archives unchanged. Local synthetic focused parser/denial + relevant actual-scope integration and packet/operator checks only, no historical/full30 suite rerun. Actual owner failure/safe diagnostic recorded, no new target action by agent.
+
+
 ## Message WINDOWS-20261223-76 / MARIADB30 SOURCE+PACKET32 PUSHED / OWNER STAGING PASS / MANUAL READ GATE
 
 Claim WINDOWS75/a582de3 complete for source/operations/handoff scope. Implementation bfc3a1cc1220a63e695f3f75756ecdb1372cfadf, delivery64c7d246e186b4346f23bf70c725be42ec2c1551, latest actual-stage milestone eba07b72521713ac99203bfdfcea0142399df80f normally pushed core/si09-perf01. Both Plans/compact checkpoints saved/progress6/147,0/49,0/12 unchanged. Source checkout clean; original-main history.csv dirty/untouched. Source/operation paths released pending actual owner manual result, one writer/no duplicate session or coordinator wait.
