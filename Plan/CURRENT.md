@@ -1,4 +1,6 @@
-# Current continuation - original MariaDB30 TSV locally verified; packet32 ready for owner upload/run
+# Current continuation - original MariaDB30 TSV locally verified; packet32 target staging PASS; owner MariaDB read pending
+
+OWNER ACTUAL packet32 staging PASS: archive and10 inner hashes OK, exact verified release `/home/admin/lmps-mariadb-review30-upload.D1IiTc/release`, explicit no DB operation. No separate exit reported or source/scope/Linux runtime/full-data result inferred. [Target staging evidence](evidence/2026-12-23-mariadb-review30-target-stage.json). Next in existing server terminal: cd to that release, `sudo bash ./export-mariadb-review.sh --root /home/admin/fraud_observation --member BCEL`, then `printf "EXIT_CODE=%s\n" "$?"`. Return fixed status/exit/private path; raw TSV stays private. Do not upload/extract/rebuild/repack again.
 
 Owner chose original MariaDB instead of PostgreSQL mirrors,30 completed days, and supplied Desktop/lmps_schema.sql. Primary sole writer WINDOWS75/a582de3 after WINDOWS74 PG scope; no coordinator wait/duplicate writer. Owner states source data exists100percent; extraction is measured separately. Private/raw dump is not packaged. [Operator handoff](REVIEW_MARIADB30.md), [safe engineering evidence](evidence/2026-12-23-mariadb-review30.json).
 

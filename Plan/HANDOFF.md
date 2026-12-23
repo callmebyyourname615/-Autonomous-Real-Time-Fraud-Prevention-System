@@ -1,5 +1,10 @@
 # Work log and next steps
 
+## Owner actual packet32 staging PASS / source read pending -23 December2026
+
+- Owner executed uploader: outer archive and10 inner hashes OK, VERIFIED_RELEASE=/home/admin/lmps-mariadb-review30-upload.D1IiTc/release, explicit no DB operation. This is scoped filesystem staging only; no separate exit/source query/current registered-scope/actual30-day coverage or fraud result supplied. [Safe target evidence](evidence/2026-12-23-mariadb-review30-target-stage.json).
+- Continue original export-mariadb-review.sh manually from that exact release, BCEL/current private root, then record actual exit/status/private evidence path. Return safe-summary only on success; no raw TSV/credentials/logs. Do not repeat upload/staging/build/old verification or infer activation/permission/coverage approval. Both Plans/checkpoints record actual boundary; source/lev/private/dirty/old packets and all disabled flags preserved.
+
 ## Verified packet32 MariaDB30 source handoff ready -23 December2026
 
 - Source bfc3a1cc1220a63e695f3f75756ecdb1372cfadf, actual34 focused native/adapted controls reused. NEW unused folder32 operations-only archive and checksum verified22 controls: immutable Git bytes/source bindings, flat regular inventory, actual extracted checksums/import/summary and credential scan. Existing worker/images/packets19-31 preserved; restored31 hash still exact. [Delivery evidence](evidence/2026-12-23-mariadb-review30-delivery.json), [operator](REVIEW_MARIADB30.md).

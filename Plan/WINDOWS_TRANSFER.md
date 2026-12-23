@@ -1,5 +1,7 @@
 # Windows profile transfer - packet31 target policy preparation next
 
+OWNER ACTUAL packet32 staging/archive+10 hashes PASS, release `/home/admin/lmps-mariadb-review30-upload.D1IiTc/release`, no DB read yet. Run original MariaDB exporter from exact release next; no upload/rebuild again. See [CURRENT](CURRENT.md).
+
 Original MariaDB30 TSV package locally verified24+10 checks/120 native TSVs. Owner-selected source schema and PK/clock/null/scope/history/cap/failure invariants; actual target remains manual/unverified. Verified new packet32 available with exact archive/hash/Windows upload script in CURRENT and delivery evidence; no worker/old packet build. See [CURRENT](CURRENT.md) and [operator](REVIEW_MARIADB30.md).
 
 INCOMING PRIMARY ACKNOWLEDGED: WINDOWS72/280768e resumes36a6bf5. Current precise gate is [POLICY31_TARGET_PREPARE.md](POLICY31_TARGET_PREPARE.md), with17 local syntax/control checks and actual private/target inputs still missing. No new outgoing transfer, no coordinator wait or old task revival. Existing stage/config preflight and all original packet files unchanged. Original companion image build is disclosed; no separate rebuild or guard bypass. Read CURRENT for current status; historical transfer facts below remain preserved.
