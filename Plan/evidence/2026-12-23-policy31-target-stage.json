@@ -1,0 +1,55 @@
+{
+  "taskId": "FRAUD01.POLICY01.TARGET_STAGE",
+  "recordedAt": "2026-12-23T12:57:42.447515+00:00",
+  "evidenceKind": "Actual owner-pasted app01 terminal output, record-only agent action. No independent SSH/DB/worker result invented.",
+  "host": "app01",
+  "ownerProvidedSshDestination": "admin@175.3.1.35",
+  "sourceCommit": "af838a4d536bd66c9c42916458e422fb66ba599d",
+  "localDelivery": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\31",
+  "archiveSha256": "3b58fc0ef06580fe26f29732b50aa0733c4c66c84fa9bb0e1347931c000b2bf8",
+  "workerSha256": "498fe186695b1f1ba661a9be578dd52101af9610834edb314e73d13180b16e0e",
+  "actualUploadDirectory": "/home/admin/lmps-sender-policy-upload.lCwJZi",
+  "actualReleaseDirectory": "/home/admin/lmps-sender-policy-af838a4d536b.TAr4ve",
+  "ownerStagingOutput": {
+    "archiveChecksumOK": 2,
+    "all18InternalManifestEntries": "OK",
+    "marker": "POLICY01_VERIFIED_NO_DB_OPERATION",
+    "exitCode": "NOT_SEPARATELY_REPORTED_DO_NOT_INVENT_ZERO"
+  },
+  "ownerConfigurationFilePreflight": {
+    "observationShadow": true,
+    "expectedDatabase": true,
+    "scopeUnexpired": true,
+    "scopeExpiresAtUtc": "2026-12-28T00:46:30.410040+00:00",
+    "memberCount": 19,
+    "bcelInConfiguredScope": true
+  },
+  "preflightScope": "Existing verified helper private_read/decode/instant reads only intake.json/current declared mode/database/expiry/member metadata; no keys or DB query. NOT Go Load/token binding/registered DB configuration/UID10001 access proof.",
+  "directAgentSsh": {
+    "batchMode": true,
+    "strictHostKeyChecking": true,
+    "exitCode": 255,
+    "error": "Permission denied (publickey,password)",
+    "remoteMarkerObserved": false,
+    "userSshConfig": "ABSENT",
+    "defaultPrivateKey": "NONE_IN_USER_SSH_DIRECTORY",
+    "sshAgent": "UNAVAILABLE_OR_EMPTY_EXIT2",
+    "ownerInteractiveSession": "Owner reports already logged in; not accessible/reusable by Codex automatically"
+  },
+  "targetFilesystemStage": "OWNER_CONFIRMED_PASS_SCOPED_ONLY",
+  "targetWorkerOrDockerExecution": "UNVERIFIED_NOT_REPORTED",
+  "targetPolicyRequestOrPolicy": "NOT_CREATED_OR_REPORTED_YET",
+  "targetCollectionEvaluationFraudResult": "NOT_RUN_OR_REPORTED_YET",
+  "numericPolicy": "UNKNOWN_NO_DEFAULTS",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false,
+  "remaining": [
+    "Actual explicit R002/R014 positive int64 counts and finite policy validity/version/evidence/member inputs in new private request; no defaults/repeated chat question",
+    "Actual prepare-sender-policy execution/UID10001 access/image/key-bound config/private publication",
+    "Fresh approved source transaction/window selection and existing bounded retained collection/authenticated evidence/offline evaluator",
+    "Real source coverage/late/revision/receipt/domain/labels/calibration/capacity/custody; no fraud claim from convenience counts"
+  ],
+  "nextConcreteTask": "FRAUD01.POLICY01.TARGET_PREPARE: owner-terminal explicit private request creation in existing private directory, only BCEL if still configured/approved, no old file overwrite; original prepare-sender-policy.sh in exact verified release then record actual result. Do not upload/build/export/rerun old suites/old20 cohort again."
+}

@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-FRAUD01.POLICY01 sourceaf838a4 and NEW delivery31 locally verified: Core37/publisher22/build12/packet8/commands4/uploader4, scopes native/adapted explicit. Archive/manual files ready; actual policy inputs/Linux/target pilot remain pending, no defaults/activation. See [CURRENT](CURRENT.md).
+OWNER PROFILE TRANSFER: packet31 app01 staging/all18 hashes PASS and config-file preflight shadow/unexpired/19members/BCEL present, expiry2026-12-28. No target policy/worker/collection result yet. Incoming primary continues TARGET_PREPARE from exact release; no upload/old suites again. Read [WINDOWS_TRANSFER](WINDOWS_TRANSFER.md) and [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
 
