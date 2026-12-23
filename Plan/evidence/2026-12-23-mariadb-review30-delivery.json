@@ -1,0 +1,90 @@
+{
+  "result": "PASS",
+  "assertions": 22,
+  "checks": [
+    "source checkout clean before immutable operations packet export",
+    "all payload source bytes bound to immutable committed tree; Python modules parse",
+    "actual packaged shell parses and has canonical LF",
+    "packet carries actual34 focused native/adapted controls and no target verification claim",
+    "complete public archive payload credential scan PASS",
+    "new unused sequential numeric folder; no old packet/archive/operator overwrite",
+    "actual archive contains only flat regular public operator files; no links/traversal/worker",
+    "actual archive file inventory exact",
+    "inner checksum export-mariadb-review.py",
+    "inner checksum export-mariadb-review.sh",
+    "inner checksum export-review-tsv.py",
+    "inner checksum packet.json",
+    "inner checksum README.md",
+    "inner checksum review-mariadb-schema.json",
+    "inner checksum review-tsv-witnesses.json",
+    "inner checksum sender-input.py",
+    "inner checksum source-bindings.json",
+    "inner checksum verification.json",
+    "every archive file byte-identical to immutable staging",
+    "actual extracted inner SHA256SUMS command PASS",
+    "actual extracted modules import and aggregate retained30-day native outputs; all activation false",
+    "restored packet31 remains byte-identical after new export"
+  ],
+  "sourceCommit": "bfc3a1cc1220a63e695f3f75756ecdb1372cfadf",
+  "sourceTree": "a19307b21679f489c7b27212edec0d30c01dc6cc",
+  "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32",
+  "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32\\lmps-mariadb-review30-bfc3a1cc1220.tar.gz",
+  "archiveSha256": "47e43d3cb4bbb476046da5e72edc8f933755365d028690d027318832a555f4ea",
+  "archiveBytes": 29300,
+  "archiveFiles": 11,
+  "checksum": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32\\lmps-mariadb-review30-bfc3a1cc1220.tar.gz.sha256",
+  "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32\\UPLOAD_MARIADB30.ps1",
+  "commands": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32\\UPLOAD_AND_RUN.txt",
+  "operatorSha256": "bcfff983eeb8afaf3dc144428c2c628060974a4b0fa1d1aa137085a6e2a62810",
+  "sourceBindings": {
+    "export-mariadb-review.py": {
+      "path": "deploy/observations/export-mariadb-review.py",
+      "sha256": "3c537318c7608a1a339a168d24e78bb74c3fd40e8d7c624b03d2e251cba275f2"
+    },
+    "export-mariadb-review.sh": {
+      "path": "deploy/observations/export-mariadb-review.sh",
+      "sha256": "5af01e802e038b7f7de054fe0c55b682a25fc292b13835469add33b90456511d"
+    },
+    "export-review-tsv.py": {
+      "path": "deploy/observations/export-review-tsv.py",
+      "sha256": "9319bbb90d45575433e99af8ad1da6571f5b0c02d9bc556c7f1c3bcf174f65d9"
+    },
+    "review-mariadb-schema.json": {
+      "path": "deploy/observations/review-mariadb-schema.json",
+      "sha256": "515e8927935a10483fcf9ac9de5a59f3650f40a1747e945ac3da442c77aa55de"
+    },
+    "review-tsv-witnesses.json": {
+      "path": "deploy/observations/review-tsv-witnesses.json",
+      "sha256": "778b0e846da0f3fbecea90496f3894702b4b8bfd1ced22df5ed7f588a32b305f"
+    },
+    "sender-input.py": {
+      "path": "deploy/observations/sender-input.py",
+      "sha256": "52187f043243d3d6c4886d8b0a09c377228cb035e856eedc21f1653cc93f973a"
+    },
+    "README.md": {
+      "path": "Plan/REVIEW_MARIADB30.md",
+      "sha256": "b5142461d0c804e484cfbaae93cf2f3ae204fc6e52d6569a481b4a155e8c853e"
+    },
+    "verification.json": {
+      "path": "Plan/evidence/2026-12-23-mariadb-review30.json",
+      "sha256": "9cc3d5c0670fd7edc9e8cd01cfed8b8ab41b5e36d53d2f3fa29813d62a784627"
+    }
+  },
+  "nativeChecksReused": 34,
+  "targetOperation": false,
+  "workerBuild": false,
+  "previousPackets": "PRESERVED",
+  "operatorVerification": {
+    "scope": "Actual PowerShell parser/local archive hash plus explicitly stubbed SSH/SCP calls; no network or target operation",
+    "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32\\UPLOAD_MARIADB30.ps1",
+    "result": "PASS",
+    "checks": 6
+  },
+  "productionReady": false,
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "operatorChecks": 6,
+  "verifiedAt": "2026-12-23T14:25:21.999869+00:00",
+  "actualSSH": false
+}

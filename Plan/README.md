@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-Original MariaDB30 TSV package locally verified24+10 checks/120 native TSVs. Owner-selected source schema and PK/clock/null/scope/history/cap/failure invariants; actual target remains manual/unverified. New verified packet publication next, no worker/old packet build. See [CURRENT](CURRENT.md) and [operator](REVIEW_MARIADB30.md).
+Original MariaDB30 TSV package locally verified24+10 checks/120 native TSVs. Owner-selected source schema and PK/clock/null/scope/history/cap/failure invariants; actual target remains manual/unverified. Verified new packet32 available with exact archive/hash/Windows upload script in CURRENT and delivery evidence; no worker/old packet build. See [CURRENT](CURRENT.md) and [operator](REVIEW_MARIADB30.md).
 
 PRIMARY TARGET_PREPARE takeover: exact owner-terminal private draft/edit/original prepare/fresh-selection handoff is locally syntax/control-flow verified (17 checks); actual private inputs/target execution remain pending. Packet31 staging/config-file preflight reused, no upload/static build/old checks repeated. Original prepare includes its pinned image build/check; never bypass it. See [CURRENT](CURRENT.md) and [operator handoff](POLICY31_TARGET_PREPARE.md).
 

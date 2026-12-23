@@ -1,7 +1,7 @@
 {
   "taskId": "FRAUD01.ANALYSIS30.MARIADB_TSV",
   "updatedAt": "2026-12-23T14:19:09.572717+00:00",
-  "state": "IMPLEMENTED_FOCUSED_NATIVE_VERIFIED_PACKET_PENDING",
+  "state": "IMPLEMENTED_VERIFIED_PACKET32_READY_OWNER_MANUAL",
   "claim": "WINDOWS75/a582de3",
   "sourceBase": "01762ea0886af3f2239fa3a9824333f5606cc9df",
   "ownerChoice": "Original MariaDB30 completed days replaces PostgreSQL/7days; owner-provided lmps_schema.sql; owner states source data exists100percent",
@@ -57,7 +57,14 @@
     "method": "Exact Recycle Bin undelete, targets absent first; counts match; no other item touched",
     "packet31Sha256": "3b58fc0ef06580fe26f29732b50aa0733c4c66c84fa9bb0e1347931c000b2bf8"
   },
-  "newPacket": null,
+  "newPacket": {
+    "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32",
+    "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32\\lmps-mariadb-review30-bfc3a1cc1220.tar.gz",
+    "sha256": "47e43d3cb4bbb476046da5e72edc8f933755365d028690d027318832a555f4ea",
+    "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\32\\UPLOAD_MARIADB30.ps1",
+    "checks": 22,
+    "operatorChecks": 6
+  },
   "targetOperation": false,
   "targetDataRead": false,
   "existingOwnershipPermissionsChanged": false,
@@ -75,5 +82,8 @@
     "Owner manual upload/extraction/checksum then original MariaDB exporter; no old packet or worker rebuild",
     "Return actual fixed exit/status, safe-summary and private path only; real source coverage/index/TLS/private Linux adoption remains unverified",
     "Only then private analysis/recommendations/evidence; all42 other rule implementations/dependencies and financial/receiver/device/auth/fraud-label gates preserved"
-  ]
+  ],
+  "sourceCommit": "bfc3a1cc1220a63e695f3f75756ecdb1372cfadf",
+  "publicCredentialScan": "PASS",
+  "progress": "BOTH PASS6/147,0/49,0/12 unchanged"
 }
