@@ -1,5 +1,32 @@
 # Source observation intake
 
+## Canonical rejection reasons in existing inspection
+
+The existing private `inspect-identifiers` / `inspect-mapping` result adds only aggregate metric keys `legacyDecoderRejectionReason:REASON` and `currentDecoderRejectionReason:REASON`. Both use the SAME canonical payload validator as ingestion/collectors; `Decode`/`DecodeTyped` still return the original generic `ErrPayload`/`INVALID_SOURCE_OBSERVATION`. No new runtime action, permissive decoder, cleanup, invalid-row skipping or admission change is introduced.
+
+Exactly one fixed first-rejection stage is counted for each rejected decoder/record. Each decoder's reason counts sum to its existing `Decoder:REJECTED` count within each group; missing metrics mean zero within this sample, not source-wide absence. Validation follows the existing order, including member/account and optional field iteration:
+
+| Reason | Canonical stage |
+| --- | --- |
+| CLOSED_ENVELOPE_INVALID | Size/UTF-8/closed JSON shape, required fields, duplicate/unknown fields or JSON value types |
+| SCHEMA_VERSION_INVALID | Unsupported schema version |
+| SOURCE_ID_INVALID | Nonpositive or mismatched source ID |
+| OPERATION_INVALID | Unsupported operation |
+| SOURCE_TIME_INVALID | Invalid wall-time format/value or mismatch with source-key wall components |
+| OPTIONAL_TIME_INVALID | Invalid nonnull request/response/settle wall time |
+| MEMBER_TEXT_INVALID | Missing/empty/oversize/invalid/control-containing member text |
+| ACCOUNT_TEXT_INVALID | Disallowed missing/empty/oversize/invalid/control-containing account text, including a declared QR account containing newline |
+| SYNTHETIC_ACCOUNT_REQUIRED | Present synthetic account lacks required SIM- prefix |
+| DECIMAL_INVALID | Invalid amount/fee syntax, precision, scale or length |
+| OPTIONAL_TEXT_INVALID | Invalid nonempty optional reference/currency/result/type/channel/receipt text |
+| SYNTHETIC_TEXT_REQUIRED | Synthetic member/reference restriction fails |
+
+Reasons are finite stage labels, not field values/paths/source IDs/accounts/QR/tokens/amounts/errors or policy judgments. A control-containing account remains rejected, never stripped or converted. Typed null/empty identities remain missing facts; legacy decoding still rejects them. First-rejection counts are not an inventory of every defect in a row or proof of a payment/risk meaning.
+
+Existing outer unrecognized-envelope/missing-member or unknown-scope inspection guards still fail with fixed errors and NO partial groups; consequently CLOSED_ENVELOPE_INVALID is a canonical validator reason but a malformed inspection envelope does not produce a partial reason report. Original READ ONLY transaction/schema/scope/expiry guards,5s/1s limits and accepted/quarantined100+100/24h sampling remain unchanged. Pending events are excluded; capped or absent samples do not establish completeness, pending/global failure causes or source-wide prevalence.
+
+MAC64's separately observed3 QR newline rows are not reproduction/proof of the exact failed global-seed snapshot. These new local diagnostics do not change or relabel the actual immutable packet25 cohort20 results, certify a target rollout, resolve full-history coverage, select policy/thresholds or activate scoring/dispatch. Raw evidence stays private; no operator execution or new packet is part of this source-only task.
+
 For the remaining due-query scan/backlog investigation, use the [bounded read-only diagnostics and offline throughput comparison](../../deploy/observations/OUTBOX_BACKLOG.md). They preserve current source/function witnesses and return aggregate sampled evidence; they do not optimize/claim the live queue or accept capacity.
 
 Current recovery prerequisite: after the original producer15/intake1/intake2 migrations and before sustained ingestion, apply the separately reviewed [outbox retry-limit performance index](../../deploy/observations/OUTBOX_CLAIM_INDEX.md). It also upgrades existing installations without changing the applied SQL/function witnesses, consumer image or source data. Operator21December evidence confirms an expensive exhausted-attempt lookup despite valid existing indexes. Use the current Plan/HANDOFF for scope renewal and health status; the initial typed-v2 status/expiry below is historical. The budgetfair loop patch and this index have separate startup/performance evidence; neither alone establishes capacity or production acceptance.

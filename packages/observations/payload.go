@@ -136,26 +136,43 @@ func DecodeTyped(data []byte, sourceID int64, txTime time.Time, synthetic bool) 
 }
 
 func decodePayload(data []byte, sourceID int64, txTime time.Time, synthetic, missingAllowed bool) (Payload, error) {
-	var p Payload
-	if decodeClosed(data, &p, true) != nil || p.SchemaVersion != "lmps-transfer-observation-v1" || p.SourceID <= 0 || p.SourceID != sourceID ||
-		(p.Operation != "INSERT" && p.Operation != "UPDATE" && p.Operation != "OBSERVE") {
+	p, reason := decodePayloadReason(data, sourceID, txTime, synthetic, missingAllowed)
+	if reason != "" {
 		return p, ErrPayload
+	}
+	return p, nil
+}
+
+// Reasons are fixed first-rejection stages for private aggregate inspection, never source values.
+func decodePayloadReason(data []byte, sourceID int64, txTime time.Time, synthetic, missingAllowed bool) (Payload, string) {
+	var p Payload
+	if decodeClosed(data, &p, true) != nil {
+		return p, "CLOSED_ENVELOPE_INVALID"
+	}
+	if p.SchemaVersion != "lmps-transfer-observation-v1" {
+		return p, "SCHEMA_VERSION_INVALID"
+	}
+	if p.SourceID <= 0 || p.SourceID != sourceID {
+		return p, "SOURCE_ID_INVALID"
+	}
+	if p.Operation != "INSERT" && p.Operation != "UPDATE" && p.Operation != "OBSERVE" {
+		return p, "OPERATION_INVALID"
 	}
 	t, err := parseWall(p.TxTime)
 	wall := time.Date(txTime.Year(), txTime.Month(), txTime.Day(), txTime.Hour(), txTime.Minute(), txTime.Second(), txTime.Nanosecond(), time.UTC)
 	if err != nil || !t.Equal(wall) {
-		return p, ErrPayload
+		return p, "SOURCE_TIME_INVALID"
 	}
 	for _, v := range []*string{p.RequestTime, p.ResponseTime, p.SettleTime} {
 		if v != nil {
 			if _, err := parseWall(*v); err != nil {
-				return p, ErrPayload
+				return p, "OPTIONAL_TIME_INVALID"
 			}
 		}
 	}
 	for _, v := range []*string{p.FromMember, p.ToMember} {
 		if v == nil || !validText(*v, 1024) {
-			return p, ErrPayload
+			return p, "MEMBER_TEXT_INVALID"
 		}
 	}
 	for _, v := range []*string{p.FromAccount, p.ToAccount} {
@@ -163,28 +180,28 @@ func decodePayload(data []byte, sourceID int64, txTime time.Time, synthetic, mis
 			continue
 		}
 		if v == nil || !validText(*v, 20000) {
-			return p, ErrPayload
+			return p, "ACCOUNT_TEXT_INVALID"
 		}
 		if synthetic && !strings.HasPrefix(*v, "SIM-") {
-			return p, ErrPayload
+			return p, "SYNTHETIC_ACCOUNT_REQUIRED"
 		}
 	}
 	if !validDecimal(p.Amount) || !validDecimal(p.Fee) {
-		return p, ErrPayload
+		return p, "DECIMAL_INVALID"
 	}
 	for _, v := range []*string{p.Reference, p.OriginalReference, p.Currency, p.Result, p.ToType, p.TxType, p.QRType, p.FromChannel, p.Receipt} {
 		if v != nil && (*v != "" && !validText(*v, 1024)) {
-			return p, ErrPayload
+			return p, "OPTIONAL_TEXT_INVALID"
 		}
 	}
 	if synthetic {
 		for _, v := range []*string{p.FromMember, p.ToMember, p.Reference, p.OriginalReference} {
 			if v != nil && !strings.HasPrefix(*v, "SIM-") {
-				return p, ErrPayload
+				return p, "SYNTHETIC_TEXT_REQUIRED"
 			}
 		}
 	}
-	return p, nil
+	return p, ""
 }
 
 type Token struct {

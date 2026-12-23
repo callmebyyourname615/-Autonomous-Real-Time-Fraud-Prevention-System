@@ -102,12 +102,13 @@ func inspectIdentifiers(ctx context.Context, pool *pgxpool.Pool, c *Configuratio
 		for _, path := range a.ControlPaths {
 			g.Metrics["control:"+path]++
 		}
-		if _, err := Decode(e.Payload, e.SourceID, e.TxTime, c.Mode == "SYNTHETIC"); err == nil {
+		if _, reason := decodePayloadReason(e.Payload, e.SourceID, e.TxTime, c.Mode == "SYNTHETIC", false); reason == "" {
 			g.Metrics["legacyDecoder:ACCEPTED"]++
 		} else {
 			g.Metrics["legacyDecoder:REJECTED"]++
+			g.Metrics["legacyDecoderRejectionReason:"+reason]++
 		}
-		if _, err := DecodeTyped(e.Payload, e.SourceID, e.TxTime, c.Mode == "SYNTHETIC"); err == nil {
+		if _, reason := decodePayloadReason(e.Payload, e.SourceID, e.TxTime, c.Mode == "SYNTHETIC", true); reason == "" {
 			g.Metrics["currentDecoder:ACCEPTED"]++
 			if sourceReview {
 				projection, err := ProjectSource(p, mapping, time.Now().UTC())
@@ -127,6 +128,7 @@ func inspectIdentifiers(ctx context.Context, pool *pgxpool.Pool, c *Configuratio
 			}
 		} else {
 			g.Metrics["currentDecoder:REJECTED"]++
+			g.Metrics["currentDecoderRejectionReason:"+reason]++
 		}
 		if sourceReview {
 			result := "OTHER"
