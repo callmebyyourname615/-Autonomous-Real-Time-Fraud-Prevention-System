@@ -3,6 +3,7 @@
 import argparse
 import csv
 import datetime as dt
+import getpass
 import importlib.util
 import io
 import json
@@ -15,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import warnings
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("review_pg", HERE / "export-review-tsv.py")
@@ -26,19 +28,36 @@ TABLES = ["transfer", "transfer_hist", "inquiry", "inquiry_hist"]
 
 
 def source_settings():
-    # The existing approved source-review command uses this same SELECT-only sync transport.
+    # Reuse the approved endpoint metadata; the owner enters the database password separately.
     docker = shutil.which("docker", path=os.defpath)
     require(docker is not None, "MARIA_EXISTING_SYNC_TRANSPORT_REQUIRED")
     result = subprocess.run([docker, "exec", "eslip-sync-worker", "printenv", "SOURCE_DB_HOST", "SOURCE_DB_PORT",
-                             "SOURCE_DB_USER", "SOURCE_DB_NAME", "SOURCE_DB_PASSWORD"], capture_output=True, timeout=8)
+                             "SOURCE_DB_USER", "SOURCE_DB_NAME"], capture_output=True, timeout=8)
     require(result.returncode == 0 and len(result.stdout) <= 65536, "MARIA_SOURCE_SETTINGS_UNAVAILABLE")
     values = result.stdout.decode("utf-8").splitlines()
-    require(len(values) == 5 and all(values) and all(not any(ch in value for ch in "\r\n\0") for value in values),
+    require(len(values) == 4 and all(values) and all(not any(ch in value for ch in "\r\n\0") for value in values),
             "MARIA_SOURCE_SETTINGS_INVALID")
-    host, port, user, database, password = values
+    host, port, user, database = values
     require(database == "lmps" and re.fullmatch(r"[A-Za-z0-9_.:-]+", host) and port.isdecimal()
             and 1 <= int(port) <= 65535 and re.fullmatch(r"[A-Za-z0-9_.-]+", user), "MARIA_SOURCE_ENDPOINT_INVALID")
-    return {"host": host, "port": port, "user": user, "database": database, "password": password}
+    return {"host": host, "port": port, "user": user, "database": database}
+
+
+def source_login(endpoint):
+    require(sys.stdin.isatty(), "MARIA_INTERACTIVE_TTY_REQUIRED")
+    user = input("MariaDB user [" + endpoint["user"] + "]: ").strip() or endpoint["user"]
+    require(re.fullmatch(r"[A-Za-z0-9_.-]+", user) is not None, "MARIA_SOURCE_USER_INVALID")
+    # Abort instead of getpass's echoing fallback when a secure terminal is unavailable.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        password = getpass.getpass("MariaDB password: ")
+    require(password and not any(ch in password for ch in "\r\n\0"), "MARIA_PASSWORD_INPUT_INVALID")
+    return dict(endpoint, user=user, password=password)
+
+
+def failure_code(error):
+    value = str(error)
+    return value if re.fullmatch(r"(?:MARIA|EXPORT|SENDER_INPUT)_[A-Z0-9_]{1,100}", value) else "MARIA_READONLY_TSV_UNAVAILABLE_REVIEW_PRIVATE_EVIDENCE"
 
 
 def sql_header():
@@ -236,7 +255,7 @@ def main():
     require(today - dt.timedelta(days=60) <= end <= today, "MARIA_DATE_INVALID")
     psql, client = shutil.which("psql", path=os.defpath), shutil.which("mariadb", path=os.defpath) or shutil.which("mysql", path=os.defpath)
     require(psql is not None and client is not None, "MARIA_EXISTING_DATABASE_CLIENTS_REQUIRED")
-    source = source_settings()
+    endpoint = source_settings()
     output = Path(tempfile.mkdtemp(prefix="mariadb-review30.", dir=root))
     report = {"contract": "lmps-private-mariadb-review-tsv-v1", "state": "RUNNING", "days": [], "selectedMember": args.member,
               "configurationFileSha256": config_sha, "sourceSchemaSha256": contract["ownerSchemaSha256"],
@@ -246,6 +265,7 @@ def main():
               "sourceRowIdentity": "source_table+id+requesttime; txtime ALSO_RETAINED; NOT_ECONOMIC_ATTEMPT_IDENTITY",
               "clocks": "TRANSFER_txtime_UTC+7; INQUIRY_CAPTURE_requesttime_UTC+7; SOURCE_DATETIME_VALUES_UNCHANGED",
               "sourceHistory": "CURRENT_AND_HIST_SEPARATE; OVERLAP_AND_ARCHIVE_SEMANTICS_UNVERIFIED; NO_ROW_DEDUPLICATION",
+              "authentication": "OWNER_INTERACTIVE_DATABASE_PASSWORD_ONCE; NO_SERVICE_PASSWORD_READ_OR_PERSISTED",
               "policy": "NONE", "sourceAmountUnitApproval": "UNAVAILABLE", "ownerAnalysisBandLAK": ["1000", "200000000"],
               "amountFilterApplied": False, "financialOutcome": "UNKNOWN", "receiverAccountMapping": "UNAVAILABLE",
               "rowCapPlusLookaheadPerTableDay": pg.DAY_CAP + 1, "scoringEnabled": False, "dispatchEnabled": False, "blockingEnabled": False, "productionReady": False}
@@ -253,12 +273,13 @@ def main():
     print("MARIA_PRIVATE_EXPORT_STARTED " + str(output), flush=True)
     try:
         report["registeredScope"] = registered_scope(psql, output / "scope-start", c, fingerprints, connection, digests)
+        source = source_login(endpoint)
         schema_dir = output / "metadata"
         schema_dir.mkdir(mode=0o700)
         report["sourceSession"] = inspect_source(client, source, schema_dir, contract, output)
         for index in range(30):
             require(pg.settings(root / "private/intake.json", root / "admin.env", args.member, args.local_synthetic)
-                    == (c, fingerprints, connection, config_sha) and source_settings() == source, "MARIA_PRIVATE_INPUT_DRIFT")
+                    == (c, fingerprints, connection, config_sha) and source_settings() == endpoint, "MARIA_PRIVATE_INPUT_DRIFT")
             date = end - dt.timedelta(days=30 - index)
             directory = output / str(date)
             directory.mkdir(mode=0o700)
@@ -314,8 +335,9 @@ def main():
         private.publish(output, "manifest.json", manifest_bytes)
         print(json.dumps(safe, separators=(",", ":")))
         print("MARIA_PRIVATE_EXPORT_FINISHED " + str(output))
-    except BaseException:
+    except BaseException as error:
         report["state"] = "FAILED_RETAIN_ALL_PARTIALS_NOT_ANALYSIS_READY"
+        report["failureCode"] = failure_code(error)
         private.publish(output, "failure.json", private.json_bytes(report))
         print("MARIA_EXPORT_FAILED_RETAIN_PRIVATE_EVIDENCE " + str(output), flush=True)
         raise
@@ -324,6 +346,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except BaseException:
-        print("MARIA_READONLY_TSV_UNAVAILABLE_REVIEW_PRIVATE_EVIDENCE", file=sys.stderr)
+    except BaseException as error:
+        print(failure_code(error), file=sys.stderr)
         sys.exit(1)

@@ -83,9 +83,10 @@ def settings(config_path, env_path, member, local_synthetic):
         require(len(data) == 32 and private.sha(data) not in fingerprints.values(), "EXPORT_KEY_LENGTH_OR_DUPLICATE_INVALID")
         fingerprints[key["version"]] = private.sha(data)
     raw_env = private.private_read(env_path, 65536).decode("utf-8")
-    lines = [line for line in raw_env.splitlines() if line and not line.startswith("#")]
-    require(len(lines) == 1 and lines[0].startswith("LMPS_OBSERVATION_ADMIN_DATABASE_URL="), "EXPORT_ADMIN_ENV_INVALID")
-    connection = connection_environment(lines[0].split("=", 1)[1], c["database"])
+    # Same exact-key extraction as the existing sender-index owner connection, without shell evaluation.
+    matches = [line.split("=", 1)[1] for line in raw_env.splitlines() if line.startswith("LMPS_OBSERVATION_ADMIN_DATABASE_URL=")]
+    require(len(matches) == 1 and matches[0] and not any(ch in matches[0] for ch in "\r\n\0"), "EXPORT_ADMIN_ENV_INVALID")
+    connection = connection_environment(matches[0], c["database"])
     if local_synthetic:
         require(c["mode"] == "SYNTHETIC" and c["database"] == "fraud_observation_lab"
                 and connection["PGHOST"] in ["127.0.0.1", "::1"]

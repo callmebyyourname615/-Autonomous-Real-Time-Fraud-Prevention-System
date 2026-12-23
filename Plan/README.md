@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+Owner packet32 stopped at EXPORT_ADMIN_ENV_INVALID before data capture; corrective multiline-env and owner hidden MariaDB login22 checks PASS. New verified packet33 next, preserve32 and existing config/permissions; see [CURRENT](CURRENT.md).
+
 OWNER ACTUAL packet32 staging/archive+10 hashes PASS, release `/home/admin/lmps-mariadb-review30-upload.D1IiTc/release`, no DB read yet. Run original MariaDB exporter from exact release next; no upload/rebuild again. See [CURRENT](CURRENT.md).
 
 Original MariaDB30 TSV package locally verified24+10 checks/120 native TSVs. Owner-selected source schema and PK/clock/null/scope/history/cap/failure invariants; actual target remains manual/unverified. Verified new packet32 available with exact archive/hash/Windows upload script in CURRENT and delivery evidence; no worker/old packet build. See [CURRENT](CURRENT.md) and [operator](REVIEW_MARIADB30.md).

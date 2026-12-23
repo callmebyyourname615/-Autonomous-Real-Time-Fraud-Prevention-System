@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## Packet32 owner preflight denial / corrected existing env and hidden owner login22 PASS -23 December2026
+
+- Actual owner packet32 upload/staging archive+10 hashes PASS, then EXIT1/generic before capture-start. Safe metadata-only diagnostic ROOT0700, CONFIG_SCOPE_KEYS, EXPORT_ADMIN_ENV_INVALID; no raw env/password disclosed or source-data query proven. Claim WINDOWS77/13785f5, owner interactive password instruction5293a53. [Evidence](evidence/2026-12-23-mariadb-review30-env-login-fix.json), [updated operator](REVIEW_MARIADB30.md).
+- Minimal shared parser matches original sender-index: exactly one expected nonempty admin URI among unrelated env keys/comments, preserving private-file/URI/duplicate guards and no eval/unquote/ambient credential fallback. MariaDB endpoint uses4 nonsecret service fields, password never read from service; owner enters actual username and one hidden TTY-only password, no echo fallback/argv/files. Fixed allowlisted codes aid further actual denial diagnosis; no key/env/lev/role/owner/scope/source SQL/ingestion/receipt/ACK/lease/cap/plan change.
+-22 focused runtime checks PASS including existing native PG registration with multiline fixture and native Maria one-day4-table extraction/one password/controlled next-day failure/private retention/no captured secret. Explicit Windows POSIX/TTY/input/container-process substitutions only; actual Linux/operator/target acceptance open. Prior34 native source controls/30-day120 TSV reused, no full suite/build/worker/image/target action or new tracked test framework. Packet32 preserved; next new verified corrective packet33, owner manual upload/run, no old live patch/retry or invented coverage/threshold/activation.
+
 ## Owner actual packet32 staging PASS / source read pending -23 December2026
 
 - Owner executed uploader: outer archive and10 inner hashes OK, VERIFIED_RELEASE=/home/admin/lmps-mariadb-review30-upload.D1IiTc/release, explicit no DB operation. This is scoped filesystem staging only; no separate exit/source query/current registered-scope/actual30-day coverage or fraud result supplied. [Safe target evidence](evidence/2026-12-23-mariadb-review30-target-stage.json).
