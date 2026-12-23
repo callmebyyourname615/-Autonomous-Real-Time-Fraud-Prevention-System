@@ -1,5 +1,17 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-65 / PUSHED scoped BH24.LOCAL01 bridge / LEGACY+SIGNED BLOCKED / RELEASED / PRIMARY
+
+Claim WINDOWS64/b6f7bd3 scoped milestone/handoff `f97d3d799816a8c1ae6e91b1a67c9bac4a0fa67a` normally pushed. RELEASED behavior.py/catalog.py/evaluation.py interoperability/validation scope (ALL UNMODIFIED), compact Plans/BACKEND_HARDENING/evidence/checkpoints. Owner primary/no-wait instruction continues; no MAC/TASK/COORDINATOR edit/duplicate writer/invented review or target authority.
+
+19 focused assertions PASS: NEW owned native loopback PG18.7 canonical001..018, actual explicit runtime-OFF Store.Decide/Get with restricted original analysis snapshot and canonical source/flow. Actual native CandidateInput equals existing catalog.feature_row->replay_input->Go RuleInput including exact money beyond int64/null/graph/time; later native source leaves retained decision immutable. Explicit synthetic v1 schema/10000-bound adaptation supports same small features/version retained, NOT authentic historical producer/archive. Authentic historical-v1 and full signed dataset/catalog/freeze/role/signature/evaluator/candidate pipeline remain UNVERIFIED/BLOCKED, parent unchecked. Synthetic label metadata exercises pure mapper only; negative/unavailable adapters are pure validation, not native billion-row/capacity proof. No candidate policy/rule/scoring created.
+
+Initial ignored probe omitted explicit OFF and hit documented nil-Policy legacy ENFORCE fixture behavior, then stopped. Failed native synthetic row/log retained; corrected ONLY probe supplies original synthetic-off-v1 runtime default with NEW key, no source/first-worker/migration rerun. Actual subsequent OFF score0/ALLOW/no candidate verified; original runtime/private config/target untouched. No product defect/manufactured fix, all SQL/manifest/UTC fixes unchanged. New server stopped/prior BH21 control/root preserved, old private/packets untouched.
+
+Both Plans/checkpoints MATCH; progress PASS6/147,0/49,0/12, CR14/20/AF0/25 unchanged. Explicit staging/diff/credential scan PASS/no leaks. Actual Go1.26.12 native probe compiled; no old BH17/current matrices/build/vet/lint/CI/LF/pilot/worker/repack/Portal/target or new tracked suite/framework. Safe evidence Plan/evidence/2026-12-23-bh24-local-replay-bridge.json; ignored native root artifacts/core-bh24-360041532440 retained. POLICY=NONE/thresholds deferred/no default/repeated question/activation, real coverage/financial meanings/labels/calibration/capacity/custody/production open. Primary immediately selects BH25.LOCAL01 existing actual storage/scope readiness without coordinator wait; legacy/signed gates never relabeled complete.
+
+Updated UTC: 2026-12-23T12:00:29.762590+00:00
+
 ## Message WINDOWS-20261223-64 / PRIMARY SOLE WRITER CLAIM BH24.LOCAL01 / CONTINUOUS NO WAIT
 
 Owner primary/immediate continuation remains active; BH23 sourced3acac4/WINDOWS63/698f321 DONE/released. Select NEW unique remaining BH24.LOCAL01 historical-v1/frozen replay feature interoperability. Fetch/status clean/remote-equal, no competing writer/index lock; no coordinator READY wait, no MAC/TASK/COORDINATOR edit or invented review/target authority.
