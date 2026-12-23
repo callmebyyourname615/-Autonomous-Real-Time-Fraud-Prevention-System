@@ -76,8 +76,9 @@ def check_budget(root, additional_bytes=0):
     require(max(sizes, default=0) <= pg.FILE_CAP and sum(sizes) + additional_bytes <= pg.TOTAL_CAP, "MARIA_EXPORT_BYTE_LIMIT")
 
 
-def select_sql(table, contract, members, member, start, end):
+def select_sql(table, contract, members, member, start, end, max_rows=pg.DAY_CAP + 1):
     require(table in TABLES, "MARIA_TABLE_INVALID")
+    require(type(max_rows) is int and 1 <= max_rows <= pg.DAY_CAP + 1, "MARIA_QUERY_ROW_LIMIT_INVALID")
     fields = list(contract["columns"])
     require(all(re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name) for name in fields), "MARIA_COLUMN_INVALID")
     clock = contract["clock"]
@@ -88,7 +89,7 @@ def select_sql(table, contract, members, member, start, end):
             f"WHERE `{clock}`>='{start.isoformat(sep=' ')}' AND `{clock}`<'{end.isoformat(sep=' ')}' "
             f"AND BINARY `frommember` IN ({pairs}) AND BINARY `tomember` IN ({pairs}) "
             f"AND (BINARY `frommember`={member_hex(member)} OR BINARY `tomember`={member_hex(member)}) "
-            f"ORDER BY `{clock}`,`id`,`requesttime` LIMIT {pg.DAY_CAP + 1}")
+            f"ORDER BY `{clock}`,`id`,`requesttime` LIMIT {max_rows}")
 
 
 def run_source(client, source, directory, name, sql, total_root, headers=False):
@@ -217,6 +218,79 @@ def publish_table(path, directory, table, expected, members, member):
     return {"rows": count, "truncated": count == pg.DAY_CAP + 1, "sha256": private.sha(encoded), "nonEmptyFields": available}
 
 
+def collect_source_day(client, source, psql, directory, c, fingerprints, connection, digests, contract, member, start, finish, output):
+    pending, snapshots = [(start, finish)], []
+    counts, handles = {table: 0 for table in TABLES}, {}
+    attempts = 0
+    try:
+        for table in TABLES:
+            handles[table] = (directory / (table + ".ndjson.partial")).open("xb")
+        while pending and any(count < pg.DAY_CAP + 1 for count in counts.values()):
+            lower, upper = pending.pop()
+            attempts += 1
+            require(attempts <= 255, "MARIA_DAY_WINDOW_BUDGET_REVIEW_REQUIRED")
+            window = directory / ("window-%03d" % attempts)
+            window.mkdir(mode=0o700)
+            active = [table for table in TABLES if counts[table] < pg.DAY_CAP + 1]
+            queries = {table: select_sql(table, contract["tables"][table], c["members"],
+                                        member, lower, upper, pg.DAY_CAP + 1 - counts[table]) for table in active}
+            try:
+                for table, query in queries.items():
+                    plan_review(client, source, window, table, query, output)
+            except ValueError as error:
+                if str(error) != "MARIA_ACCESS_PLAN_REVIEW_REQUIRED":
+                    raise
+                seconds = int((upper - lower).total_seconds())
+                require(seconds >= 2, "MARIA_ACCESS_PLAN_REVIEW_REQUIRED")
+                middle = lower + dt.timedelta(seconds=seconds // 2)
+                pending.extend([(middle, upper), (lower, middle)])
+                continue
+            registered_scope(psql, window / "scope-before", c, fingerprints, connection, digests)
+            sql = sql_header() + "SELECT JSON_OBJECT('kind','source-snapshot','utcNow',UTC_TIMESTAMP(6),'localNow',NOW(6),'sessionTimeZone',@@session.time_zone);\n"
+            sql += "\n".join(query + ";" for query in queries.values()) + "\nROLLBACK;\n"
+            rows_file = run_source(client, source, window, "rows", sql, output)
+            snapshot = None
+            with rows_file.open("rb") as stream:
+                for line in stream:
+                    require(len(line) <= 131072, "MARIA_EXPORT_ROW_BOUNDS_INVALID")
+                    value = private.decode(line)
+                    if value.get("kind") == "source-snapshot":
+                        require(snapshot is None and set(value) == {"kind", "utcNow", "localNow", "sessionTimeZone"}
+                                and value["sessionTimeZone"] == "+07:00", "MARIA_SNAPSHOT_METADATA_INVALID")
+                        snapshot = value
+                        continue
+                    table = value.get("source_table")
+                    require(table in active and counts[table] < pg.DAY_CAP + 1, "MARIA_EXPORT_ROW_BOUNDS_INVALID")
+                    row = value.get("values")
+                    require(isinstance(row, dict) and set(row) == set(contract["tables"][table]["columns"])
+                            and all(v is None or isinstance(v, str) for v in row.values()), "MARIA_EXPORT_FIELD_SHAPE_INVALID")
+                    require(row["frommember"] in c["members"] and row["tomember"] in c["members"]
+                            and member in [row["frommember"], row["tomember"]], "MARIA_EXPORT_MEMBER_SCOPE_INVALID")
+                    try:
+                        clock = dt.datetime.fromisoformat(row[contract["tables"][table]["clock"]])
+                    except (ValueError, TypeError):
+                        raise ValueError("MARIA_EXPORT_CLOCK_RANGE_INVALID") from None
+                    require(clock.tzinfo is None and lower <= clock < upper, "MARIA_EXPORT_CLOCK_RANGE_INVALID")
+                    handles[table].write(line)
+                    counts[table] += 1
+            require(snapshot is not None, "MARIA_SNAPSHOT_METADATA_UNAVAILABLE")
+            for handle in handles.values():
+                handle.flush()
+                os.fsync(handle.fileno())
+            check_budget(output)
+            registered_scope(psql, window / "scope-after", c, fingerprints, connection, digests)
+            evidence = {"fromWallInclusive": str(lower), "toWallExclusive": str(upper), "sourceSnapshot": snapshot,
+                        "selectedTables": active, "cumulativeRows": dict(counts)}
+            private.publish(window, "window.json", private.json_bytes(evidence))
+            snapshots.append(evidence)
+            print("MARIA_WINDOW_VERIFIED " + str(lower) + " -> " + str(upper), flush=True)
+        return {"snapshots": snapshots, "planWindows": attempts, "remainingWindowsAtCap": len(pending),
+                "perTableDailyCapReached": {table: counts[table] == pg.DAY_CAP + 1 for table in TABLES}}
+    finally:
+        for handle in handles.values():
+            handle.close()
+
+
 def safe_summary(report, contract):
     tables = {}
     for table in TABLES:
@@ -265,6 +339,8 @@ def main():
               "sourceRowIdentity": "source_table+id+requesttime; txtime ALSO_RETAINED; NOT_ECONOMIC_ATTEMPT_IDENTITY",
               "clocks": "TRANSFER_txtime_UTC+7; INQUIRY_CAPTURE_requesttime_UTC+7; SOURCE_DATETIME_VALUES_UNCHANGED",
               "sourceHistory": "CURRENT_AND_HIST_SEPARATE; OVERLAP_AND_ARCHIVE_SEMANTICS_UNVERIFIED; NO_ROW_DEDUPLICATION",
+              "sourceSnapshots": "ONE_CONSISTENT_SNAPSHOT_PER_ACCEPTED_TIME_SLICE; DIFFERENT_SLICES_NOT_ATOMIC",
+              "adaptiveWindows": "BINARY_HALF_OPEN_CLOCK_SPLIT_ON_REJECTED_PLAN; MAX255_PLAN_WINDOWS_PER_DAY; MIN1SECOND",
               "authentication": "OWNER_INTERACTIVE_DATABASE_PASSWORD_ONCE; NO_SERVICE_PASSWORD_READ_OR_PERSISTED",
               "policy": "NONE", "sourceAmountUnitApproval": "UNAVAILABLE", "ownerAnalysisBandLAK": ["1000", "200000000"],
               "amountFilterApplied": False, "financialOutcome": "UNKNOWN", "receiverAccountMapping": "UNAVAILABLE",
@@ -286,43 +362,14 @@ def main():
             registered_scope(psql, directory / "scope-before", c, fingerprints, connection, digests)
             start = dt.datetime.combine(date, dt.time()) - (dt.timedelta(seconds=300) if index == 0 else dt.timedelta())
             finish = dt.datetime.combine(date + dt.timedelta(days=1), dt.time())
-            # Plans are a bounded engineering gate, never a statement of target capacity/resource approval.
-            queries = {table: select_sql(table, contract["tables"][table], c["members"], args.member, start, finish) for table in TABLES}
-            for table, query in queries.items():
-                plan_review(client, source, directory, table, query, output)
-            sql = sql_header() + "SELECT JSON_OBJECT('kind','source-snapshot','utcNow',UTC_TIMESTAMP(6),'localNow',NOW(6),'sessionTimeZone',@@session.time_zone);\n"
-            sql += "\n".join(query + ";" for query in queries.values()) + "\nROLLBACK;\n"
-            rows_file = run_source(client, source, directory, "rows", sql, output)
-            # All four SELECTs above share one source snapshot. Split only into fresh, private per-table transport files.
-            handles = {}
-            snapshot = None
-            try:
-                for table in TABLES:
-                    handles[table] = (directory / (table + ".ndjson.partial")).open("xb")
-                with rows_file.open("rb") as stream:
-                    for line in stream:
-                        require(len(line) <= 131072, "MARIA_EXPORT_ROW_BOUNDS_INVALID")
-                        value = private.decode(line)
-                        if value.get("kind") == "source-snapshot":
-                            require(snapshot is None and set(value) == {"kind", "utcNow", "localNow", "sessionTimeZone"}
-                                    and value["sessionTimeZone"] == "+07:00", "MARIA_SNAPSHOT_METADATA_INVALID")
-                            snapshot = value
-                            continue
-                        require(value.get("source_table") in TABLES, "MARIA_EXPORT_TABLE_INVALID")
-                        handles[value["source_table"]].write(line)
-                for handle in handles.values():
-                    handle.flush()
-                    os.fsync(handle.fileno())
-            finally:
-                for handle in handles.values():
-                    handle.close()
-            check_budget(output)
-            require(snapshot is not None, "MARIA_SNAPSHOT_METADATA_UNAVAILABLE")
+            windows = collect_source_day(client, source, psql, directory, c, fingerprints, connection, digests,
+                                         contract, args.member, start, finish, output)
             registered_scope(psql, directory / "scope-after", c, fingerprints, connection, digests)
             tables = {table: publish_table(directory / (table + ".ndjson.partial"), directory, table,
                                           contract["tables"][table], c["members"], args.member) for table in TABLES}
             day = {"dateLao": str(date), "fromWallInclusive": str(start), "toWallExclusive": str(finish),
-                   "sourceSnapshot": snapshot, "tables": tables}
+                   "sourceSnapshot": None, "wholeDaySnapshot": "UNAVAILABLE_DIFFERENT_SLICE_SNAPSHOTS",
+                   "adaptiveWindows": windows, "tables": tables}
             private.publish(directory, "day.json", private.json_bytes(day))
             check_budget(output)
             report["days"].append(day)

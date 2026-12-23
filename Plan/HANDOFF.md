@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## Owner33 actual source plan gate / adaptive windows20 focused controls PASS -23 December2026
+
+- Actual33 upload/archive+11 hashes PASS; login-user input denial preserved, then source authentication/schema reached and first-day transfer plan range/idx7_transfer estimated1916871 +filesort stopped at original100000 gate. No actual row-count/full data inference. Owner requests fast/accurate fix; claim WINDOWS80/7f5bc58. [Evidence](evidence/2026-12-23-mariadb-review34-adaptive.json).
+- Rejected time range splits into exact adjacent halves/left first; original index/plan100k/time/byte/privacy/hidden password/registered-scope/source-clock/member guards preserved. No FORCE INDEX/DDL/grant/resource approval, no guessed transfer requesttime filter/partition exclusion. Per-table10k+lookahead carried across day; dense1s/255-window or non-plan failures stop/retain, no skipped source rows or fake full coverage. Per-slice source snapshots and exact bounds/witnesses recorded; whole-day atomic snapshot explicitly UNAVAILABLE, current/history/economic semantics still unknown.
+-14 native accepted-window/data/TSV and6 controlled cap/budget/revocation checks PASS;16 contiguous source windows/31 bounded nodes,4 actual source tables/exact identity/money/nulls/raw fields/warmup boundaries, failed-day retention. Scope/metadata/process substitutions explicit, prior native/actual authorization and22 login checks reused. No repeated full30 test/build/worker/image/target action/new tracked framework. Both Plans/checkpoints saved, source/policy/lev/receipt/private/dirty/packets19-33 and all actual failed captures preserved; next verified new packet34 and owner manual original command, no more live diagnostic steps.
+
 ## Owner actual packet33 archive/staging PASS / interactive source read pending -23 December2026
 
 - Owner supplied actual uploader output: archive and11 inner hashes OK, VERIFIED_RELEASE=/home/admin/lmps-mariadb-review30-upload.FTgLPY/release, explicit no database operation. No separate exit, Core registration/Python/TTY/login/source data or coverage result supplied. Corrective source ddba848 / delivery8d2ee60 unchanged. [Safe staging evidence](evidence/2026-12-23-mariadb-review33-target-stage.json).

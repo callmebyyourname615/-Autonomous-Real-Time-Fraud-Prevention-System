@@ -1,0 +1,88 @@
+{
+  "taskId": "FRAUD01.ANALYSIS30.MARIADB_ADAPTIVE_WINDOWS",
+  "updatedAt": "2026-12-23T15:00:07.738585+00:00",
+  "state": "IMPLEMENTED_FOCUSED20_PASS_CORRECTIVE_PACKET_PENDING",
+  "claim": "WINDOWS80/7f5bc58",
+  "baseCommit": "e954e866a555d2823fdd6ced00740b0014837668",
+  "assertions": 20,
+  "nativeAssertions": 14,
+  "supplementAssertions": 6,
+  "scope": "New guarded adaptive day collector with actual owned native MariaDB11.4.14 supplied4 schemas/EXPLAIN/queries/TSV; broad-plan model and unchanged registered-scope callable explicitly substituted; prior native and actual target authorization proof reused. Windows private metadata adapter only. No full30 suite/target query/DDL/index/permission/budget change.",
+  "supplementScope": "Controlled transport/broad-plan responses for new aggregate daily caps, finite subdivision and post-slice scope-denial branches only; actual native Maria accepted-slice/data/TSV14 checks recorded separately. No target action or full30 run.",
+  "checks": [
+    "adaptive rejected broad plans split to16 accepted contiguous native source windows;31 nodes bounded",
+    "half-open windows cover exact requested warmup/day with no gaps or overlap",
+    "every accepted source slice invokes unchanged scope guard before/after; no authorization on estimate alone",
+    "real source rows retained once across16 native snapshots for all4 supplied schemas; unchanged day prefix budget",
+    "exact boundaries/member case/leading-zero source identities and decimal evidence preserved",
+    "per-slice actual source clock/snapshot witnesses retained; no whole-day atomic claim",
+    "unsafe one-second interval stops for review instead of skipping dense/simultaneous events",
+    "non-plan error propagates with retained source partials and no automatic retry/bypass",
+    "failed adaptive day never publishes a complete TSV set",
+    "exclusive upper event boundary in returned transport is rejected rather than silently included",
+    "remaining source row limit rejects invalid value 0",
+    "remaining source row limit rejects invalid value 10002",
+    "remaining source row limit rejects invalid value True",
+    "per-table remaining daily cap passed to actual SQL instead of resetting it on every slice",
+    "controlled two-slice daily cap stops all tables at10001 and explicitly records unvisited time range",
+    "remaining row allowance shrinks across slices; it is never reset per-query",
+    "every returned row/lookahead retained exactly once for all four daily transport files",
+    "finite255 plan-window bound stops large subdivision trees without fabricated completion",
+    "subdivision exhaustion preserves255 bounded private windows and no finished TSV",
+    "post-slice scope revocation propagates before day publication; no permissive recovery"
+  ],
+  "ownerActualAttempts": [
+    {
+      "capture": "/home/admin/fraud_observation/mariadb-review30.462zw5c7",
+      "code": "MARIA_SOURCE_USER_INVALID",
+      "exitCode": 1,
+      "inference": "Before getpass/source query by immutable control flow; actual typed value UNKNOWN and never requested"
+    },
+    {
+      "capture": "/home/admin/fraud_observation/mariadb-review30.7t4w4xtj",
+      "code": "MARIA_ACCESS_PLAN_REVIEW_REQUIRED",
+      "exitCode": 1,
+      "safePlan": {
+        "file": "2026-11-23/transfer.plan.source.partial",
+        "type": "range",
+        "key": "idx7_transfer",
+        "estimatedRows": 1916871,
+        "extra": "Using where; Using filesort"
+      },
+      "inference": "Core metadata/login/source schema checks reached successfully; first day data query not executed"
+    }
+  ],
+  "sourcePlanEstimateCap": 100000,
+  "sourcePlanGuard": "UNCHANGED; never force index/DDL/stats/grants",
+  "adaptiveBounds": {
+    "maxPlanWindowsPerDay": 255,
+    "minimumIntervalSeconds": 1,
+    "split": "adjacent half-open exact event/acquisition clock; left first; no requesttime filtering added for transfer",
+    "dailyTableCapPlusLookahead": 10001,
+    "remainingAllowance": "carried across all accepted slices; no per-query reset",
+    "sourceSnapshots": "Per accepted interval; whole-day sourceSnapshot NULL/UNAVAILABLE, no atomic day claim"
+  },
+  "unchangedGuards": [
+    "Core exact registered identity/member/key/expiry/schema/actor before/after accepted slice",
+    "private paths/env/hidden owner password once; service password never read",
+    "source5s statement/12s client and existing plan gate",
+    "source32MiB/file,256MiB logical total and failure retention",
+    "canonical rejection/receipt/ACK/leases/PC02 and all activation false"
+  ],
+  "priorNativeChecksReused": 34,
+  "priorEnvLoginChecksRetained": 22,
+  "sourceRowsFacts": "14 native accepted-window checks with modeled broad rejection;6 explicitly controlled cap/budget/revocation checks, no manufactured target data",
+  "targetOperation": false,
+  "newPacket": null,
+  "oldPackets": "19-33 preserved, all actual failed captures preserved",
+  "policy": "NONE",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false,
+  "next": [
+    "Commit/push new source and verified next unused operations packet34, no full30/historical build/suite repeat",
+    "Owner uploads and runs corrected original command personally, hidden login once",
+    "Actual source plans/slices/caps/data/coverage/TLS/resources still operator gates, return safe-summary/status/private path only"
+  ]
+}
