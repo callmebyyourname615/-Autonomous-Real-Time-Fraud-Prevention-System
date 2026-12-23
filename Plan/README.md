@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-PRIMARY sole writer continuous/no coordinator wait: BH23.LOCAL01 actual native reviewed quarantine/STATUS/REQUEUE recovery PASS29, no product fix. Exact revisions/immutable receipts/rollback/concurrency/controlled reply recovery verified; real custody/operator/production and fraud-policy gates open. Next historical replay compatibility. See [CURRENT](CURRENT.md).
+PRIMARY continuous/no coordinator wait: BH24 native current retained-feature bridge PASS19; explicit synthetic v1 compatibility only, authentic historical-v1/full signed freeze/evaluation/capacity remain BLOCKED/UNVERIFIED. No product fix, POLICY=NONE/no activation. Next storage/scope readiness. See [CURRENT](CURRENT.md).
 
 MAC58 native OID correction pushed; immutable Windows batch29 exported/verified.15 focused native/mapping checks, actual PowerShell parser and2 adapted uploader checks PASS; owner-only corrected READ ONLY resource measurement next. Batch28/packet27 preserved, no resource approval/target action/activation. See [CURRENT](CURRENT.md).
 

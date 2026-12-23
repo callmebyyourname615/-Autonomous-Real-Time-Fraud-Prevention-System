@@ -1,0 +1,72 @@
+{
+  "taskId": "BH24.LOCAL01",
+  "recordedAt": "2026-12-23T11:59:35.159525+00:00",
+  "mode": "PRIMARY_SOLE_WRITER_CONTINUOUS_UNTIL_BLOCKED",
+  "writerClaim": "WINDOWS64/b6f7bd3fd25387866e08aad6209a6fbef7698dcf",
+  "verifiedAgainstCommit": "d3acac4c5131b4896bbc5d83ca9450f4c9687630",
+  "milestone": "CURRENT_NATIVE_FROZEN_FEATURE_BRIDGE_VERIFIED_LEGACY_AND_SIGNED_GATES_BLOCKED",
+  "implementationOutcome": "Existing current feature interoperability passes; no product correction needed. Authentic legacy/full signed pipeline NOT verified.",
+  "nativeVerification": {
+    "taskId": "BH24.LOCAL01",
+    "result": "PASS",
+    "assertions": 19,
+    "checks": [
+      "actual native OFF decision captured; no candidate policy/rule/threshold selected or activated",
+      "actual native Get retains identical immutable decision after later canonical source/flow arrival",
+      "existing catalog feature_row preserves native retained current-v2 evidence exactly",
+      "pure original catalog/replay mapping does not mutate retained input",
+      "actual native exact sum beyond int64 survives JSON/catalog/replay as decimal string",
+      "actual current-v2 catalog->replay_input->original Go RuleInput roundtrip equals native CandidateInput including null/graph/time/exact features",
+      "EXPLICIT SYNTHETIC v1 schema/10000-bound adaptation maps same small-count retained features; NOT authentic historical-v1 producer/catalog proof",
+      "original catalog preserves version identity separately; never silently upgrades frozen v1",
+      "existing catalog/replay fixed fail-closed errors for unsupported version; no partial replay input",
+      "existing catalog/replay fixed fail-closed errors for v2 carrying legacy bound; no partial replay input",
+      "existing catalog/replay fixed fail-closed errors for v1 carrying current larger bound; no partial replay input",
+      "existing catalog/replay fixed fail-closed errors for boolean financial count; no partial replay input",
+      "existing catalog/replay fixed fail-closed errors for inconsistent projected amount; no partial replay input",
+      "existing catalog/replay fixed fail-closed errors for future known-at; no partial replay input",
+      "existing catalog/replay fixed fail-closed errors for unknown retained evidence field; no partial replay input",
+      "existing catalog/replay fixed fail-closed errors for future analysis snapshot; no partial replay input",
+      "explicit synthetic unavailable adaptation stays null through original feature/replay/Go bridge, never zero-risk/available data",
+      "all independent negative/adaptation inputs leave original native retained evidence unchanged",
+      "all current product source/canonical SQL/manifest unchanged; no manufactured interoperability fix"
+    ],
+    "actualNativeCurrentOFFDecision": true,
+    "featureBridge": "Actual current native CandidateInput vs original catalog.feature_row/replay_input/Go RuleInput; synthetic label metadata ONLY to exercise existing pure feature mapper, not real verified fraud labels or native signed freeze",
+    "legacyV1": "Explicit synthetic version/bound compatibility adaptation; NO authentic historical-v1 producer/archive available, original historical path UNVERIFIED",
+    "signedFullPipeline": "NOT_EXECUTED_NO_CANDIDATE_POLICY_OR_SCORING_CREATED",
+    "pureUnavailableAndNegativeAdaptations": "EXPLICIT_SYNTHETIC_VALIDATION_ONLY_NOT_NATIVE_BILLION_ROW_SOURCE_CAP",
+    "initialProbeFailure": "Initial Store with nil Policy used documented legacy ENFORCE fixture behavior; fixed ONLY ignored probe to supply existing synthetic-off-v1 runtime default and NEW current idempotency key. Initial row/log retained; no config/target/policy activation or source-contract change. Source seeding/first worker were not repeated.",
+    "sourceChanged": false,
+    "ownedServerStopped": true,
+    "policy": "NONE_RUNTIME_DEFAULT_OFF_NO_CANDIDATE",
+    "realFraudCoverageCapacityProductionAcceptance": "UNVERIFIED",
+    "targetOperation": false
+  },
+  "commandsAndActualResults": [
+    "Pinned Python3.14.11 artifacts/bh24_setup.py: existing owned clone/helper path reused in NEW loopback PG18.7 native canonical001..018 database/roles, original BH21 root/control preserved",
+    "Pinned Python3.14.11 artifacts/bh24_capture.py: initial ignored Store nil-policy fixture hit documented legacy ENFORCE behavior and stopped. Original row/log retained. BH24_RESUME=1 uses existing synthetic-off-v1 runtime OFF marker and NEW idempotency key; no source seeding/first analysis/migration repeated. Actual OFF Store.Decide/Get/native snapshot/exact >int64 flow sum captured; later source leaves immutable decision unchanged; server stopped",
+    "Pinned Python3.14.11 artifacts/bh24_check.py: PASS19. Actual native CandidateInput vs original catalog.feature_row/replay_input/current Go RuleInput representation; Go1.26.12 native package/probe compiled. Explicit synthetic v1/negative/unavailable adaptations labeled, no candidate policy/scoring/full signed freeze run",
+    "git diff -- packages database apps/fraud-ai:EMPTY. No product correction/SQL/manifest change, unchanged build/vet/lint/old matrices not rerun"
+  ],
+  "limits": [
+    "Authentic historical-v1 producer/archive unavailable; v1 is explicitly synthetic version/bound compatibility ONLY, original historical path remains UNVERIFIED.",
+    "Full signed dataset/catalog freeze, role/receipt/signature/evaluator chain and actual candidate scoring NOT executed; synthetic label metadata exercises pure feature mapper only, no verified real fraud labels/quality claim.",
+    "Native current >int64 money/immutable decision/feature bridge verified; negative/unavailable variants are pure existing validation adapters, NOT native billion-row cap or capacity. BH17 current window/projection/ratio matrix reused without rerun.",
+    "Initial ignored nil-policy Store used documented legacy storage-fixture ENFORCE behavior. Native synthetic failed row preserved, no original runtime/private config/real target policy or service was activated; corrected trace uses built-in OFF marker/new key. No generic legacy contract/source fix invented.",
+    "All original SQL/ledger/UTC fixes/private roots/packets preserved; actual Windows native trace does not establish Linux custody, real full-source coverage, financial meanings, calibration or production acceptance."
+  ],
+  "unchangedCommittedSha256": {
+    "apps/fraud-ai/behavior.py": "349e93fc719bb63a340ffc17fac1ae57bb37de8180f82d936ad250a7861de58a",
+    "apps/fraud-ai/catalog.py": "af20f9aa47da65613cac5d18a3afbc5b601dec994d77a11f89a17b98f9f6a8c5",
+    "apps/fraud-ai/evaluation.py": "4f65e4b98f6bfbd518d21804377d1b6a4aea95e8a861c5285b4a67a2eab289ba",
+    "packages/sandbox/flow_aggregates.go": "1afbd4de37d07f2be0ab612931f4645c58313331e36702cf58ad8716c0d3ad33"
+  },
+  "policy": "NONE_RUNTIME_DEFAULT_OFF_NO_CANDIDATE",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false,
+  "targetOperation": false,
+  "next": "Publish scoped partial milestone/limits and release paths, primary immediately continues BH25.LOCAL01 actual restricted storage/scope readiness. Never mark authentic historical-v1/signed replay/capacity complete or rerun old current helper matrices."
+}
