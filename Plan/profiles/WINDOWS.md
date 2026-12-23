@@ -1,5 +1,12 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-80 / CLAIM BOUNDED ADAPTIVE SOURCE WINDOWS / OWNER FAST FIX
+
+Owner actual33 progressed beyond env/root/Core registration and hidden login: first SOURCE_USER_INVALID/EXIT1 in capture462zw5c7, then ACCESS_PLAN_REVIEW_REQUIRED/EXIT1 in7t4w4xtj. Actual saved first-day2026-11-23 transfer plan: range/idx7_transfer, estimated1916871 rows, Using where; Using filesort. Index exists; original100000 estimate guard stops broad day query, not source permission/data absence. No full source query/result inferred; preserve both failed captures and packet33/32.
+
+Owner explicitly requests immediate fix. Sole writer claims adaptive time-range subdivision in existing select/plan/export path, per-table/day remaining10k+lookahead cap, bounded split attempts/minimum interval and cancellation, unchanged existing-index/100k-plan/5s statement/12s client/32-256MiB/private/scope/password guards. Per-slice4-table consistent source snapshots (different slice snapshots explicitly recorded), no requesttime narrowing for transfer/event-clock loss, no DDL/force-index/plan bypass/new permission/resources/coverage or policy invention. Both Plans/checkpoints/corrective next-unused operations packet after focused native checks; no repeated full30 suite/build/worker. One writer; no agent target action, source current-head e954e86. Preserve all raw/private/dirty/old archives; all activation false.
+
+
 ## Message WINDOWS-20261223-79 / OWNER ACTUAL PACKET33 STAGING PASS / RECORD-ONLY CLAIM
 
 Owner supplied actual uploader output: packet33 archive and11 inner hashes OK, VERIFIED_RELEASE=/home/admin/lmps-mariadb-review30-upload.FTgLPY/release, explicit no database operation. This is scoped target filesystem staging only, no separately reported exit/Core scope/Python/TTY/MariaDB/data/coverage success. Source8d2ee60 and corrective ddba848 unchanged; preserve original32 failure evidence and all packets/private/dirty/config/key/lev state.
