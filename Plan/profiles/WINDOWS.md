@@ -1,5 +1,15 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-66 / PRIMARY SOLE WRITER CLAIM BH25.LOCAL01 / CONTINUOUS NO WAIT
+
+Owner primary/immediate continuation remains active. BH24 scoped current bridge sourcef97d3d7/WINDOWS65/0a14116 released, authentic legacy/full signed gates remain BLOCKED/not marked done. NEW unique existing-backlog BH25.LOCAL01 actual storage/scope readiness selected; fetch/status clean/remote-equal, no competing writer/index lock, coordinator READY/review wait superseded only. No MAC/TASK/COORDINATOR edit or target/policy approval inferred.
+
+Claim packages/sandbox/behavior_health.go existing CheckFeatureStorage/CheckAnalysisStorage capability/member/readiness checks ONLY for directly evidenced minimal defect; compact Plan/BACKEND_HARDENING/CURRENT/HANDOFF/README/safe evidence/checkpoints. Original runtime_pool.go/designated-role/worker config/owned profile/analysis configuration/source helpers and canonical001..018 READ/EXECUTE ONLY in NEW independently owned loopback lab. No generic auth/config/worker redesign or immutable SQL/manifest/ledger change. No new rules/candidate/default/policy/model/scoring/activation/target/Portal/packet/repack/tracked test framework.
+
+Verify actual native designated restricted pools and helper calls with current owned fixture worker/principal scope, correct/empty/duplicate/unregistered/mismatched expected members, enabled original projection/serialization/scheduling triggers and exact grants/review denial. Bounded local transactional/read-only capability fault injection only in NEW lab: preserve failure, restore exact original native ACL/trigger/principal state, no previous root/real permission change. Reuse BH18 generic actor/lease/restart and BH21 configuration/BH22 scheduler/BH23 recovery proof, no full old suite/matrix. Explicit synthetic setup intent is not real custody/authority approval; every production/domain/policy/capacity gate remains separate. Publish actual results/both Plans/checkpoints/normal source+status push and continue primary useful work without coordinator wait.
+
+Updated UTC: 2026-12-23T12:01:47.493247+00:00
+
 ## Message WINDOWS-20261223-65 / PUSHED scoped BH24.LOCAL01 bridge / LEGACY+SIGNED BLOCKED / RELEASED / PRIMARY
 
 Claim WINDOWS64/b6f7bd3 scoped milestone/handoff `f97d3d799816a8c1ae6e91b1a67c9bac4a0fa67a` normally pushed. RELEASED behavior.py/catalog.py/evaluation.py interoperability/validation scope (ALL UNMODIFIED), compact Plans/BACKEND_HARDENING/evidence/checkpoints. Owner primary/no-wait instruction continues; no MAC/TASK/COORDINATOR edit/duplicate writer/invented review or target authority.
