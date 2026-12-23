@@ -1,7 +1,7 @@
 {
   "taskId": "FRAUD01.ANALYSIS30.MARIADB_ADAPTIVE_WINDOWS",
   "updatedAt": "2026-12-23T15:00:07.738585+00:00",
-  "state": "IMPLEMENTED_FOCUSED20_PASS_CORRECTIVE_PACKET_PENDING",
+  "state": "IMPLEMENTED_FOCUSED20_VERIFIED_PACKET34_READY",
   "claim": "WINDOWS80/7f5bc58",
   "baseCommit": "e954e866a555d2823fdd6ced00740b0014837668",
   "assertions": 20,
@@ -73,7 +73,14 @@
   "priorEnvLoginChecksRetained": 22,
   "sourceRowsFacts": "14 native accepted-window checks with modeled broad rejection;6 explicitly controlled cap/budget/revocation checks, no manufactured target data",
   "targetOperation": false,
-  "newPacket": null,
+  "newPacket": {
+    "folder": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\34",
+    "archive": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\34\\lmps-mariadb-review30-96ff32eac857.tar.gz",
+    "sha256": "7ab49ead8d682c586bd535fcf17738ae39922951fe3de3ce4254b434b08f1844",
+    "operator": "C:\\Users\\Advice\\Desktop\\LMPS-deliveries\\34\\UPLOAD_MARIADB30.ps1",
+    "checks": 26,
+    "operatorChecks": 6
+  },
   "oldPackets": "19-33 preserved, all actual failed captures preserved",
   "policy": "NONE",
   "scoringEnabled": false,
@@ -84,5 +91,7 @@
     "Commit/push new source and verified next unused operations packet34, no full30/historical build/suite repeat",
     "Owner uploads and runs corrected original command personally, hidden login once",
     "Actual source plans/slices/caps/data/coverage/TLS/resources still operator gates, return safe-summary/status/private path only"
-  ]
+  ],
+  "implementationCommit": "96ff32eac85750a1f96cab0d5059f71588c3f4a5",
+  "publicCredentialScan": "PASS"
 }

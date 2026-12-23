@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## Verified adaptive packet34 ready / next actual owner run -23 December2026
+
+- Adaptive source96ff32eac85750a1f96cab0d5059f71588c3f4a5. New unused operations-only folder34 archive verified26 immutable source/checksum/import/preservation controls,6 actual PowerShell parser/stubbed SSH-SCP uploader controls;20 focused adaptive runtime controls recorded separately. No build/worker/image/new framework/full30 suite/target action. Source estimate guard100k and existing index/time/byte/privacy/scope/password guards retained, no source rows skipped. [Delivery](evidence/2026-12-23-mariadb-review34-delivery.json).
+- Exact archive C:/Users/Advice/Desktop/LMPS-deliveries/34/lmps-mariadb-review30-96ff32eac857.tar.gz SHA2567ab49ead8d682c586bd535fcf17738ae39922951fe3de3ce4254b434b08f1844, same-name.sha256, uploader UPLOAD_MARIADB30.ps1 and UPLOAD_AND_RUN.txt in34. All old31/32/33 hashes checked byte-exact, private failures462zw5c7/7t4w4xtj retained. Owner given upload and original manual command/hidden login; actual34 release not yet supplied, no invented path or permission/resource/coverage/approval.
+- Source intervals are adjacent and stable-order; remaining10k+lookahead shared across all slices/day. Per-slice snapshots explicitly differ and whole-day snapshot is UNAVAILABLE; no false complete/current-hist/economic/fraud claim. Return actual fixed status/exit/private path/safe-summary; keep raw TSV/log/password private. Both Plans/checkpoints/progress unchanged6/147 and all original gates/POLICY=NONE/activation false.
+
 ## Owner33 actual source plan gate / adaptive windows20 focused controls PASS -23 December2026
 
 - Actual33 upload/archive+11 hashes PASS; login-user input denial preserved, then source authentication/schema reached and first-day transfer plan range/idx7_transfer estimated1916871 +filesort stopped at original100000 gate. No actual row-count/full data inference. Owner requests fast/accurate fix; claim WINDOWS80/7f5bc58. [Evidence](evidence/2026-12-23-mariadb-review34-adaptive.json).

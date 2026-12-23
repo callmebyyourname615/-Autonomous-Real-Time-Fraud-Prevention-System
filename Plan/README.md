@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-Owner33 source plan estimate1916871 exceeded unchanged100k guard. Adaptive clock windows20 focused checks PASS; new packet34 next, no index/permission/guard bypass, exact day row cap and explicit per-slice snapshots. See [CURRENT](CURRENT.md).
+Owner33 source plan estimate1916871 exceeded unchanged100k guard. Adaptive clock windows20 focused checks PASS; new packet34 verified26+6 package/operator controls,20 focused runtime controls; exact archive/hash/uploader in CURRENT, no index/permission/guard bypass, exact day row cap and explicit per-slice snapshots. See [CURRENT](CURRENT.md).
 
 OWNER ACTUAL packet33 staging/archive+11 hashes PASS at `/home/admin/lmps-mariadb-review30-upload.FTgLPY/release`; no DB operation yet. Continue original exporter/personally entered MariaDB login from exact release, no upload/rebuild repeat. See [CURRENT](CURRENT.md).
 
