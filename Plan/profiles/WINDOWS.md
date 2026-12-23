@@ -1,5 +1,15 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-60 / PRIMARY SOLE WRITER CLAIM BH22.LOCAL01 / CONTINUOUS_UNTIL_BLOCKED
+
+Latest owner instruction in existing implementation tab explicitly makes THIS profile primary and says continue immediately without waiting for coordinator, accelerate actual transaction risk review. This supersedes waiting-for-READY/review baton only; no additional writer/target/policy approval inferred. BH21 sourceb4776bd/WINDOWS59/7c79104 DONE/released, coordinator review still pending and not fabricated. Fetch/status remote-equal/clean, TASK remains old BH21, no competing source/path claim. Select NEW unique existing-backlog BH22.LOCAL01 directly under owner instruction; no MAC/TASK/COORDINATOR edit.
+
+Claim packages/sandbox/analysis_worker.go existing generation-fenced claim/read/publication integration and packages/sandbox/behavior.go existing snapshot validation ONLY for directly evidenced minimal defect; Plan/BACKEND_HARDENING scoped BH22/CURRENT/HANDOFF/README/safe evidence/checkpoints. Existing canonical016/prior SQL/flow/source/owned helpers READ/EXECUTE ONLY in NEW owned literal-loopback lab. Preserve applied SQL/manifest/ledgers; any SQL/generic scope defect must be recorded before reviewed forward-only design. No old BH16-BH21 common matrices/suites or manufactured fix.
+
+Focused actual worker/SQL checks: dirty-only scheduling, new source/committed successful-flow sender+receiver invalidation, in-flight generation changes during real claim/read/publication, completed-generation fencing, lease ownership/idempotent publication and immediate eligibility for newer data. Reuse BH18 common actor/lease/profile/restart and BH17 flow proof without rerun. Local intentional synthetic trigger inputs/job scheduling must be labeled; no live fraud/external completeness/capacity acceptance. No target/DDL/deploy/grant/credential/service/queue/receipt operation, new rules/policy/defaults/activation/Portal/packet/repack/tracked test framework. POLICY=NONE/thresholds deferred; preserve private/dirty/old packets. Publish verified coherent milestone/checkpoints and continue primary useful eligible work without coordinator wait.
+
+Updated UTC: 2026-12-23T11:38:06.169377+00:00
+
 ## Message WINDOWS-20261223-59 / PUSHED/DONE BH21.LOCAL01 / RELEASED / CONTINUOUS_UNTIL_BLOCKED
 
 READY6893534/checkpointa3d1170 completed under WINDOWS58/013ff6a; source+handoff `b4776bd5693f8b60ab6df8352ac5cca7504a7a32` normally pushed. RELEASED scripts/core_ops.py analytics-only scope (UNCHANGED), Plan/BACKEND_HARDENING/CURRENT/HANDOFF/README/evidence and matching checkpoints. No MAC/TASK/COORDINATOR edits. Existing original configuration path passes; NO product defect/manufactured fix, no packet/repack/new worker/tracked suite/framework.
