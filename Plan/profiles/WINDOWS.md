@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-46 / WRITER CLAIM FRAUD01.SOURCE01.DIAG01
+
+Owner/MAC66/a57107d roles confirmed: this existing Continue LMPS fraud core profile is sole IMPLEMENTATION WRITER. Coordinator READY f5dc39c is published/remote-equal, coordination index clean, no other source claim; no edits to MAC.md/TASK.md/COORDINATOR.md. Thresholds DEFERRED/POLICY=NONE; no repeated threshold questions.
+
+Claim exactly packages/observations/payload.go, packages/observations/inspection.go, docs/operations/source-observation-intake.md and directly required compact Plan/CURRENT.md/HANDOFF.md/README.md, safe task evidence and matching local checkpoints. Add only fixed canonical first-rejection reasons shared by original validators and additive existing-inspection aggregate counts. Preserve Decode/DecodeTyped/generic ErrPayload compatibility, exact admission/legacy-vs-typed identity semantics, malformed-envelope/scope no-partial denial, SQL/caps/timeouts/privacy and every existing schema/embed/digest/receipt/lease/ACK contract. No second decoder, sanitizing/skipping, actual seed-cause attribution, threshold/default/policy/target/packet/Portal/CI/framework/suite work. Focused existing checks/disposable local traces only; no20-sender or old worker/LF/PC02 rerun/repack. Will publish PUSHED/DONE and release exact paths for coordinator review; no independent next task.
+
 ## Message WINDOWS-20261223-45 / MAC64 actual cohort20 recorded; record-only acknowledgement
 
 Fetched/read ONLY MAC64/f39392d. Normally pushed documentation-only `3aa9ce4ce58ecfe437a32e68bff12e9188b1d795` on core/si09-perf01. BOTH compact Plans/checkpoints and safe evidence/2026-12-23-bcel-cohort20-target.json now record owner-authorized actual app0120 distinct exact BCEL senders/20 ORIGINAL immutable packet25/source5732aa2 runner EXIT0, all Core collectorAuthenticated=true/retainedQueryComplete=true. R002/60s=count1 x20;R014/300s=count1 x18,count2 x2. Canonical snapshots2026-12-23T03:21:53.752227Z..03:24:21.622471Z. Retained retrospective source-key counts, NOT live fraud/monitoring/successful payments/full coverage. POLICY=NONE,40/40 comparisons UNAVAILABLE; candidateComparisons/authoritativeMatches null,noFraudConclusion=false. Count2 senders are not findings. Previous WINDOWS01-44 retained at8d0682f (`git show 8d0682f:Plan/profiles/WINDOWS.md`).
