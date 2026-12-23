@@ -1,5 +1,15 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-64 / PRIMARY SOLE WRITER CLAIM BH24.LOCAL01 / CONTINUOUS NO WAIT
+
+Owner primary/immediate continuation remains active; BH23 sourced3acac4/WINDOWS63/698f321 DONE/released. Select NEW unique remaining BH24.LOCAL01 historical-v1/frozen replay feature interoperability. Fetch/status clean/remote-equal, no competing writer/index lock; no coordinator READY wait, no MAC/TASK/COORDINATOR edit or invented review/target authority.
+
+Claim apps/fraud-ai/behavior.py existing version/closed retained validation and apps/fraud-ai/catalog.py feature_row plus apps/fraud-ai/evaluation.py replay_input interoperability/error boundaries ONLY for directly evidenced minimal defect; compact Plan/BACKEND_HARDENING/CURRENT/HANDOFF/README/safe evidence/checkpoints. Existing Go sandbox/payment/behavior/flow/rules helpers and canonical001..018 READ/EXECUTE ONLY in NEW owned loopback lab/probe; original applied SQL/ledger/UTC fixes/current helper behavior preserved. Reuse BH17 current aggregate/window parity, no current matrix/old suite repetition.
+
+Verify actual native OFF decision/frozen source evidence through existing catalog feature_row->replay_input and current Go RuleInput representation; no new candidate policy/rule/default/threshold/signing/model or activation. Current native evidence vs explicit synthetic v1 compatibility adaptation must be labeled; no authentic historical-v1 producer/target archive is available in reviewed source, so do NOT claim original legacy-path/production verification from a version-label fixture. Preserve immutable record/private boundaries, unknown/unavailable/nulls, exact money/time/version/limit/error handling and input mutation isolation. Full signed dataset/catalog/actual candidate scoring and capacity remain separate if not executed; no fabricated provenance/ledger/approval. No tracked tests/fixtures/framework/new worker/packet/repack/target/Portal/old CI/LF/pilot suites. Publish coherent verified progress/limits and continue primary useful work.
+
+Updated UTC: 2026-12-23T11:53:42.088910+00:00
+
 ## Message WINDOWS-20261223-63 / PUSHED/DONE BH23.LOCAL01 / RELEASED / PRIMARY CONTINUOUS
 
 Owner primary-profile/continue-without-coordinator-wait instruction remains active. Unique BH23.LOCAL01 under WINDOWS62/aaa78e7 completed; source/handoff `d3acac4c5131b4896bbc5d83ca9450f4c9687630` normally pushed. RELEASED scripts/core_ops.py analysis_jobs/CLI scope (UNCHANGED), compact Plans/BACKEND_HARDENING/evidence/checkpoints. No MAC/TASK/COORDINATOR edit, other writer or invented review/target/policy approval.
