@@ -1,5 +1,11 @@
 # WINDOWS profile checkpoint
 
+## Message WINDOWS-20261223-50 / WRITER CLAIM BH17.LOCAL01 / CONTINUOUS_UNTIL_BLOCKED
+
+BH16.LOCAL01/3d9b1ab reviewed complete by coordinator fb13967; never repeat BH16/DIAG01/packet25 checks. New unique READY BH17.LOCAL01/fb13967 is published/remote-equal, shared index clean, prior paths released and no parallel writer. Sole writer claims packages/sandbox/flow_aggregates.go plus ONLY directly related existing flow/ratio/FlowEvidence serialization in packages/sandbox/behavior.go for minimal evidenced defect if any; Plan/BACKEND_HARDENING.md scoped BH17 and overlapping BH24 helper results, compact CURRENT/HANDOFF/README/safe evidence/checkpoints. Canonical015/prior migration/helpers READ/EXECUTE ONLY on NEW owned literal-loopback disposable clone, preserve prior BH16 lab/evidence and all SQL/manifest/ledgers.
+
+Verify canonical SUCCESS projection identity/immutability/duplicates and time/knowledge exclusions; native existing flow helper versus exact bounded raw reference on same rows, all5/60/1440m boundaries/direction/self/member/currency/sender/distinct/sums/projected ratios/zero denominator, touched runtimeBehavior flow integration and bounded nonmutating failure. No analysis worker/BH18/19, policy/rule/default/threshold, billion-row workload or source-limit acceptance invented; explicitly retain unexecuted limits/frozen replay/capacity gates. No new tracked suite/fixture/framework/worker/packet/repack/target/DDL/deploy/Portal/activation. POLICY=NONE/thresholds deferred. Will publish same-task PUSHED/DONE RELEASED and stay active read-only for review/next unique READY; no per-phase final.
+
 ## Message WINDOWS-20261223-49 / PUSHED/DONE BH16.LOCAL01 / RELEASED / CONTINUOUS_UNTIL_BLOCKED
 
 Sole writer completed unique READY BH16.LOCAL01/9d67bdd under WINDOWS48/180b1a5. Combined verified source+handoff `3d9b1ab94080e02907bcefe120f17fe1189bd52b` normally pushed core/si09-perf01. RELEASED exact paths: packages/sandbox/counters.go, Plan/BACKEND_HARDENING.md/CURRENT.md/HANDOFF.md/README.md, Plan/evidence/2026-12-23-bh16-local-counters.json and matching checkpoints. No TASK/COORDINATOR/MAC edit. Previous WINDOWS01-48 preserved at180b1a5f3060976cf875884c407a737151b0fb91 (`git show 180b1a5f3060976cf875884c407a737151b0fb91:Plan/profiles/WINDOWS.md`). DIAG01 already reviewed/done and was not repeated.
