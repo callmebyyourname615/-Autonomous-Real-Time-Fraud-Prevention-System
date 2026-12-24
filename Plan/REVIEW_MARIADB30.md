@@ -60,3 +60,31 @@ Only a successful30-day run publishes `manifest.json` and `safe-summary.json`. T
 Failure retains `failure.json`, verified previous days and all private partials/logs. No automatic retries/resume/cleanup/overwrite. Stop on the first missing prerequisite, invalid plan, drift/expiry/revocation, SQL timeout, size overflow, malformed transport or scope failure. Correct the approved prerequisite separately and use a fresh output directory. Keep the failed evidence. A missing manifest or any truncation is not a complete30-day dataset. Partial/rejected data is never treated as absence of fraud.
 
 Next: inspect actual safe availability/coverage, then analyze private records to propose review-only trial thresholds and item evidence. A21-day draft /9-day later holdout is a proposal, not a validated accuracy promise. R002/R014 remain original60s/300s exact-sender rules with pinned txtime clock and original canonical/history gates. Other42 requested rules require their original implementations and verified dependencies; blacklist/cases R001/R009-R013 are excluded by the owner. Receiver mappings, final status/refund meanings, device/authentication feeds, fraud labels, limits and long-history facts remain UNAVAILABLE until supplied/verified. POLICY=NONE; scoring, dispatch, blocking and productionReady remain disabled.
+
+## Packet35: Paged resumable 30-day TSV export + offline TSV analyzer & rule drafter
+
+Packet34 ran on app01 (`mariadb-review30.mwgvor6s`) and verified 6 days (`2026-11-23..28`) before stopping at `MARIA_EXPORT_BYTE_LIMIT` (256 MiB) with all 6 days `truncated=true` under the 10k/table/day cap. Packet35 adds two standalone, read-only scripts while preserving `export-mariadb-review.py` byte-for-byte:
+
+1. **`export-mariadb-paged.sh` / `export-mariadb-paged.py` (`lmps-private-mariadb-paged-tsv-v1`)**:
+   - Removes the 10k/day and 256 MiB limits using exact keyset `(clock, id, requesttime)` pagination (`--page-rows 5000`, `<=30 MiB` per `.page-NNNN.tsv` file) and an operator-supplied `--max-total-gb` budget (default `20` GiB, leaving `>=5 GiB` disk headroom, inode-deduplicated).
+   - Retains all original guards: existing `eslip-sync-worker` endpoint metadata, interactive hidden MariaDB login once, PostgreSQL registered scope checks before/after every page, `EXPLAIN` plan review (`<=100k` rows, key required) with per-table adaptive binary clock splitting, 5s statement / 1s lock / 12s client limits, and `REPEATABLE READ READ ONLY`.
+   - Durable `--resume <output_dir>`: verifies existing day/page SHA-256 receipts, quarantines leftover interrupted partials without deletion, and resumes cleanly from the exact last verified keyset cursor with zero gaps or duplicates.
+2. **`analyze-mariadb-tsv.sh` / `analyze-mariadb-tsv.py` (`lmps-mariadb-tsv-analysis-v1`)**:
+   - Streams exported TSVs day-by-day (bounded RAM, supports both Packet34 and Packet35 layouts), verifies page SHA-256 checksums, deduplicates `transfer`/`transfer_hist` and `inquiry`/`inquiry_hist` overlaps analytically, and splits chronologically into Draft (21d) vs Holdout (9d).
+   - Sweeps alert burden across `R002` (60s), `R014` (300s), `CAND-AMT-5M`, `CAND-FANOUT-5M`, `CAND-FANOUT-60M`, `CAND-FANIN-60M`, `CAND-INQ-PROBE-5M`, `CAND-FAIL-BURST-5M`, and `CAND-NIGHT-HIGHVAL`.
+   - Emits zero-PII `safe-analysis-summary.md`, `safe-analysis-report.json`, and review-only `candidate-rule-drafts.json` (including an unapproved `lmps-r002-r014-policy-request-v1` template).
+
+```bash
+# 1. Full paged 30-day export (interactive MariaDB password prompted once):
+sha256sum -c SHA256SUMS
+sudo bash ./export-mariadb-paged.sh --root /home/admin/fraud_observation --member BCEL --max-total-gb 20
+
+# 2. If interrupted, resume cleanly from the last verified page receipt:
+sudo bash ./export-mariadb-paged.sh --root /home/admin/fraud_observation --member BCEL --max-total-gb 20 \
+  --resume /home/admin/fraud_observation/mariadb-paged30.<id>
+
+# 3. Analyze the exported TSV directory (works on Packet35 or Packet34 outputs):
+sudo bash ./analyze-mariadb-tsv.sh --export-dir /home/admin/fraud_observation/mariadb-paged30.<id>
+```
+
+Keep raw TSVs and private logs on the server. Return only `safe-analysis-summary.md`, `safe-analysis-report.json`, and `candidate-rule-drafts.json` (zero PII) to finalize candidate rule thresholds before any activation.
