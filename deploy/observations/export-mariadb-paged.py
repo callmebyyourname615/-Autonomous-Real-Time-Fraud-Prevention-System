@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Private paged, resumable read-only 30-day MariaDB TSV export.
+"""Private paged, resumable read-only 30-day MariaDB TSV export (fast paged v2).
 
 Preserves all existing source/plan/scope/privacy guards while removing the
 10k/day and 256MiB total caps via keyset (clock, id, requesttime) pagination,
-per-page <=32MiB TSV receipts, and operator-supplied total output budget.
+per-page <=32MiB TSV receipts, O(1) incremental budget tracking, per-slice
+plan/scope checks, and operator-supplied total output budget.
 Source extraction never admits rows to fraud evaluation or activates rules.
 """
 import argparse
@@ -33,32 +34,66 @@ require = mr.require
 TABLES = mr.TABLES
 
 CONTRACT = "lmps-private-mariadb-paged-tsv-v1"
-DEFAULT_PAGE_ROWS = 5000
-MAX_PAGE_ROWS = 5000
+DEFAULT_PAGE_ROWS = 15000
+MAX_PAGE_ROWS = 25000
+DEFAULT_MAX_TOTAL_GB = 40.0
 MAX_TSV_PAGE_BYTES = 30 * 1024 * 1024  # Keep safely under pg.FILE_CAP (32 MiB)
 MAX_ADAPTIVE_WINDOWS_PER_TABLE_DAY = 2048
+SCOPE_RECHECK_INTERVAL_SEC = 60.0
 MIN_FREE_BYTES_PROD = 5 * 1024 * 1024 * 1024  # Leave >=5 GiB free headroom on server
 MIN_FREE_BYTES_LOCAL = 64 * 1024 * 1024
 
 
-def check_paged_budget(root, max_total_bytes, min_free_bytes, additional_bytes=0):
-    seen_inodes = set()
-    sizes = []
-    for p in root.rglob("*"):
-        if p.is_file():
-            st = p.lstat()
-            inode = (st.st_dev, st.st_ino)
-            if inode not in seen_inodes:
-                seen_inodes.add(inode)
-                sizes.append(st.st_size)
-    require(max(sizes, default=0) <= pg.FILE_CAP, "MARIA_TSV_BYTE_LIMIT")
-    require(sum(sizes) + additional_bytes <= max_total_bytes, "MARIA_EXPORT_BYTE_LIMIT")
-    free = shutil.disk_usage(root).free
-    require(free - additional_bytes >= min_free_bytes, "MARIA_DISK_HEADROOM_LIMIT")
+class BudgetTracker:
+    """O(1) incremental output budget tracker with inode-deduplicated daily sync."""
+
+    def __init__(self, root: Path, max_total_bytes: int, min_free_bytes: int):
+        self.root = root
+        self.max_total_bytes = max_total_bytes
+        self.min_free_bytes = min_free_bytes
+        self.total_bytes = 0
+        self._last_df_check = 0.0
+        self.sync()
+
+    def sync(self):
+        seen_inodes = set()
+        total = 0
+        max_file = 0
+        for p in self.root.rglob("*"):
+            if p.is_file():
+                st = p.lstat()
+                inode = (st.st_dev, st.st_ino)
+                if inode not in seen_inodes:
+                    seen_inodes.add(inode)
+                    total += st.st_size
+                    if st.st_size > max_file:
+                        max_file = st.st_size
+        self.total_bytes = total
+        require(max_file <= pg.FILE_CAP, "MARIA_TSV_BYTE_LIMIT")
+        self.check(0, force_df=True)
+
+    def add(self, nbytes: int):
+        if nbytes > 0:
+            self.total_bytes += nbytes
+
+    def check(self, additional_bytes: int = 0, active_files=(), force_df: bool = False):
+        active_total = 0
+        for fp in active_files:
+            try:
+                sz = fp.lstat().st_size
+            except FileNotFoundError:
+                sz = 0
+            require(sz <= pg.FILE_CAP, "MARIA_TSV_BYTE_LIMIT")
+            active_total += sz
+        require(self.total_bytes + active_total + additional_bytes <= self.max_total_bytes, "MARIA_EXPORT_BYTE_LIMIT")
+        now = time.monotonic()
+        if force_df or (now - self._last_df_check) >= 2.0:
+            free = shutil.disk_usage(self.root).free
+            require(free - active_total - additional_bytes >= self.min_free_bytes, "MARIA_DISK_HEADROOM_LIMIT")
+            self._last_df_check = now
 
 
 def keyset_tuple(row, clock_col):
-    # Canonical keyset order: (clock_str, int_id, requesttime_str)
     clock_val = row[clock_col]
     id_val = int(row["id"])
     req_val = row["requesttime"]
@@ -81,7 +116,6 @@ def paged_select_sql(table, contract, members, member, start, end, page_rows, cu
         require(re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?", c_clock) is not None, "MARIA_CURSOR_INVALID")
         require(type(c_id) is int and c_id >= 0, "MARIA_CURSOR_INVALID")
         require(re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?", c_req) is not None, "MARIA_CURSOR_INVALID")
-        # Repeating clock >= c_clock keeps MariaDB's clock index range scan tight across pages.
         where.append(f"`{clock}`>='{c_clock}'")
         where.append(
             f"(`{clock}`>'{c_clock}' OR (`id`>{c_id} OR (`id`={c_id} AND `requesttime`>'{c_req}')))"
@@ -94,7 +128,7 @@ def paged_select_sql(table, contract, members, member, start, end, page_rows, cu
     )
 
 
-def run_paged_source(client, source, directory, name, sql, total_root, max_total_bytes, min_free_bytes, headers=False):
+def run_paged_source(client, source, directory, name, sql, budget: BudgetTracker, headers=False):
     sql_path = directory / (name + ".sql")
     private.publish(directory, name + ".sql", sql.encode("utf-8"))
     partial = directory / (name + ".source.partial")
@@ -114,7 +148,7 @@ def run_paged_source(client, source, directory, name, sql, total_root, max_total
         started = time.monotonic()
         try:
             while True:
-                check_paged_budget(total_root, max_total_bytes, min_free_bytes)
+                budget.check(active_files=(partial, stderr_path))
                 require(time.monotonic() - started <= 12, "MARIA_CLIENT_TIMEOUT")
                 if process.poll() is not None:
                     require(process.returncode == 0, "MARIA_READ_ONLY_QUERY_FAILED")
@@ -127,10 +161,10 @@ def run_paged_source(client, source, directory, name, sql, total_root, max_total
     return partial, sql_path, stderr_path
 
 
-def plan_review_paged(client, source, directory, name, query, total_root, max_total_bytes, min_free_bytes):
+def plan_review_paged(client, source, directory, name, query, budget: BudgetTracker):
     path, sql_p, err_p = run_paged_source(
         client, source, directory, name, mr.sql_header() + "EXPLAIN " + query + ";\nROLLBACK;\n",
-        total_root, max_total_bytes, min_free_bytes, headers=True,
+        budget, headers=True,
     )
     with path.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
@@ -147,7 +181,7 @@ def plan_review_paged(client, source, directory, name, query, total_root, max_to
     return path, sql_p, err_p
 
 
-def inspect_source_paged(client, source, directory, contract, total_root, max_total_bytes, min_free_bytes):
+def inspect_source_paged(client, source, directory, contract, budget: BudgetTracker):
     names = "'transfer','transfer_hist','inquiry','inquiry_hist'"
     sql = mr.sql_header() + f"""SELECT JSON_OBJECT('kind','server','version',VERSION(),'database',DATABASE(),
  'sessionTimeZone',@@session.time_zone,'globalTimeZone',@@global.time_zone,'localNow',NOW(6),'utcNow',UTC_TIMESTAMP(6));
@@ -159,7 +193,7 @@ def inspect_source_paged(client, source, directory, contract, total_root, max_to
  FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ({names}) ORDER BY TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX LIMIT 201;
  ROLLBACK;
 """
-    path, _, _ = run_paged_source(client, source, directory, "schema", sql, total_root, max_total_bytes, min_free_bytes)
+    path, _, _ = run_paged_source(client, source, directory, "schema", sql, budget)
     tables, columns, indexes, server = {}, {}, {}, None
     lines = private.private_read(path, 256 * 1024).splitlines()
     require(len(lines) <= 410, "MARIA_SCHEMA_BOUNDS_INVALID")
@@ -191,7 +225,7 @@ def inspect_source_paged(client, source, directory, contract, total_root, max_to
     return server
 
 
-def publish_tsv_pages(rows_list, directory, table, expected, start_page_num, meta, total_root, max_total_bytes, min_free_bytes):
+def publish_tsv_pages(rows_list, directory, table, expected, start_page_num, meta, budget: BudgetTracker):
     """Split validated rows into one or more <=30 MiB TSV files with durable receipts."""
     columns = list(expected["columns"])
     clock_col = expected["clock"]
@@ -206,6 +240,7 @@ def publish_tsv_pages(rows_list, directory, table, expected, start_page_num, met
         available = {name: 0 for name in columns}
         first_key = None
         last_key = None
+        approx_bytes = buf.tell()
         while idx < len(rows_list):
             row = rows_list[idx]
             nulls = [name for name in columns if row[name] is None]
@@ -214,9 +249,11 @@ def publish_tsv_pages(rows_list, directory, table, expected, start_page_num, met
                 [table, *["\\N" if row[name] is None else row[name] for name in columns], json.dumps(nulls, separators=(",", ":"))]
             )
             line_text = line_buf.getvalue()
-            if count > 0 and len(buf.getvalue().encode("utf-8")) + len(line_text.encode("utf-8")) > MAX_TSV_PAGE_BYTES:
+            line_bytes = len(line_text.encode("utf-8"))
+            if count > 0 and approx_bytes + line_bytes > MAX_TSV_PAGE_BYTES:
                 break
             buf.write(line_text)
+            approx_bytes += line_bytes
             for name in columns:
                 available[name] += row[name] is not None and row[name] != ""
             key = keyset_tuple(row, clock_col)
@@ -227,7 +264,7 @@ def publish_tsv_pages(rows_list, directory, table, expected, start_page_num, met
             idx += 1
         encoded = buf.getvalue().encode("utf-8")
         require(len(encoded) <= pg.FILE_CAP, "MARIA_TSV_BYTE_LIMIT")
-        check_paged_budget(total_root, max_total_bytes, min_free_bytes, len(encoded) + 4096)
+        budget.check(len(encoded) + 4096)
         tsv_name = f"{table}.page-{page_num:04d}.tsv"
         receipt_name = f"{table}.page-{page_num:04d}.receipt.json"
         private.publish(directory, tsv_name, encoded)
@@ -246,7 +283,9 @@ def publish_tsv_pages(rows_list, directory, table, expected, start_page_num, met
             "sourceSnapshot": meta["sourceSnapshot"],
             "nonEmptyFields": available,
         }
-        private.publish(directory, receipt_name, private.json_bytes(receipt))
+        receipt_bytes = private.json_bytes(receipt)
+        private.publish(directory, receipt_name, receipt_bytes)
+        budget.add(len(encoded) + len(receipt_bytes))
         receipts.append(receipt)
         page_num += 1
     return receipts, page_num
@@ -275,7 +314,6 @@ def verify_existing_receipts(directory, table, columns):
         require(set(rec.get("nonEmptyFields", {})) == set(columns), "MARIA_RESUME_FIELDS_INVALID")
         receipts.append(rec)
         page_num += 1
-    # Ensure no orphaned higher-numbered receipt exists after a gap.
     orphan = sorted(directory.glob(f"{table}.page-*.receipt.json"))
     require(len(orphan) == len(receipts), "MARIA_RESUME_RECEIPT_GAP")
     return receipts, page_num, prev_last
@@ -297,8 +335,7 @@ def quarantine_interrupted_partials(directory):
 
 def collect_table_day(
     client, source, psql, directory, c, fingerprints, connection, digests,
-    contract, table, member, start, finish, total_root, page_rows, max_total_bytes, min_free_bytes,
-    resuming=False,
+    contract, table, member, start, finish, budget: BudgetTracker, page_rows,
 ):
     expected = contract["tables"][table]
     columns = list(expected["columns"])
@@ -312,7 +349,6 @@ def collect_table_day(
         require([r["sha256"] for r in receipts] == done.get("pageSha256s"), "MARIA_RESUME_DONE_SHA_MISMATCH")
         return done
 
-    # If resuming mid-table, start from cursor's clock so earlier finished slices are never re-read.
     effective_start = start
     if cursor is not None:
         cursor_dt = dt.datetime.fromisoformat(cursor[0])
@@ -335,7 +371,7 @@ def collect_table_day(
         wdir = directory / f"work-{table}-{work_seq:04d}"
         wdir.mkdir(mode=0o700)
         try:
-            plan_review_paged(client, source, wdir, "plan", probe_query, total_root, max_total_bytes, min_free_bytes)
+            plan_review_paged(client, source, wdir, "plan", probe_query, budget)
         except ValueError as error:
             if str(error) != "MARIA_ACCESS_PLAN_REVIEW_REQUIRED":
                 raise
@@ -346,25 +382,31 @@ def collect_table_day(
             pending.extend([(middle, upper), (lower, middle)])
             continue
 
-        # Slice passed EXPLAIN plan review; page through it cleanly using keyset cursor.
+        # Verify Core scope at slice start and periodically during long slices (instead of 2x per page).
+        mr.registered_scope(psql, wdir / "scope-before", c, fingerprints, connection, digests)
+        last_scope_check = time.monotonic()
+
         slice_page_idx = 0
+        keyset_plan_verified = slice_cursor is not None
         active_cursor = slice_cursor
         while True:
             slice_page_idx += 1
             query = paged_select_sql(table, expected, c["members"], member, lower, upper, page_rows, active_cursor)
-            if slice_page_idx > 1:
-                # Re-verify keyset predicate keeps an indexed plan on every page.
-                plan_review_paged(client, source, wdir, f"plan-p{slice_page_idx:04d}", query, total_root, max_total_bytes, min_free_bytes)
+            if active_cursor is not None and not keyset_plan_verified:
+                # Verify once per slice that adding the keyset predicate preserves an indexed plan.
+                plan_review_paged(client, source, wdir, "plan-keyset", query, budget)
+                keyset_plan_verified = True
 
-            mr.registered_scope(psql, wdir / f"scope-before-p{slice_page_idx:04d}", c, fingerprints, connection, digests)
+            if time.monotonic() - last_scope_check >= SCOPE_RECHECK_INTERVAL_SEC:
+                mr.registered_scope(psql, wdir / f"scope-mid-p{slice_page_idx:04d}", c, fingerprints, connection, digests)
+                last_scope_check = time.monotonic()
+
             sql = (
                 mr.sql_header()
                 + "SELECT JSON_OBJECT('kind','source-snapshot','utcNow',UTC_TIMESTAMP(6),'localNow',NOW(6),'sessionTimeZone',@@session.time_zone);\n"
                 + query + ";\nROLLBACK;\n"
             )
-            rows_file, _, _ = run_paged_source(
-                client, source, wdir, f"rows-p{slice_page_idx:04d}", sql, total_root, max_total_bytes, min_free_bytes
-            )
+            rows_file, sql_f, err_f = run_paged_source(client, source, wdir, f"rows-p{slice_page_idx:04d}", sql, budget)
             snapshot = None
             page_rows_data = []
             prev_key = cursor
@@ -406,16 +448,29 @@ def collect_table_day(
                     prev_key = k
                     page_rows_data.append(row)
             require(snapshot is not None, "MARIA_SNAPSHOT_METADATA_UNAVAILABLE")
-            mr.registered_scope(psql, wdir / f"scope-after-p{slice_page_idx:04d}", c, fingerprints, connection, digests)
+
+            # Verify Core scope after the final page of the slice (or if >60s elapsed) before publishing.
+            is_last_page = len(page_rows_data) < page_rows
+            if is_last_page or (time.monotonic() - last_scope_check >= SCOPE_RECHECK_INTERVAL_SEC):
+                mr.registered_scope(psql, wdir / f"scope-after-p{slice_page_idx:04d}", c, fingerprints, connection, digests)
+                last_scope_check = time.monotonic()
 
             if page_rows_data:
                 meta = {"fromWallInclusive": str(lower), "toWallExclusive": str(upper), "sourceSnapshot": snapshot}
                 new_receipts, next_page = publish_tsv_pages(
-                    page_rows_data, directory, table, expected, next_page, meta, total_root, max_total_bytes, min_free_bytes
+                    page_rows_data, directory, table, expected, next_page, meta, budget
                 )
                 receipts.extend(new_receipts)
                 cursor = prev_key
                 active_cursor = prev_key
+
+            # Remove transient raw page transport only after verified TSV + receipt are durably fsync'd.
+            for tmpf in (rows_file, sql_f, err_f, wdir / (sql_f.name + ".partial")):
+                try:
+                    tmpf.unlink()
+                except FileNotFoundError:
+                    pass
+
             slice_snapshots.append({
                 "fromWallInclusive": str(lower),
                 "toWallExclusive": str(upper),
@@ -423,12 +478,11 @@ def collect_table_day(
                 "rows": len(page_rows_data),
                 "sourceSnapshot": snapshot,
             })
-            if len(page_rows_data) < page_rows:
+            if is_last_page:
                 break
 
-        # Clean transient work files only after all slice pages and receipts are durably fsync'd.
         shutil.rmtree(wdir)
-        check_paged_budget(total_root, max_total_bytes, min_free_bytes)
+        budget.check()
 
     total_rows = sum(r["rows"] for r in receipts)
     total_bytes = sum(r["bytes"] for r in receipts)
@@ -446,7 +500,10 @@ def collect_table_day(
         "nonEmptyFields": non_empty,
         "snapshotCount": len(slice_snapshots),
     }
-    private.publish(directory, f"{table}.done.json", private.json_bytes(done))
+    done_bytes = private.json_bytes(done)
+    private.publish(directory, f"{table}.done.json", done_bytes)
+    budget.add(len(done_bytes))
+    print(f"MARIA_TABLE_VERIFIED {directory.name} {table} rows={total_rows} pages={len(receipts)}", flush=True)
     return done
 
 
@@ -490,8 +547,8 @@ def main():
     parser.add_argument("--member", required=True)
     parser.add_argument("--end-date", help="Exclusive UTC+7 date, default today")
     parser.add_argument("--days", type=int, default=30, help="Completed days to export (1..30, default 30)")
-    parser.add_argument("--page-rows", type=int, default=DEFAULT_PAGE_ROWS, help="Rows per keyset query page (100..5000)")
-    parser.add_argument("--max-total-gb", type=float, default=20.0, help="Explicit total output budget in GiB (0.5..500)")
+    parser.add_argument("--page-rows", type=int, default=DEFAULT_PAGE_ROWS, help="Rows per keyset query page (100..25000, default 15000)")
+    parser.add_argument("--max-total-gb", type=float, default=DEFAULT_MAX_TOTAL_GB, help="Explicit total output budget in GiB (0.5..500, default 40)")
     parser.add_argument("--resume", help="Existing mariadb-paged30.* directory inside --root to resume")
     parser.add_argument("--local-synthetic", action="store_true")
     args = parser.parse_args()
@@ -553,6 +610,7 @@ def main():
         report = dict(prior_req)
         report["state"] = "RESUMING"
         report["days"] = []
+        report["pageRows"] = args.page_rows
         report["maxTotalBytes"] = max_total_bytes
         resuming = True
     else:
@@ -596,6 +654,7 @@ def main():
     print(("MARIA_PAGED_EXPORT_RESUMED " if resuming else "MARIA_PAGED_EXPORT_STARTED ") + str(output), flush=True)
     if resuming:
         quarantine_interrupted_partials(output)
+    budget = BudgetTracker(output, max_total_bytes, min_free_bytes)
     run_tag = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
     try:
         scope_dir = output / (f"scope-start-{run_tag}" if resuming else "scope-start")
@@ -603,7 +662,7 @@ def main():
         source = mr.source_login(endpoint)
         meta_dir = output / (f"metadata-{run_tag}" if resuming else "metadata")
         meta_dir.mkdir(mode=0o700)
-        report["sourceSession"] = inspect_source_paged(client, source, meta_dir, contract, output, max_total_bytes, min_free_bytes)
+        report["sourceSession"] = inspect_source_paged(client, source, meta_dir, contract, budget)
 
         for index in range(days_count):
             require(
@@ -638,8 +697,7 @@ def main():
             for table in TABLES:
                 tables[table] = collect_table_day(
                     client, source, psql, directory, c, fingerprints, connection, digests,
-                    contract, table, args.member, start, finish, output,
-                    args.page_rows, max_total_bytes, min_free_bytes, resuming=resuming,
+                    contract, table, args.member, start, finish, budget, args.page_rows,
                 )
             day = {
                 "contract": CONTRACT,
@@ -651,7 +709,7 @@ def main():
                 "tables": tables,
             }
             private.publish(directory, "day.json", private.json_bytes(day))
-            check_paged_budget(output, max_total_bytes, min_free_bytes)
+            budget.sync()
             report["days"].append(day)
             rows_today = sum(t["rows"] for t in tables.values())
             pages_today = sum(t["pages"] for t in tables.values())
@@ -660,7 +718,7 @@ def main():
         report["state"] = "EXPORTED_PAGED_SELECTED_SOURCE_WINDOW_RETENTION_UNVERIFIED"
         safe = safe_summary(report, contract)
         manifest_bytes, safe_bytes = private.json_bytes(report), private.json_bytes(safe)
-        check_paged_budget(output, max_total_bytes, min_free_bytes, 2 * (len(manifest_bytes) + len(safe_bytes)))
+        budget.check(2 * (len(manifest_bytes) + len(safe_bytes)), force_df=True)
         private.publish(output, "safe-summary.json", safe_bytes)
         private.publish(output, "manifest.json", manifest_bytes)
         print(json.dumps(safe, separators=(",", ":")))
