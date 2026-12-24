@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "lmps-r002-r014-policy-request-v1",
+  "version": "CAND-BCEL-R002-R014-20261225-01",
+  "evidenceRef": "mariadb-paged30-52.4M-analysis-20261224T165420Z",
+  "issuedAt": "1970-01-01T00:00:00Z",
+  "expiresAt": "1970-01-01T00:00:00Z",
+  "members": [
+    "BCEL"
+  ],
+  "r002MinTransactions": 8,
+  "r014MinTransactions": 20
+}

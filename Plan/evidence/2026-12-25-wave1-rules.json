@@ -1,0 +1,45 @@
+{
+  "result": "PASS",
+  "contract": "lmps-wave1-rules-v1",
+  "backtestContract": "lmps-wave1-backtest-report-v1",
+  "policyContract": "lmps-wave1-policy-v1",
+  "verifiedAtUtc": "2026-12-24T17:28:00Z",
+  "rulesImplemented": [
+    "R002",
+    "R014",
+    "R017",
+    "R029",
+    "R019",
+    "R015",
+    "R004",
+    "R003",
+    "R005",
+    "C002",
+    "C005"
+  ],
+  "calibrationBasis": {
+    "exportDir": "/home/admin/fraud_observation/mariadb-paged30._cbjm2yw",
+    "analysisOutput": "analysis-20261224T165420Z",
+    "days": 30,
+    "draftDays": 21,
+    "holdoutDays": 9,
+    "uniqueTransfers": 22392931,
+    "uniqueInquiries": 30026195,
+    "draftSendersWithBaselineGe3Tx": 735043,
+    "truncatedDates": 0
+  },
+  "checks": [
+    "go build ./... PASS",
+    "go vet ./... PASS",
+    "go test ./apps/fraud-worker/... PASS",
+    "static Linux amd64 fraud-worker build PASS",
+    "17 focused compiled-binary Wave 1 runtime checks PASS (all 11 rules, 15m cooldown, TEMPORARY_DOWN exclusion, hashed hub allowlist, frozen 21d baseline, zero PII leak)"
+  ],
+  "targetBacktest": "PENDING_OWNER_RUN_ON_APP01",
+  "alertMode": "HIGH_RISK_ALERT_ONLY",
+  "fraudAccuracy": "UNAVAILABLE_NO_LABELS",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false
+}

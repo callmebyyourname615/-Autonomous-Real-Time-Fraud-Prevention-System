@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## Wave 1 Go Rule Engine (11 official Plan rules) + 30-day backtest delivery — 25 December 2026
+
+- Actual 30-day BCEL paged export (`mariadb-paged30._cbjm2yw`) completed 30/30 days (`0` truncated, `22,392,931` transfers + `30,026,195` inquiries = `52,419,126` rows) and Analyzer v2 (`analysis-20261224T165420Z`) produced 21d Draft / 9d Holdout sweeps across `735,043` baseline senders.
+- Implemented Wave 1 (`R002`, `R014`, `R017` abuse-only + `ACCOUNT_BLOCKED_BY_LAW`, `R029` LAK/THB/USD night high-value, `R019` 5m LAK volume, `R015` P2P/all fan-out, `R004` P2P fan-in, `R003` + `R005` → `C002`, `C005`) in `packages/observations/rules_wave1.go` and `rules_wave1_backtest.go` with 15-minute per-entity episode cooldown, SHA-256 hashed hub allowlists, exact `*100` minor-unit arithmetic, and strict `HIGH_RISK_ALERT_ONLY` (`Score == 100`, `blockingEnabled=false`). Wired `-wave1-backtest-dir` / `-wave1-policy` into `apps/fraud-worker/main.go` and added calibrated candidate policy files under `infra/`.
+- Verification: `go build ./...`, `go vet ./...`, `go test ./apps/fraud-worker/...`, static Linux `amd64` build, and 17 compiled-binary runtime checks PASS (all 11 rules, cooldown, infra-outage exclusion, hashed allowlist, frozen baseline, zero PII leak). Evidence `Plan/evidence/2026-12-25-wave1-rules.json`. Delivery 38 exported to `/Users/macbookpro/Downloads/2/38/`. `scoringEnabled/dispatchEnabled/blockingEnabled/productionReady = false`; original `6/147`, `0/49`, `0/12`, `CR 14/20`, `AF01 0/25` unchanged. Next: owner runs Wave 1 Go backtest on `app01` against all 22.39M real transfers.
+
 ## Packet35 paged 30-day MariaDB TSV exporter + offline analyzer & rule drafter — 24 December 2026
 
 - Following owner-reported Packet34 target run (`mariadb-review30.mwgvor6s`: 6 days `2026-11-23..28` verified but `truncated=true`, then `MARIA_EXPORT_BYTE_LIMIT` at 256 MiB with 1.8T free disk on app01) and `WINDOWS82` claim, implemented additive `deploy/observations/export-mariadb-paged.py/.sh` (`lmps-private-mariadb-paged-tsv-v1`) and `deploy/observations/analyze-mariadb-tsv.py/.sh` (`lmps-mariadb-tsv-analysis-v1`) on branch `core/mariadb-paged35` from `481da29`. Preserved `export-mariadb-review.py`, applied SQL migrations, and Packets 1–34 unchanged.

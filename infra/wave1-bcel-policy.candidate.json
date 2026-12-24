@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "lmps-wave1-policy-v1",
+  "version": "CAND-BCEL-WAVE1-20261225-01",
+  "evidenceRef": "mariadb-paged30-52.4M-analysis-20261224T165420Z",
+  "purpose": "CANDIDATE_REVIEW_ONLY",
+  "members": [
+    "BCEL"
+  ],
+  "episodeCooldownSeconds": 900,
+  "r002MinTx60s": 8,
+  "r002SoloAlertMinTx60s": 15,
+  "r014MinTx300s": 20,
+  "r017AbuseFailMin300s": 3,
+  "r017SoloAlertMin300s": 5,
+  "r017LawBlockedAlert": true,
+  "r029NightStartHour": 0,
+  "r029NightEndHourExclusive": 5,
+  "r029MinLak": 100000000,
+  "r029HighLak": 200000000,
+  "r029MinThb": 100000,
+  "r029MinUsd": 5000,
+  "r019MinLak300s": 2000000000,
+  "r015P2pMinReceivers300s": 5,
+  "r015AllMinReceivers300s": 15,
+  "r004P2pMinSenders3600s": 15,
+  "c002MinLak": 100000000,
+  "c002MinMedianRatio": 20,
+  "c002MinBaselineTx": 3,
+  "allowlistedSenderHashes": [],
+  "allowlistedReceiverHashes": []
+}
