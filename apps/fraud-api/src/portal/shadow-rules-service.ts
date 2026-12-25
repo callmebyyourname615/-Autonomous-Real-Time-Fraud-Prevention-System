@@ -279,8 +279,17 @@ export class ShadowRulesPortalService {
         productionReady: false,
       };
     }
+    const isCrossBank = (from: unknown, to: unknown): boolean => {
+      const f = String(from ?? "").trim().toUpperCase();
+      const t = String(to ?? "").trim().toUpperCase();
+      return f.length > 0 && t.length > 0 && f !== t;
+    };
     const scoped = raw
-      .filter((r) => members.includes(r.fromMember) || members.includes(r.toMember))
+      .filter(
+        (r) =>
+          isCrossBank(r.fromMember, r.toMember) &&
+          (members.includes(r.fromMember) || members.includes(r.toMember)),
+      )
       .slice(0, limit);
     const latestId = scoped.length > 0 ? String(scoped[0].eventId ?? 0) : "0";
     return {
@@ -310,9 +319,12 @@ export class ShadowRulesPortalService {
       (v) => Array.isArray(v),
     );
     if (raw) {
-      const scoped = raw.filter(
-        (a) => members.includes(a.from_member) || members.includes(a.to_member),
-      );
+      const scoped = raw.filter((a) => {
+        const f = String(a.from_member ?? "").trim().toUpperCase();
+        const t = String(a.to_member ?? "").trim().toUpperCase();
+        if (f && t && f === t) return false;
+        return members.includes(a.from_member) || members.includes(a.to_member);
+      });
       return {
         contract: "lmps-portal-alerts-v1",
         state: scoped.length > 0 ? "AVAILABLE" : "EMPTY",
