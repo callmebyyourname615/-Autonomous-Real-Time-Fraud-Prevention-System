@@ -1,0 +1,34 @@
+{
+  "result": "PASS",
+  "contract": "lmps-shadow-rules-41-v1",
+  "verifiedAtUtc": "2026-12-25T06:55:00Z",
+  "totalOfficialPlanRulesWired": 41,
+  "policiesSupported": [
+    "infra/wave2-bcel-policy.candidate.json (CAND-BCEL-W2-20261225-02, 33 transfer rules)",
+    "infra/wave3-bcel-policy.candidate.json (CAND-BCEL-W3-20261225-02, 8 inquiry+graph rules)"
+  ],
+  "additiveSchema": "packages/observations/shadow_rules.sql",
+  "newWorkerActions": [
+    "migrate-shadow-rules",
+    "configure-shadow-rules",
+    "check-shadow-rules",
+    "run-shadow-rules",
+    "list-shadow-alerts",
+    "review-shadow-alert"
+  ],
+  "checks": [
+    "go build ./... PASS",
+    "go vet ./... PASS",
+    "go test ./apps/fraud-worker/... PASS",
+    "35 native PostgreSQL 18.3 end-to-end Live Shadow Core checks PASS (producer15 -> intake -> migrate/configure/check/run-shadow-rules -> Wave1+2/Wave3/OffpathGraph Score=100 alerts -> AF01 WHATSAPP HELD_SHADOW outbox -> idempotency -> Zero-PII -> OPEN/ACK/RESOLVED/FALSE_POSITIVE review + auto-suppress -> immutability/privilege guards)",
+    "17 Wave 1 + 34 Wave 2 + 39 Wave 3 = 90 offline backtest checks PASS (zero regressions; 125/125 total checks PASS)",
+    "static Linux amd64 fraud-worker ELF build PASS"
+  ],
+  "alertMode": "HIGH_RISK_ALERT_ONLY",
+  "outboxDefaultState": "HELD_SHADOW",
+  "fraudAccuracy": "UNAVAILABLE_NO_LABELS",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false
+}

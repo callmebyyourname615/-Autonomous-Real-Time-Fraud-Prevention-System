@@ -254,12 +254,16 @@ func Execute(path, action string) error {
 		"migrate-normalization", "configure-normalization", "check-normalization",
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
 		"migrate-evaluation", "configure-evaluation", "recover-evaluation", "check-evaluation", "inspect-evaluations", "run-evaluation", "review-core",
-		"migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case":
+		"migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case",
+		"migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "run-shadow-rules", "list-shadow-alerts", "review-shadow-alert":
 	default:
 		return failure("INVALID_OBSERVATION_ACTION")
 	}
-	if (action == "check" || action == "run" || action == "check-processing" || action == "run-processing" || action == "check-normalization" || action == "check-activity" || action == "inspect-activity" || action == "inspect-activity-rules" || action == "check-evaluation" || action == "inspect-evaluations" || action == "run-evaluation" || action == "check-signal-cases") && os.Getenv("LMPS_OBSERVATION_ADMIN_DATABASE_URL") != "" {
+	if (action == "check" || action == "run" || action == "check-processing" || action == "run-processing" || action == "check-normalization" || action == "check-activity" || action == "inspect-activity" || action == "inspect-activity-rules" || action == "check-evaluation" || action == "inspect-evaluations" || action == "run-evaluation" || action == "check-signal-cases" || action == "check-shadow-rules" || action == "run-shadow-rules") && os.Getenv("LMPS_OBSERVATION_ADMIN_DATABASE_URL") != "" {
 		return failure("OBSERVATION_ADMIN_CREDENTIAL_FORBIDDEN_IN_RUNTIME")
+	}
+	if action == "run-shadow-rules" && (os.Getenv("LMPS_SHADOW_WAVE2_POLICY_FILE") != "" || os.Getenv("LMPS_SHADOW_WAVE3_POLICY_FILE") != "") {
+		return failure("SHADOW_RULES_RUNTIME_POLICY_SELECTION_FORBIDDEN")
 	}
 	if action == "run-evaluation" && os.Getenv("LMPS_OBSERVATION_ACTIVITY_RULES_FILE") != "" {
 		return failure("EVALUATION_RUNTIME_POLICY_SELECTION_FORBIDDEN")
@@ -316,7 +320,7 @@ func Execute(path, action string) error {
 	}
 	startup, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	admin := action == "migrate" || action == "configure" || action == "inspect-identifiers" || action == "inspect-mapping" || action == "inspect-current" || action == "inspect-source-readiness" || action == "migrate-processing" || action == "configure-processing" || action == "migrate-normalization" || action == "configure-normalization" || action == "migrate-activity" || action == "configure-activity" || action == "migrate-evaluation" || action == "configure-evaluation" || action == "recover-evaluation" || action == "review-core" || action == "migrate-signal-cases" || action == "configure-signal-cases" || action == "list-signal-cases" || action == "inspect-signal-case" || action == "ack-signal-case" || action == "resolve-signal-case"
+	admin := action == "migrate" || action == "configure" || action == "inspect-identifiers" || action == "inspect-mapping" || action == "inspect-current" || action == "inspect-source-readiness" || action == "migrate-processing" || action == "configure-processing" || action == "migrate-normalization" || action == "configure-normalization" || action == "migrate-activity" || action == "configure-activity" || action == "migrate-evaluation" || action == "configure-evaluation" || action == "recover-evaluation" || action == "review-core" || action == "migrate-signal-cases" || action == "configure-signal-cases" || action == "list-signal-cases" || action == "inspect-signal-case" || action == "ack-signal-case" || action == "resolve-signal-case" || action == "migrate-shadow-rules" || action == "configure-shadow-rules" || action == "list-shadow-alerts" || action == "review-shadow-alert"
 	pool, err := openPool(startup, c, admin)
 	if err != nil {
 		return err
@@ -324,6 +328,30 @@ func Execute(path, action string) error {
 	defer pool.Close()
 	report := map[string]any{"mode": c.Mode, "action": action, "configuration": c.id, "identityContract": IdentityContract, "productionReady": false, "scoringEnabled": false}
 	switch action {
+	case "migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "list-shadow-alerts", "review-shadow-alert":
+		report["shadowRulesContract"], report["sourceWrites"] = ShadowRulesContract, false
+		report["dispatchEnabled"], report["blockingEnabled"], report["alertMode"] = false, false, "HIGH_RISK_ALERT_ONLY"
+		if action == "migrate-shadow-rules" || action == "configure-shadow-rules" {
+			var policyID string
+			policyID, err = shadowRulesAdmin(startup, pool, c, action)
+			if policyID != "" {
+				report["policyId"] = policyID
+			}
+		} else if action == "check-shadow-rules" {
+			var s ShadowRulesStatus
+			s, err = checkShadowRules(startup, pool, c)
+			report["runtime"], report["readOnly"] = s, true
+		} else {
+			var result any
+			result, err = shadowAlertOperation(startup, pool, c, action)
+			if err == nil {
+				report["result"] = result
+			}
+			report["readOnly"] = action == "list-shadow-alerts"
+		}
+	case "run-shadow-rules":
+		cancel()
+		return runShadowRules(ctx, pool, c)
 	case "migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case":
 		report["signalCasesContract"], report["activitySignalOnly"], report["sourceWrites"] = SignalCasesContract, true, false
 		report["dispatchEnabled"], report["accountVerified"], report["coreStatus"], report["score"] = false, false, "BLOCKED", nil
