@@ -21,7 +21,7 @@ type DevPersona = Omit<PortalActor, "csrfToken">;
 
 const ALL_LAPNET_MEMBERS = [
   "BCEL", "APB", "LDB", "LVB", "JDB", "STB", "BIC", "ICBC", "BOC", "VTB",
-  "IDB", "ACLEDA", "MJBL", "SACOM", "KBANK", "BFL", "PSVB", "MB", "PB",
+  "IDB", "ACLEDA", "MJB", "MJBL", "SACOM", "KBANK", "BFL", "PSVB", "MB", "PB",
   "LCNB", "LMM", "SFT", "UMONEY.MB", "LBB", "VCBLAO", "LOCA.JDB", "FINA.LBB",
 ];
 
@@ -47,6 +47,8 @@ const MIME_TYPES: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
   ".ico": "image/x-icon",
   ".txt": "text/plain; charset=utf-8",
   ".woff2": "font/woff2",
