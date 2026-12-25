@@ -167,8 +167,8 @@ function serveStaticFile(staticRoot: string, pathname: string, res: ServerRespon
 
 function start() {
   const lmpsEnv = process.env.LMPS_ENV ?? "";
-  if (lmpsEnv !== "local" && lmpsEnv !== "staging_shadow") {
-    throw new Error("PORTAL_STANDALONE_REQUIRES_LMPS_ENV_LOCAL_OR_STAGING_SHADOW");
+  if (lmpsEnv !== "local" && lmpsEnv !== "staging_shadow" && lmpsEnv !== "observation-shadow") {
+    throw new Error("PORTAL_STANDALONE_REQUIRES_LMPS_ENV_LOCAL_OR_OBSERVATION_SHADOW");
   }
   const repoRoot = resolve(process.env.LMPS_REPO_ROOT || resolve(__dirname, "../../.."));
   const stateDir = process.env.LMPS_PORTAL_STATE_DIR ? resolve(process.env.LMPS_PORTAL_STATE_DIR) : undefined;
@@ -187,7 +187,7 @@ function start() {
     observationConfig: process.env.LMPS_OBSERVATION_CONFIG,
     adminDatabaseUrl: process.env.LMPS_OBSERVATION_ADMIN_DATABASE_URL,
     runtimeDatabaseUrl: process.env.LMPS_OBSERVATION_DATABASE_URL,
-    lmpsEnv: lmpsEnv === "staging_shadow" ? "local" : lmpsEnv,
+    lmpsEnv: process.env.LMPS_WORKER_ENV || (lmpsEnv === "staging_shadow" ? "observation-shadow" : lmpsEnv),
   });
 
   const server = createServer(async (req, res) => {
