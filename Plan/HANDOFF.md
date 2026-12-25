@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## Wave 2 Go Rule Engine (33 official Plan rules total) + Wave 1 app01 22.39M-row backtest verified — 25 December 2026
+
+- Owner actual Wave 1 backtest on `app01` (`mariadb-paged30._cbjm2yw`, `CAND-BCEL-WAVE1-20261225-01`) evaluated `22,391,509` transfers across 30 days (`735,060` frozen baseline senders): `238` total `Score == 100` alerts (`6.0/day` Draft max 14, `12.44/day` Holdout max 28, `4,292` suppressed by 15m cooldown, `C002` `27` in 9d, `R017` `ACCOUNT_BLOCKED_BY_LAW` `27` in 30d, top-5 hubs `27.3%`).
+- Implemented Wave 2 (`22` official Plan rules: `R006`, `R021`, `R022`, `R023`, `R024`, `R026`, `C001`, `C007`, `R007`, `R018`, `R020`, `R025`, `R027`, `R028`, `R032`, `R033`, `R034`, `R036`, `R037`, `R038`, `R039`, `R040`) integrated with Wave 1 (`33/58` official Plan rules total) in `packages/observations/rules_wave2.go`, `rules_wave2_backtest.go`, `apps/fraud-worker/main.go`, and `infra/wave2-bcel-policy.candidate.json`. Added receiver-entity cooldown attribution for receiver-driven alerts and composite escalation cooldown keys (`C001`/`C002`/`C005`/`C007`), plus per-rule signal episode reporting across all 33 rules.
+- Verification: `go build ./...`, `go vet ./...`, `go test ./apps/fraud-worker/...`, `17/17` Wave 1 + `34/34` Wave 2 compiled-binary checks (`51/51` PASS), and static Linux `amd64` build PASS. Evidence `Plan/evidence/2026-12-25-wave2-rules.json`. Delivery 39 exported to `/Users/macbookpro/Downloads/2/39/`. `ALERT_ONLY`, `scoringEnabled/dispatchEnabled/blockingEnabled/productionReady = false`; original `6/147`, `0/49`, `0/12`, `CR 14/20`, `AF01 0/25` unchanged. Next: owner runs Wave 2 backtest (`run-wave2-backtest.sh`) on `app01` against all `22.39M` real transfers.
+
 ## Wave 1 Go Rule Engine (11 official Plan rules) + 30-day backtest delivery — 25 December 2026
 
 - Actual 30-day BCEL paged export (`mariadb-paged30._cbjm2yw`) completed 30/30 days (`0` truncated, `22,392,931` transfers + `30,026,195` inquiries = `52,419,126` rows) and Analyzer v2 (`analysis-20261224T165420Z`) produced 21d Draft / 9d Holdout sweeps across `735,043` baseline senders.

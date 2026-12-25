@@ -67,8 +67,29 @@ func main() {
 	rulePublic := flag.String("candidate-public", "", "externally trusted Ed25519 public key")
 	wave1Dir := flag.String("wave1-backtest-dir", "", "offline read-only Wave 1 backtest over an exported MariaDB TSV directory")
 	wave1Policy := flag.String("wave1-policy", "", "JSON policy file for Wave 1 backtest (lmps-wave1-policy-v1)")
-	wave1SkipHash := flag.Bool("wave1-skip-hash", false, "skip day.json SHA-256 verification during Wave 1 backtest")
+	wave1SkipHash := flag.Bool("wave1-skip-hash", false, "skip day.json SHA-256 verification during Wave 1/2 backtest")
+	wave2Dir := flag.String("wave2-backtest-dir", "", "offline read-only Wave 1+2 (33 rules) backtest over an exported MariaDB TSV directory")
+	wave2Policy := flag.String("wave2-policy", "", "JSON policy file for Wave 2 backtest (lmps-wave2-policy-v1)")
 	flag.Parse()
+	if *wave2Dir != "" || *wave2Policy != "" {
+		if *wave2Dir == "" || *wave2Policy == "" || *wave1Dir != "" || *wave1Policy != "" || *sourceConfig != "" || *config != "" || *supervised || *rules != "" || *ruleSignature != "" || *rulePublic != "" || flag.NArg() != 0 {
+			log.Fatal("wave2 backtest requires both -wave2-backtest-dir and -wave2-policy with no other mode")
+		}
+		policyBytes, err := os.ReadFile(*wave2Policy)
+		if err != nil {
+			log.Fatal(err)
+		}
+		rep, err := observations.BacktestWave2TSV(*wave2Dir, policyBytes, 0, !*wave1SkipHash)
+		if err != nil {
+			log.Fatal(err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(rep); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *wave1Dir != "" || *wave1Policy != "" {
 		if *wave1Dir == "" || *wave1Policy == "" || *sourceConfig != "" || *config != "" || *supervised || *rules != "" || *ruleSignature != "" || *rulePublic != "" || flag.NArg() != 0 {
 			log.Fatal("wave1 backtest requires both -wave1-backtest-dir and -wave1-policy with no other mode")

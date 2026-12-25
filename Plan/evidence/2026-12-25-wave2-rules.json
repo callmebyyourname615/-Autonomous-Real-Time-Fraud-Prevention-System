@@ -1,0 +1,44 @@
+{
+  "result": "PASS",
+  "contract": "lmps-wave2-rules-v1",
+  "backtestContract": "lmps-wave2-backtest-report-v1",
+  "policyContract": "lmps-wave2-policy-v1",
+  "verifiedAtUtc": "2026-12-25T00:34:00Z",
+  "wave1TargetBacktestResult": {
+    "exportDir": "/home/admin/fraud_observation/mariadb-paged30._cbjm2yw",
+    "policyVersion": "CAND-BCEL-WAVE1-20261225-01",
+    "policySha256": "466f4f5f88637f791979d8fd1ff75edb4730de4f7495c47ca51fab15d0462ce5",
+    "totalDays": 30,
+    "frozenBaselineSenders": 735060,
+    "totalTransfersEvaluated": 22391509,
+    "totalScore100Alerts": 238,
+    "totalCooldownSuppressed": 4292,
+    "draftMeanAlertsPerDay": 6.0,
+    "draftMaxAlertsPerDay": 14,
+    "holdoutMeanAlertsPerDay": 12.44,
+    "holdoutMaxAlertsPerDay": 28,
+    "c002HoldoutAlerts": 27,
+    "r017LawBlockedAlerts": 27
+  },
+  "wave2RulesAdded": [
+    "R006", "R021", "R022", "R023", "R024", "R026", "C001", "C007",
+    "R007", "R018", "R020", "R025", "R027", "R028", "R032", "R033",
+    "R034", "R036", "R037", "R038", "R039", "R040"
+  ],
+  "totalOfficialPlanRulesRunnable": 33,
+  "checks": [
+    "go build ./... PASS",
+    "go vet ./... PASS",
+    "go test ./apps/fraud-worker/... PASS",
+    "17 Wave 1 compiled-binary checks PASS (zero regressions)",
+    "34 Wave 2 compiled-binary checks PASS (all 22 Wave 2 rules, receiver-entity cooldown, composite escalation, zero PII leak)",
+    "static Linux amd64 fraud-worker build PASS"
+  ],
+  "targetWave2Backtest": "PENDING_OWNER_RUN_ON_APP01",
+  "alertMode": "HIGH_RISK_ALERT_ONLY",
+  "fraudAccuracy": "UNAVAILABLE_NO_LABELS",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false
+}
