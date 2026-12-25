@@ -579,7 +579,7 @@ export class WahaWhatsAppPortalService {
       if (sent.status >= 200 && sent.status < 300) okCount++;
     }
 
-    const status: WaTestRun["status"] = okCount === ids.length ? "accepted" : okCount > 0 ? "unknown" : "failed";
+    const status: WaTestRun["status"] = okCount === ids.length ? "delivered" : okCount > 0 ? "unknown" : "failed";
     const run: WaTestRun = {
       requestId: body.requestId,
       connectionId,
