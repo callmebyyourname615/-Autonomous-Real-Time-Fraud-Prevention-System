@@ -156,13 +156,28 @@ export class ShadowRulesPortalService {
   }
 
   private cache = new Map<string, { at: number; value: any }>();
+  private inflight = new Map<string, Promise<any>>();
 
-  private async cached<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
+  private async cached<T>(key: string, ttlMs: number, loader: () => Promise<T>, accept: (v: T) => boolean = () => true): Promise<T> {
     const hit = this.cache.get(key);
     if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
-    const value = await loader();
-    this.cache.set(key, { at: Date.now(), value });
-    return value;
+    const existing = this.inflight.get(key);
+    if (existing) return existing as Promise<T>;
+    const p = loader()
+      .then((value) => {
+        if (accept(value) || !hit) {
+          this.cache.set(key, { at: Date.now(), value });
+          return value;
+        }
+        // Keep last good snapshot on transient worker/DB hiccup so UI never swings to 0.
+        this.cache.set(key, { at: Date.now(), value: hit.value });
+        return hit.value as T;
+      })
+      .finally(() => {
+        this.inflight.delete(key);
+      });
+    this.inflight.set(key, p);
+    return p;
   }
 
   private runWorkerAction(action: string, extraEnv: Record<string, string>, useAdmin: boolean): Promise<any> {
@@ -212,35 +227,46 @@ export class ShadowRulesPortalService {
   }
 
   async getShadowStatus() {
-    return this.cached("shadow-status", 2000, async () => {
-      const live = await this.runWorkerAction("check-shadow-rules", {}, false).catch(() => null);
-      if (live?.runtime) {
-        return { contract: "lmps-shadow-rules-41-v1", state: "AVAILABLE", runtime: live.runtime };
-      }
-      return {
-        contract: "lmps-shadow-rules-41-v1",
-        state: "FACT_UNAVAILABLE",
-        reason: "LIVE_SHADOW_DATABASE_NOT_ATTACHED",
-        totalLockedRules: 41,
-        alertMode: "HIGH_RISK_ALERT_ONLY",
-        outboxDefaultState: "HELD_SHADOW",
-        scoringEnabled: false,
-        dispatchEnabled: false,
-        blockingEnabled: false,
-        productionReady: false,
-      };
-    });
+    return this.cached(
+      "shadow-status",
+      8000,
+      async () => {
+        const live = await this.runWorkerAction("check-shadow-rules", {}, false).catch(() => null);
+        if (live?.runtime) {
+          return { contract: "lmps-shadow-rules-41-v1", state: "AVAILABLE", runtime: live.runtime };
+        }
+        return {
+          contract: "lmps-shadow-rules-41-v1",
+          state: "FACT_UNAVAILABLE",
+          reason: "LIVE_SHADOW_DATABASE_NOT_ATTACHED",
+          totalLockedRules: 41,
+          alertMode: "HIGH_RISK_ALERT_ONLY",
+          outboxDefaultState: "HELD_SHADOW",
+          scoringEnabled: false,
+          dispatchEnabled: false,
+          blockingEnabled: false,
+          productionReady: false,
+        };
+      },
+      (v) => v.state === "AVAILABLE",
+    );
   }
 
   async listShadowObservations(members: string[], limit = 100) {
-    const raw = await this.cached(`shadow-obs:${limit}`, 2000, async () => {
-      const live = await this.runWorkerAction(
-        "list-shadow-observations",
-        { LMPS_SHADOW_OBS_LIMIT: String(limit) },
-        false,
-      ).catch(() => null);
-      return Array.isArray(live?.result?.observations) ? (live.result.observations as any[]) : null;
-    });
+    // Share one unified 200-row cache across stream/reversals/members/latency so concurrent requests spawn 1 worker max.
+    const raw = await this.cached(
+      "shadow-obs:200",
+      8000,
+      async () => {
+        const live = await this.runWorkerAction(
+          "list-shadow-observations",
+          { LMPS_SHADOW_OBS_LIMIT: "200" },
+          false,
+        ).catch(() => null);
+        return Array.isArray(live?.result?.observations) ? (live.result.observations as any[]) : null;
+      },
+      (v) => Array.isArray(v),
+    );
     if (!raw) {
       return {
         contract: "lmps-portal-stream-v1",
@@ -253,7 +279,9 @@ export class ShadowRulesPortalService {
         productionReady: false,
       };
     }
-    const scoped = raw.filter((r) => members.includes(r.fromMember) || members.includes(r.toMember));
+    const scoped = raw
+      .filter((r) => members.includes(r.fromMember) || members.includes(r.toMember))
+      .slice(0, limit);
     const latestId = scoped.length > 0 ? String(scoped[0].eventId ?? 0) : "0";
     return {
       contract: "lmps-portal-stream-v1",
@@ -268,14 +296,19 @@ export class ShadowRulesPortalService {
   }
 
   async listShadowAlerts(members: string[], state = "ALL", limit = 50) {
-    const raw = await this.cached(`shadow-alerts:${state}:${limit}`, 2000, async () => {
-      const live = await this.runWorkerAction(
-        "list-shadow-alerts",
-        { LMPS_SHADOW_ALERT_STATE: state, LMPS_SHADOW_ALERT_LIMIT: String(limit) },
-        false,
-      ).catch(() => null);
-      return Array.isArray(live?.result?.alerts) ? (live.result.alerts as any[]) : null;
-    });
+    const raw = await this.cached(
+      `shadow-alerts:${state}:${limit}`,
+      8000,
+      async () => {
+        const live = await this.runWorkerAction(
+          "list-shadow-alerts",
+          { LMPS_SHADOW_ALERT_STATE: state, LMPS_SHADOW_ALERT_LIMIT: String(limit) },
+          false,
+        ).catch(() => null);
+        return Array.isArray(live?.result?.alerts) ? (live.result.alerts as any[]) : null;
+      },
+      (v) => Array.isArray(v),
+    );
     if (raw) {
       const scoped = raw.filter(
         (a) => members.includes(a.from_member) || members.includes(a.to_member),
