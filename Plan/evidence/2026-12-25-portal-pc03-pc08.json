@@ -1,0 +1,26 @@
+{
+  "result": "PASS",
+  "contract": "lmps-portal-pc03-pc08-full-v1",
+  "verifiedAtUtc": "2026-12-25T07:10:00Z",
+  "stagesImplementedAndVerified": [
+    "Stage 0: Append-only PortalAuditStore + IdempotencyLedger + revision/CSRF/scope guards (apps/fraud-api/src/portal/audit-store.ts)",
+    "PC03 Operations: overview, transactions/stream (resync 409), reconciliation (rev/idempotency/no-dispatch), reversals (null finality), member monitoring (NO_PROBE_TELEMETRY), latency (30d BCEL p99=5000ms), reports/summary (exact per-currency), report-jobs + scoped CSV artifact (apps/fraud-api/src/portal/operations.ts)",
+    "PC04 Investigations: per-actor isolated notifications, investigation cases (lmps.case.inv.v1 + internal note redaction for MB-03), appeals (never mutates payment/labels) (apps/fraud-api/src/portal/investigations.ts)",
+    "PC05 Intelligence: accounts (UNMAPPED), relationships (observedRequestsOnly + 30d graph facts), lists (WATCH/RESTRICTION history, no auto-enforcement) (apps/fraud-api/src/portal/intelligence-governance.ts)",
+    "PC06 Governance: 58-rule catalog (41 SHADOW_LOCKED + 17 BLOCKED), locked Wave 2+3 policies, read-only simulations, maker!=checker approvals (no auto-activation)",
+    "PC07 Learning & Admin: member reports, verified labels (immutable vs frozen datasets), users (self-suspend 403, last-admin 409, BA-08 org scope), disabled-UI models/access/audit-events",
+    "PC08 WhatsApp: all 12 /api/portal/whatsapp/* endpoints matching MonitorPortal/docs/whatsapp-api-contract.md",
+    "MonitorPortal Thin Seam: vite.config.ts dev proxy + src/core-adapter/client.ts & mappers.ts with ZERO UI page deletions or edits"
+  ],
+  "checks": [
+    "apps/fraud-api tsc build PASS",
+    "25 live HTTP PC08 WhatsApp + Shadow 41-rule API checks PASS",
+    "34 live HTTP PC03-PC07 + process-restart persistence checks PASS (59/59 live HTTP checks PASS)",
+    "MonitorPortal tsc --noEmit + i18n:check + test:i18n + test:reporting + test:notifications + test:users + test:delivery + test:whatsapp + vite build ALL PASS"
+  ],
+  "alertMode": "HIGH_RISK_ALERT_ONLY",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false
+}

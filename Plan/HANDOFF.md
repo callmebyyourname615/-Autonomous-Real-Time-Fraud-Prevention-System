@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## Full Core Portal API (PC03-PC08 + 41-Rule Shadow Engine) & MonitorPortal Thin Seam verified PASS — 25 December 2026
+
+- Implemented all remaining Core Portal API modules under `apps/fraud-api/src/portal/`: `audit-store.ts` (append-only `PortalAuditStore` + `IdempotencyLedger` + CSRF/revision/scope guards), `operations.ts` (`PC03`: overview, stream resync, reconciliation, reversals, member monitoring, latency, exact-currency reports & scoped CSV jobs), `investigations.ts` (`PC04`: per-actor notifications, `lmps.case.inv.v1` cases with internal note redaction, appeals), and `intelligence-governance.ts` (`PC05`–`PC07`: accounts, relationships, lists, simulations, maker!=checker approvals, member reports, labels, users with self-suspend/last-admin/org guards, models, access grants, audit-events), wired alongside `PC08` WhatsApp (12 endpoints) & 41-rule shadow alerts in `apps/fraud-api/src/portal-dev-main.ts` (preserving `PC02` mTLS `portal-main.ts` untouched).
+- Expanded `MonitorPortal/src/core-adapter/client.ts` & `mappers.ts` (i18n-clean, zero UI page/CSS/i18n edits).
+- Verification: `apps/fraud-api` `tsc` PASS, `59/59` live HTTP `PC03`–`PC08` + restart-persistence checks PASS (`25` WhatsApp/Shadow + `34` PC03–PC07), and all 9 `MonitorPortal` suites PASS (`tsc --noEmit`, `i18n:check`, `test:i18n`, `test:reporting`, `test:notifications`, `test:users`, `test:delivery`, `test:whatsapp`, `vite build`). Evidence `Plan/evidence/2026-12-25-portal-pc03-pc08.json`. `ALERT_ONLY`, `scoringEnabled/dispatchEnabled/blockingEnabled/productionReady = false`.
+
 ## MonitorPortal <-> Core vertical slice (PC08 WhatsApp 12 endpoints + 41-rule Shadow Portal API + thin adapter) verified — 25 December 2026
 
 - Implemented `apps/fraud-api/src/portal/whatsapp.ts` (all 12 `PC08` `/api/portal/whatsapp/*` endpoints matching `MonitorPortal/docs/whatsapp-api-contract.md` with pure-Node PNG QR generation, CSRF, atomic revision conflict, destination-lost guards, idempotent test-messages, and scope enforcement), `apps/fraud-api/src/portal/shadow-rules-service.ts` (all 58 official Plan rules: `41 SHADOW_LOCKED` + `17 BLOCKED`, locked Wave 2+3 policies with SHA-256, and live `fraud-worker` shadow alerts/deliveries/status bridge), and loopback-only `apps/fraud-api/src/portal-dev-main.ts` (preserving `PC02` mTLS `portal-main.ts` untouched).
