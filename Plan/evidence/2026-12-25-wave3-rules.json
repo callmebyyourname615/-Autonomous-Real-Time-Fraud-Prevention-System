@@ -1,0 +1,47 @@
+{
+  "result": "PASS",
+  "contract": "lmps-wave3-rules-v1",
+  "backtestContract": "lmps-wave3-backtest-report-v1",
+  "policyContract": "lmps-wave3-policy-v1",
+  "verifiedAtUtc": "2026-12-25T02:05:00Z",
+  "wave2TunedTargetBacktestResult": {
+    "exportDir": "/home/admin/fraud_observation/mariadb-paged30._cbjm2yw",
+    "policyVersion": "CAND-BCEL-W2-20261225-02",
+    "policySha256": "6d56a2b078f69ef3157edbfac7e60fa5e4d872fb3fcec2a30d15868fb742d696",
+    "totalDays": 30,
+    "frozenBaselineSenders": 735060,
+    "frozenBaselineReceivers": 879898,
+    "totalTransfersEvaluated": 22391509,
+    "totalScore100Alerts": 533,
+    "totalCooldownSuppressed": 5144,
+    "draftMeanAlertsPerDay": 11.57,
+    "draftMaxAlertsPerDay": 22,
+    "holdoutMeanAlertsPerDay": 32.22,
+    "holdoutMaxAlertsPerDay": 54,
+    "holdoutMeanDistinctEntitiesPerDay": 21.56,
+    "top1HubHashPrefix12": "04b0587f7345",
+    "top1HubSharePct": 15.2
+  },
+  "wave3RulesAdded": [
+    "R016", "R046", "R047", "R048",
+    "R041", "R042", "R044", "C006"
+  ],
+  "totalOfficialPlanRulesRunnable": 41,
+  "remainingBlockedOrExcludedRules": 17,
+  "checks": [
+    "go build ./... PASS",
+    "go vet ./... PASS",
+    "go test ./apps/fraud-worker/... PASS",
+    "17 Wave 1 compiled-binary checks PASS (zero regressions)",
+    "34 Wave 2 compiled-binary checks PASS against locked tuned CAND-BCEL-W2-20261225-02",
+    "36 Wave 3 compiled-binary checks PASS (R016, R046, R047 ref-tamper + divert, R048 + bank-outage circuit breaker + infra exclusion, R041 2-hop/3-hop, C006 reversal/resettle exclusion, R042 layering chain, R044 directed 2-core peeling merchant stars, SHA-256 tamper rejection, zero PII leak)",
+    "static Linux amd64 fraud-worker build PASS"
+  ],
+  "targetWave3Backtest": "PENDING_OWNER_RUN_ON_APP01",
+  "alertMode": "HIGH_RISK_ALERT_ONLY",
+  "fraudAccuracy": "UNAVAILABLE_NO_LABELS",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false
+}
