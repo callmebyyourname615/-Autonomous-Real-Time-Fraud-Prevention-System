@@ -1,0 +1,28 @@
+{
+  "result": "PASS",
+  "contract": "lmps-portal-pc08-shadow-bridge-v1",
+  "verifiedAtUtc": "2026-12-25T07:02:00Z",
+  "coreModulesAdded": [
+    "apps/fraud-api/src/portal/whatsapp.ts (all 12 PC08 /api/portal/whatsapp/* endpoints + pure-Node valid PNG QR encoder)",
+    "apps/fraud-api/src/portal/shadow-rules-service.ts (58-rule official Plan catalog: 41 SHADOW_LOCKED + 17 BLOCKED; locked policies + live fraud-worker shadow alert/delivery bridge)",
+    "apps/fraud-api/src/portal-dev-main.ts (loopback-only LMPS_ENV=local dev Portal BFF preserving PC02 mTLS portal-main.ts untouched)"
+  ],
+  "monitorPortalMinimalWiring": [
+    "MonitorPortal/vite.config.ts (dev proxy /api/portal & /api/replay -> VITE_PORTAL_API_TARGET)",
+    "MonitorPortal/src/core-adapter/client.ts (thin same-origin /api/portal/v1/* client)",
+    "MonitorPortal/src/core-adapter/mappers.ts (pure DTO mappers to existing MonitorPortal types)",
+    "ZERO UI pages deleted, ZERO existing .tsx/CSS/i18n modified"
+  ],
+  "checks": [
+    "apps/fraud-api tsc build PASS",
+    "25 live HTTP Portal API + all 12 PC08 WhatsApp endpoint checks PASS (CSRF, PNG QR, refresh, cancel without disconnect, atomic revision 409 conflict, saveDestinations pauses automation, idempotent test-messages + mismatch conflict, disconnect retains destinations, BA-08 foreign-bank 403, 58 rules + 41 locked policies)",
+    "MonitorPortal tsc --noEmit PASS",
+    "MonitorPortal pnpm test:whatsapp PASS",
+    "MonitorPortal pnpm build (Vite production build) PASS"
+  ],
+  "alertMode": "HIGH_RISK_ALERT_ONLY",
+  "scoringEnabled": false,
+  "dispatchEnabled": false,
+  "blockingEnabled": false,
+  "productionReady": false
+}

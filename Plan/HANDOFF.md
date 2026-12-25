@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## MonitorPortal <-> Core vertical slice (PC08 WhatsApp 12 endpoints + 41-rule Shadow Portal API + thin adapter) verified — 25 December 2026
+
+- Implemented `apps/fraud-api/src/portal/whatsapp.ts` (all 12 `PC08` `/api/portal/whatsapp/*` endpoints matching `MonitorPortal/docs/whatsapp-api-contract.md` with pure-Node PNG QR generation, CSRF, atomic revision conflict, destination-lost guards, idempotent test-messages, and scope enforcement), `apps/fraud-api/src/portal/shadow-rules-service.ts` (all 58 official Plan rules: `41 SHADOW_LOCKED` + `17 BLOCKED`, locked Wave 2+3 policies with SHA-256, and live `fraud-worker` shadow alerts/deliveries/status bridge), and loopback-only `apps/fraud-api/src/portal-dev-main.ts` (preserving `PC02` mTLS `portal-main.ts` untouched).
+- Added non-destructive Vite dev proxy (`/api/portal`, `/api/replay`) in `MonitorPortal/vite.config.ts` and thin client/mappers in `MonitorPortal/src/core-adapter/client.ts` & `mappers.ts` with ZERO UI page deletions or edits to existing `.tsx`/CSS/i18n files.
+- Verification: `apps/fraud-api` `tsc` PASS, `25/25` live HTTP Portal API + PC08 WhatsApp checks PASS, `MonitorPortal` `tsc --noEmit` + `pnpm test:whatsapp` + `pnpm build` PASS. Evidence `Plan/evidence/2026-12-25-portal-pc08-core.json`. `ALERT_ONLY`, `scoringEnabled/dispatchEnabled/blockingEnabled/productionReady = false`.
+
 ## Live Shadow 41-Rule Core Engine + AF01 HELD_SHADOW Outbox implemented & natively verified on PG 18.3 — 25 December 2026
 
 - Implemented additive Live Shadow Core layer (`lmps-shadow-rules-41-v1`) in `packages/observations/shadow_rules.sql`, `packages/observations/shadow_rules.go`, `packages/observations/worker.go`, and `apps/fraud-worker/main.go`, preserving all applied SQL migrations/witness hashes and `apps/fraud-web/` untouched.
