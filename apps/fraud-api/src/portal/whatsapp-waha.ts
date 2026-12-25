@@ -676,7 +676,13 @@ export class WahaWhatsAppPortalService {
     }
 
     let okCount = 0;
-    const text = `[LMPS Secure] Alert-only WhatsApp test (${conn.bankId}) · ${new Date().toISOString()}`;
+    const nowLao = new Date(Date.now() + 7 * 3600_000).toISOString().replace("T", " ").slice(0, 19);
+    const text = [
+      "✅ *[LMPS Secure] ທົດສອບການເຊື່ອມຕໍ່ WhatsApp ສຳເລັດ*",
+      `• *ສະມາຊິກ:* ${conn.bankId}`,
+      `• *ເວລາ:* ${nowLao} (ICT)`,
+      "• *ສະຖານະ:* ພ້ອມຮັບແຈ້ງເຕືອນທຸລະກຳທີ່ມີຄວາມສ່ຽງສູງ",
+    ].join("\n");
     for (const chatId of ids) {
       const sent = await this.wahaJson("POST", "/api/sendText", {
         session: conn.id,
@@ -740,17 +746,19 @@ export class WahaWhatsAppPortalService {
     const sourceId = String(alert.source_id ?? "").trim();
     const eventId = String(alert.event_id ?? "").trim();
     const reqId = sourceId ? `${from}-${sourceId}` : eventId ? `EV-${eventId}` : alert.id;
-    const ccy = String(alert.currency || "LAK").trim();
-    const majorAmount = Number(alert.amount_minor ?? 0) / 100;
-    const amountFormatted = majorAmount.toLocaleString("en-US", {
-      minimumFractionDigits: 2,
+    const ccy = String(alert.currency || "LAK").trim().toUpperCase();
+    const minor = Number(alert.amount_minor ?? 0);
+    const majorAmount = minor / 100;
+    const hasFraction = minor % 100 !== 0;
+    const amountNum = majorAmount.toLocaleString("en-US", {
+      minimumFractionDigits: ccy === "LAK" && !hasFraction ? 0 : 2,
       maximumFractionDigits: 2,
     });
+    const amountLabel = ccy === "LAK" ? `${amountNum} ກີບ (LAK)` : `${amountNum} ${ccy}`;
     const rawTime = String(alert.source_txtime || alert.created_at || new Date().toISOString())
       .replace("T", " ")
       .replace(/\.\d+Z?$/, "")
       .replace(/Z$/, "");
-    const token = String(alert.entity_hash_prefix12 || "—").trim();
     const score = Number(alert.score ?? 100);
     const rules = Array.isArray(alert.matched_rules) ? alert.matched_rules : [];
     const reasons = Array.isArray(alert.reason_codes) ? alert.reason_codes : [];
@@ -761,42 +769,49 @@ export class WahaWhatsAppPortalService {
       rules.forEach((rId, idx) => {
         const lao = LAO_PLAIN_RULE_EXPLANATIONS[rId];
         const info = ruleMap.get(rId);
-        const matchedCodes = reasons.filter((rc) => rc.startsWith(`${rId}_`));
-        const title = lao ? lao.title : (info?.name ?? "");
-        criteriaLines.push(
-          `${idx + 1}. *${rId}${title ? ` — ${title}` : ""}*`,
-        );
-        if (lao?.why) {
-          criteriaLines.push(`   ສາເຫດ: ${lao.why}`);
-        } else if (info?.summary) {
-          criteriaLines.push(`   ສາເຫດ: ${info.summary}`);
-        }
-        if (matchedCodes.length > 0) {
-          criteriaLines.push(`   ລະຫັດ: ${matchedCodes.join(", ")}`);
+        const title = lao ? lao.title : (info?.name ?? "ກວດພົບພຶດຕິກຳຜິດປົກກະຕິ");
+        const why = lao?.why || info?.summary || "";
+        if (idx > 0) criteriaLines.push("");
+        criteriaLines.push(`${idx + 1}. *${title} (${rId})*`);
+        if (why) {
+          criteriaLines.push(`   ↳ ${why}`);
         }
       });
     } else if (reasons.length > 0) {
       reasons.forEach((rc, idx) => {
-        criteriaLines.push(`${idx + 1}. *${rc}*`);
+        const rId = rc.split("_")[0];
+        const lao = LAO_PLAIN_RULE_EXPLANATIONS[rId];
+        if (idx > 0) criteriaLines.push("");
+        if (lao) {
+          criteriaLines.push(`${idx + 1}. *${lao.title} (${rId})*`);
+          criteriaLines.push(`   ↳ ${lao.why}`);
+        } else {
+          criteriaLines.push(`${idx + 1}. *ກວດພົບເງື່ອນໄຂຄວາມສ່ຽງ (${rId})*`);
+        }
       });
     } else {
-      criteriaLines.push("1. *High-risk behavioral threshold reached*");
+      criteriaLines.push("1. *ກວດພົບຮູບແບບທຸລະກຳທີ່ມີຄວາມສ່ຽງສູງ*");
     }
 
     const lines = [
-      "🚨 *[LMPS Secure] ແຈ້ງເຕືອນທຸລະກຳຄວາມສ່ຽງສູງ (HIGH RISK)*",
-      `• *ທຸລະກຳ (Txn):* ${reqId}${eventId ? ` (EV-${eventId})` : ""}`,
-      `• *ເສັ້ນທາງ:* ${from} → ${to}`,
-      `• *ຈຳນວນເງິນ:* ${amountFormatted} ${ccy}`,
-      `• *ເວລາ:* ${rawTime} ICT`,
-      `• *ລະຫັດບັນຊີ (Token):* ${token}`,
-      `• *ຄະແນນຄວາມສ່ຽງ:* ${score} / 100 (ສູງ · ALERT_ONLY)`,
+      "🚨 *ແຈ້ງເຕືອນທຸລະກຳທີ່ມີຄວາມສ່ຽງສູງ (LMPS Secure)*",
+      "━━━━━━━━━━━━━━",
+      `🏦 *ໂອນຈາກ → ຫາ:* ${from} → ${to}`,
+      `💰 *ຈຳນວນເງິນ:* ${amountLabel}`,
+      `🕒 *ເວລາ:* ${rawTime}`,
+      `🧾 *ເລກທີລາຍການ:* ${reqId}`,
+      `⚠️ *ຄວາມສ່ຽງ:* ສູງ (${score}/100) · ແຈ້ງເຕືອນເທົ່ານັ້ນ (ບໍ່ໄດ້ບລັອກ)`,
+      "━━━━━━━━━━━━━━",
       "",
-      "*ເຂົ້າເງື່ອນໄຂກົດທີ່ກວດພົບ:*",
+      "📌 *ເປັນຫຍັງຈຶ່ງແຈ້ງເຕືອນ:*",
       ...criteriaLines,
     ];
     if (portalBaseUrl) {
-      lines.push("", `🔗 *ກວດສອບລາຍລະອຽດ:* ${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`);
+      lines.push(
+        "",
+        "🔗 *ກົດເບິ່ງລາຍລະອຽດ:*",
+        `${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`,
+      );
     }
     return lines.join("\n");
   }
