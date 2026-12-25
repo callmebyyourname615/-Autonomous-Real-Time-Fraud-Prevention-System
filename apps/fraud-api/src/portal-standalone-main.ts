@@ -174,6 +174,7 @@ function start() {
   const stateDir = process.env.LMPS_PORTAL_STATE_DIR ? resolve(process.env.LMPS_PORTAL_STATE_DIR) : undefined;
   const staticDir = process.env.LMPS_PORTAL_STATIC_DIR ? resolve(process.env.LMPS_PORTAL_STATIC_DIR) : undefined;
   const port = Number(process.env.LMPS_PORTAL_DEV_PORT || 8787);
+  const host = (process.env.LMPS_PORTAL_HOST || "127.0.0.1").trim();
 
   const auditStore = new PortalAuditStore(stateDir ? join(stateDir, "audit.jsonl") : undefined);
   const idemLedger = new IdempotencyLedger();
@@ -580,8 +581,8 @@ function start() {
     }
   });
 
-  server.listen(port, "127.0.0.1", () => {
-    console.log(`PORTAL_STANDALONE_CORE_LISTENING http://127.0.0.1:${port} static=${staticDir ? "enabled" : "disabled"}`);
+  server.listen(port, host, () => {
+    console.log(`PORTAL_STANDALONE_CORE_LISTENING http://${host}:${port} static=${staticDir ? "enabled" : "disabled"}`);
   });
 }
 
