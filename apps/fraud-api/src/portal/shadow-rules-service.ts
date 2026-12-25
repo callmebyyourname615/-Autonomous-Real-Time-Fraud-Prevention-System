@@ -155,11 +155,22 @@ export class ShadowRulesPortalService {
     };
   }
 
+  private cache = new Map<string, { at: number; value: any }>();
+
+  private async cached<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
+    const hit = this.cache.get(key);
+    if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
+    const value = await loader();
+    this.cache.set(key, { at: Date.now(), value });
+    return value;
+  }
+
   private runWorkerAction(action: string, extraEnv: Record<string, string>, useAdmin: boolean): Promise<any> {
     if (!this.cfg.workerBin || !this.cfg.observationConfig || !existsSync(this.cfg.workerBin)) {
       return Promise.resolve(null);
     }
-    const dbUrl = useAdmin ? this.cfg.adminDatabaseUrl : this.cfg.runtimeDatabaseUrl;
+    const effectiveAdmin = useAdmin || (!this.cfg.runtimeDatabaseUrl && Boolean(this.cfg.adminDatabaseUrl));
+    const dbUrl = effectiveAdmin ? this.cfg.adminDatabaseUrl : this.cfg.runtimeDatabaseUrl;
     if (!dbUrl) return Promise.resolve(null);
 
     const env: NodeJS.ProcessEnv = {
@@ -167,7 +178,7 @@ export class ShadowRulesPortalService {
       LMPS_ENV: this.cfg.lmpsEnv ?? "local",
       ...extraEnv,
     };
-    if (useAdmin) env.LMPS_OBSERVATION_ADMIN_DATABASE_URL = dbUrl;
+    if (effectiveAdmin) env.LMPS_OBSERVATION_ADMIN_DATABASE_URL = dbUrl;
     else env.LMPS_OBSERVATION_DATABASE_URL = dbUrl;
 
     return new Promise((resolveRun, rejectRun) => {
@@ -201,17 +212,54 @@ export class ShadowRulesPortalService {
   }
 
   async getShadowStatus() {
-    const live = await this.runWorkerAction("check-shadow-rules", {}, false).catch(() => null);
-    if (live?.runtime) {
-      return { contract: "lmps-shadow-rules-41-v1", state: "AVAILABLE", runtime: live.runtime };
+    return this.cached("shadow-status", 2000, async () => {
+      const live = await this.runWorkerAction("check-shadow-rules", {}, false).catch(() => null);
+      if (live?.runtime) {
+        return { contract: "lmps-shadow-rules-41-v1", state: "AVAILABLE", runtime: live.runtime };
+      }
+      return {
+        contract: "lmps-shadow-rules-41-v1",
+        state: "FACT_UNAVAILABLE",
+        reason: "LIVE_SHADOW_DATABASE_NOT_ATTACHED",
+        totalLockedRules: 41,
+        alertMode: "HIGH_RISK_ALERT_ONLY",
+        outboxDefaultState: "HELD_SHADOW",
+        scoringEnabled: false,
+        dispatchEnabled: false,
+        blockingEnabled: false,
+        productionReady: false,
+      };
+    });
+  }
+
+  async listShadowObservations(members: string[], limit = 100) {
+    const raw = await this.cached(`shadow-obs:${limit}`, 2000, async () => {
+      const live = await this.runWorkerAction(
+        "list-shadow-observations",
+        { LMPS_SHADOW_OBS_LIMIT: String(limit) },
+        false,
+      ).catch(() => null);
+      return Array.isArray(live?.result?.observations) ? (live.result.observations as any[]) : null;
+    });
+    if (!raw) {
+      return {
+        contract: "lmps-portal-stream-v1",
+        state: "EMPTY",
+        items: [] as any[],
+        nextCursor: "cur-0",
+        scoringEnabled: false,
+        dispatchEnabled: false,
+        blockingEnabled: false,
+        productionReady: false,
+      };
     }
+    const scoped = raw.filter((r) => members.includes(r.fromMember) || members.includes(r.toMember));
+    const latestId = scoped.length > 0 ? String(scoped[0].eventId ?? 0) : "0";
     return {
-      contract: "lmps-shadow-rules-41-v1",
-      state: "FACT_UNAVAILABLE",
-      reason: "LIVE_SHADOW_DATABASE_NOT_ATTACHED",
-      totalLockedRules: 41,
-      alertMode: "HIGH_RISK_ALERT_ONLY",
-      outboxDefaultState: "HELD_SHADOW",
+      contract: "lmps-portal-stream-v1",
+      state: scoped.length > 0 ? "AVAILABLE" : "EMPTY",
+      items: scoped,
+      nextCursor: `cur-${latestId}`,
       scoringEnabled: false,
       dispatchEnabled: false,
       blockingEnabled: false,
@@ -220,13 +268,16 @@ export class ShadowRulesPortalService {
   }
 
   async listShadowAlerts(members: string[], state = "ALL", limit = 50) {
-    const live = await this.runWorkerAction(
-      "list-shadow-alerts",
-      { LMPS_SHADOW_ALERT_STATE: state, LMPS_SHADOW_ALERT_LIMIT: String(limit) },
-      true,
-    ).catch(() => null);
-    if (live?.result?.alerts) {
-      const scoped = (live.result.alerts as any[]).filter(
+    const raw = await this.cached(`shadow-alerts:${state}:${limit}`, 2000, async () => {
+      const live = await this.runWorkerAction(
+        "list-shadow-alerts",
+        { LMPS_SHADOW_ALERT_STATE: state, LMPS_SHADOW_ALERT_LIMIT: String(limit) },
+        false,
+      ).catch(() => null);
+      return Array.isArray(live?.result?.alerts) ? (live.result.alerts as any[]) : null;
+    });
+    if (raw) {
+      const scoped = raw.filter(
         (a) => members.includes(a.from_member) || members.includes(a.to_member),
       );
       return {

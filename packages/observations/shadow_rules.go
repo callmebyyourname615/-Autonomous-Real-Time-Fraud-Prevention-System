@@ -186,6 +186,8 @@ func shadowRulesAdmin(ctx context.Context, pool *pgxpool.Pool, c *Configuration,
 			"shadow_claim_batch(text,integer)",
 			"shadow_commit_batch(text,uuid,timestamptz,bigint,jsonb,integer,integer)",
 			"heartbeat_shadow(text,uuid,text,integer,integer)",
+			"list_shadow_alerts(text,text,integer)",
+			"shadow_recent_observations(text,integer)",
 		} {
 			if _, err = tx.Exec(ctx, "GRANT EXECUTE ON FUNCTION fraud_processing."+sig+" TO "+login); err != nil {
 				return "", failure("SHADOW_RULES_RUNTIME_GRANT_FAILED")
@@ -547,6 +549,22 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 
 func shadowAlertOperation(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action string) (any, error) {
 	var data []byte
+	if action == "list-shadow-observations" {
+		limit := 100
+		if rawLim := strings.TrimSpace(os.Getenv("LMPS_SHADOW_OBS_LIMIT")); rawLim != "" {
+			if v, err := strconv.Atoi(rawLim); err == nil && v >= 1 && v <= 200 {
+				limit = v
+			}
+		}
+		if err := pool.QueryRow(ctx, "SELECT fraud_processing.shadow_recent_observations($1,$2)", c.id, limit).Scan(&data); err != nil {
+			return nil, failure("SHADOW_OBSERVATIONS_LIST_UNAVAILABLE")
+		}
+		var rows []map[string]any
+		if json.Unmarshal(data, &rows) != nil {
+			return nil, failure("SHADOW_OBSERVATIONS_LIST_INVALID")
+		}
+		return map[string]any{"observations": rows, "count": len(rows)}, nil
+	}
 	if action == "list-shadow-alerts" {
 		state := strings.TrimSpace(os.Getenv("LMPS_SHADOW_ALERT_STATE"))
 		if state == "" {

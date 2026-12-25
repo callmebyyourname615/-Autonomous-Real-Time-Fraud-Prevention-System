@@ -332,9 +332,15 @@ function start() {
           return sendJson(res, 200, await shadowService.getShadowStatus(), requestId);
         }
 
-        // PC03 Operations
+        // PC03 Operations (enriched with live Zero-PII PostgreSQL observations when attached)
         if (method === "GET" && sub === "/transactions/stream") {
-          return sendJson(res, 200, opsService.getTransactionStream(toActor(getOrDefaultSession(req, res)), url.searchParams.get("cursor") ?? undefined), requestId);
+          const actor = toActor(getOrDefaultSession(req, res));
+          const cursor = url.searchParams.get("cursor") ?? undefined;
+          if (cursor && !cursor.startsWith("cur-")) {
+            return sendJson(res, 409, { code: "STREAM_RESYNC_REQUIRED", ...SAFETY_ENVELOPE }, requestId);
+          }
+          const live = await shadowService.listShadowObservations(actor.members, 100);
+          return sendJson(res, 200, live, requestId);
         }
         if (method === "GET" && sub === "/reconciliation") return sendJson(res, 200, opsService.listReconciliation(toActor(getOrDefaultSession(req, res))), requestId);
         if (method === "GET" && (m = sub.match(/^\/reconciliation\/([^/]+)$/))) return sendJson(res, 200, opsService.getReconciliation(toActor(getOrDefaultSession(req, res)), decodeURIComponent(m[1])), requestId);
@@ -343,16 +349,88 @@ function start() {
           checkCsrf(actor, csrf);
           return sendJson(res, 200, opsService.commandReconciliation(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
         }
-        if (method === "GET" && sub === "/reversals") return sendJson(res, 200, opsService.listReversals(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/reversals") {
+          const actor = toActor(getOrDefaultSession(req, res));
+          const base = opsService.listReversals(actor);
+          const live = await shadowService.listShadowObservations(actor.members, 200);
+          const liveRevs = live.items
+            .filter((r: any) => Boolean(r.shouldRevert))
+            .map((r: any) => ({
+              id: `REV-${r.sourceId}`,
+              sourceTxRef: r.reference,
+              member: r.fromMember,
+              toMember: r.toMember,
+              amountMinor: r.amount,
+              status: r.sourceResult === "OK" ? "Pending" : "Unknown",
+              updatedAt: r.observedAt,
+              reason: r.sourceResult,
+              financialOutcome: null,
+            }));
+          const combined = [...liveRevs, ...base.items];
+          return sendJson(res, 200, { ...base, items: combined, reversals: combined }, requestId);
+        }
         if (method === "GET" && (m = sub.match(/^\/reversals\/([^/]+)$/))) return sendJson(res, 200, opsService.getReversal(toActor(getOrDefaultSession(req, res)), decodeURIComponent(m[1])), requestId);
         if (method === "POST" && (m = sub.match(/^\/reversals\/([^/]+)\/commands$/))) {
           const actor = toActor(requireSession(req));
           checkCsrf(actor, csrf);
           return sendJson(res, 200, opsService.commandReversal(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
         }
-        if (method === "GET" && sub === "/members/monitoring") return sendJson(res, 200, opsService.getMemberMonitoring(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/members/monitoring") {
+          const actor = toActor(getOrDefaultSession(req, res));
+          const base = opsService.getMemberMonitoring(actor);
+          const live = await shadowService.listShadowObservations(actor.members, 200);
+          if (live.items.length > 0) {
+            const byMember = new Map<string, { total: number; ok: number; fail: number; unknown: number; lastSeen: string }>();
+            for (const r of live.items) {
+              for (const code of [r.fromMember, r.toMember]) {
+                if (!code || !actor.members.includes(code)) continue;
+                const entry = byMember.get(code) ?? { total: 0, ok: 0, fail: 0, unknown: 0, lastSeen: "" };
+                entry.total++;
+                if (r.sourceResult === "OK") entry.ok++;
+                else if (r.sourceResult === "UNKNOWN" || !r.sourceResult) entry.unknown++;
+                else entry.fail++;
+                if (!entry.lastSeen || String(r.txtime) > entry.lastSeen) entry.lastSeen = String(r.txtime);
+                byMember.set(code, entry);
+              }
+            }
+            const enriched = base.banks.map((bItem: any) => {
+              const stats = byMember.get(bItem.code);
+              return stats
+                ? { ...bItem, member: bItem.code, telemetryState: "OBSERVED_LIVE", observedCount: stats.total, okCount: stats.ok, failCount: stats.fail, unknownCount: stats.unknown, lastSeen: stats.lastSeen }
+                : { ...bItem, member: bItem.code, telemetryState: bItem.probeStatus };
+            });
+            return sendJson(res, 200, { ...base, banks: enriched, members: enriched }, requestId);
+          }
+          const normalizedBanks = base.banks.map((bItem: any) => ({ ...bItem, member: bItem.code, telemetryState: bItem.probeStatus }));
+          return sendJson(res, 200, { ...base, banks: normalizedBanks, members: normalizedBanks }, requestId);
+        }
         if (method === "GET" && (m = sub.match(/^\/members\/([^/]+)\/monitoring$/))) return sendJson(res, 200, opsService.getMemberMonitoring(toActor(getOrDefaultSession(req, res)), decodeURIComponent(m[1])), requestId);
-        if (method === "GET" && sub === "/latency") return sendJson(res, 200, opsService.getLatency(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/latency") {
+          const actor = toActor(getOrDefaultSession(req, res));
+          const base = opsService.getLatency(actor);
+          const live = await shadowService.listShadowObservations(actor.members, 200);
+          if (live.items.length > 0) {
+            const byRoute = new Map<string, { from: string; to: string; responses: number[]; observed: string }>();
+            for (const r of live.items) {
+              if (typeof r.latencyMs !== "number" || !Number.isFinite(r.latencyMs)) continue;
+              const key = `${r.fromMember}->${r.toMember}`;
+              const entry = byRoute.get(key) ?? { from: r.fromMember, to: r.toMember, responses: [] as number[], observed: String(r.txtime || "") };
+              entry.responses.push(Number(r.latencyMs));
+              if (String(r.txtime || "") > entry.observed) entry.observed = String(r.txtime || "");
+              byRoute.set(key, entry);
+            }
+            const routes = [...byRoute.entries()].map(([id, v]) => ({
+              id,
+              from: v.from,
+              to: v.to,
+              observed: v.observed,
+              responses: v.responses,
+              state: "OBSERVED_LIVE",
+            }));
+            return sendJson(res, 200, { ...base, routes }, requestId);
+          }
+          return sendJson(res, 200, base, requestId);
+        }
         if (method === "GET" && sub === "/reports/summary") return sendJson(res, 200, opsService.getReportsSummary(toActor(getOrDefaultSession(req, res))), requestId);
         if (method === "GET" && sub === "/report-jobs") return sendJson(res, 200, opsService.listReportJobs(toActor(getOrDefaultSession(req, res))), requestId);
         if (method === "POST" && sub === "/report-jobs") {

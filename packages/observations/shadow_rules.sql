@@ -369,11 +369,24 @@ BEGIN
   reported_alerts=fraud_processing.shadow_worker_runtime.reported_alerts+EXCLUDED.reported_alerts;
 END $$;
 
+CREATE FUNCTION fraud_processing.shadow_reader(p_witness text) RETURNS fraud_ingest.configurations
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,fraud_processing,pg_temp AS $$
+DECLARE c fraud_ingest.configurations;
+BEGIN
+ IF p_witness IS NULL OR p_witness !~ '^[0-9a-f]{64}$' THEN RAISE EXCEPTION 'INVALID_SHADOW_WITNESS'; END IF;
+ SELECT * INTO c FROM fraud_ingest.configurations WHERE id=p_witness;
+ IF NOT FOUND THEN RAISE EXCEPTION 'SHADOW_CONFIGURATION_NOT_FOUND'; END IF;
+ IF c.consumer = session_user THEN
+  RETURN fraud_processing.shadow_actor(p_witness);
+ END IF;
+ RETURN fraud_processing.shadow_owner(p_witness);
+END $$;
+
 CREATE FUNCTION fraud_processing.list_shadow_alerts(p_witness text,p_state text,p_limit integer) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,fraud_processing,pg_temp AS $$
 DECLARE c fraud_ingest.configurations; lim integer;
 BEGIN
- c:=fraud_processing.shadow_owner(p_witness);
+ c:=fraud_processing.shadow_reader(p_witness);
  IF p_state IS NULL OR p_state NOT IN ('ALL','OPEN','ACKNOWLEDGED','RESOLVED','FALSE_POSITIVE') THEN
   RAISE EXCEPTION 'INVALID_SHADOW_ALERT_QUERY';
  END IF;
@@ -389,6 +402,42 @@ BEGIN
   WHERE a.consumer=c.consumer AND a.configuration=c.id
    AND (p_state='ALL' OR a.state=p_state)
   ORDER BY a.created_at DESC,a.id
+  LIMIT lim
+ ) r);
+END $$;
+
+CREATE FUNCTION fraud_processing.shadow_recent_observations(p_witness text,p_limit integer) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,fraud_processing,pg_temp AS $$
+DECLARE c fraud_ingest.configurations; lim integer;
+BEGIN
+ c:=fraud_processing.shadow_reader(p_witness);
+ lim:=LEAST(GREATEST(COALESCE(p_limit,100),1),200);
+ RETURN (SELECT COALESCE(jsonb_agg(to_jsonb(r) ORDER BY r."observedAt" DESC,r."eventId" DESC),'[]'::jsonb) FROM (
+  SELECT
+   o.event_id AS "eventId",
+   o.source_id AS "sourceId",
+   o.observed_at AS "observedAt",
+   to_char(o.source_txtime,'YYYY-MM-DD HH24:MI:SS') AS "txtime",
+   COALESCE(to_char(o.source_requesttime,'YYYY-MM-DD HH24:MI:SS'),'') AS "requesttime",
+   COALESCE(to_char(o.source_responsetime,'YYYY-MM-DD HH24:MI:SS'),'') AS "responsetime",
+   CASE WHEN o.source_requesttime IS NOT NULL AND o.source_responsetime IS NOT NULL
+    THEN GREATEST(0, ROUND(EXTRACT(EPOCH FROM (o.source_responsetime - o.source_requesttime)) * 1000))::bigint
+    ELSE NULL END AS "latencyMs",
+   i.from_member AS "fromMember",
+   i.to_member AS "toMember",
+   COALESCE(left(o.sender::text, 12), '') AS "senderHash",
+   COALESCE(left(o.receiver::text, 12), '') AS "receiverHash",
+   COALESCE(o.amount, 0)::double precision AS "amount",
+   COALESCE(o.currency, 'LAK') AS "currency",
+   COALESCE(o.source_result, 'UNKNOWN') AS "sourceResult",
+   (COALESCE(o.reversal_code, 0) = 1) AS "shouldRevert",
+   COALESCE(i.source_qr_type, '') AS "qrType",
+   ('OBS-' || o.source_id::text) AS "reference"
+  FROM fraud_ingest.observations o
+  JOIN fraud_ingest.identity_observations i ON i.observed_at=o.observed_at AND i.event_id=o.event_id
+  WHERE o.configuration=c.id
+   AND i.from_member=ANY(c.members) AND i.to_member=ANY(c.members)
+  ORDER BY o.observed_at DESC, o.event_id DESC
   LIMIT lim
  ) r);
 END $$;
