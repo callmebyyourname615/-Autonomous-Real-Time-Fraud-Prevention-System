@@ -1,0 +1,515 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { createServer, IncomingMessage, ServerResponse } from "node:http";
+import { extname, join, resolve, sep } from "node:path";
+import { checkCsrf, IdempotencyLedger, PortalActor, PortalApiError, PortalAuditStore, SAFETY_ENVELOPE } from "./portal/audit-store";
+import { PortalGovAdminService } from "./portal/intelligence-governance";
+import { PortalInvestigationsService } from "./portal/investigations";
+import { PortalOperationsService } from "./portal/operations";
+import { ShadowRulesPortalService } from "./portal/shadow-rules-service";
+import { WaCaller, WaHttpError, WhatsAppPortalService } from "./portal/whatsapp";
+
+/**
+ * Zero-dependency loopback-only (`127.0.0.1`) Core Portal BFF + optional MonitorPortal static UI server.
+ * Designed for self-contained deployment on `app01` (`LMPS_ENV=local` or `LMPS_ENV=staging_shadow`)
+ * without requiring npm install / node_modules on the server.
+ * Preserves PC02 mTLS `portal-main.ts` untouched.
+ */
+
+type DevPersona = Omit<PortalActor, "csrfToken">;
+
+const DEV_PERSONAS: DevPersona[] = [
+  { subject: "LA-07", role: "LAPNET Admin", name: "Jamie Vale", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: true, isBankAdmin: false, canReview: true, canApprove: true, canManageLists: true, canManageUsers: true, canManageWhatsApp: true },
+  { subject: "SUP-02", role: "Supervisor", name: "Sam Upton", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: true, canApprove: true, canManageLists: true, canManageUsers: false, canManageWhatsApp: true },
+  { subject: "AN-01", role: "Analyst", name: "Alex North", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: true, canApprove: false, canManageLists: true, canManageUsers: false, canManageWhatsApp: false },
+  { subject: "SR-05", role: "SRE", name: "Sky Reed", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: true },
+  { subject: "AU-06", role: "Auditor", name: "Avery Urban", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: false },
+  { subject: "ML-04", role: "ML specialist", name: "Micah Lane", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: false },
+  { subject: "BA-08", role: "Bank Admin", name: "Taylor Brook", organization: "BCEL", members: ["BCEL"], isInternal: false, isAdmin: false, isBankAdmin: true, canReview: false, canApprove: false, canManageLists: false, canManageUsers: true, canManageWhatsApp: true },
+  { subject: "MB-03", role: "Member bank staff", name: "Morgan Brook", organization: "BCEL", members: ["BCEL"], isInternal: false, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: false },
+];
+
+type DevSession = { token: string; persona: DevPersona; csrfToken: string; expiresAt: number };
+
+const COOKIE_NAME = "lmps_dev_portal";
+const MAX_BODY_BYTES = 256 * 1024;
+const MIME_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".txt": "text/plain; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".webp": "image/webp",
+};
+
+const sessions = new Map<string, DevSession>();
+
+function parseCookies(req: IncomingMessage): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const idx = part.indexOf("=");
+    if (idx > 0) out[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+  }
+  return out;
+}
+
+function getOrDefaultSession(req: IncomingMessage, res: ServerResponse): DevSession {
+  const raw = parseCookies(req)[COOKIE_NAME];
+  if (raw) {
+    const found = sessions.get(raw);
+    if (found && found.expiresAt > Date.now()) return found;
+    sessions.delete(raw);
+  }
+  const token = randomBytes(32).toString("base64url");
+  const csrfToken = randomBytes(32).toString("base64url");
+  const session: DevSession = { token, persona: DEV_PERSONAS[0], csrfToken, expiresAt: Date.now() + 8 * 3600_000 };
+  sessions.set(token, session);
+  res.setHeader("Set-Cookie", `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800`);
+  return session;
+}
+
+function requireSession(req: IncomingMessage): DevSession {
+  const raw = parseCookies(req)[COOKIE_NAME];
+  if (!raw) throw new PortalApiError(401, "PORTAL_AUTH_REQUIRED");
+  const found = sessions.get(raw);
+  if (!found || found.expiresAt <= Date.now()) {
+    sessions.delete(raw);
+    throw new PortalApiError(401, "PORTAL_SESSION_EXPIRED");
+  }
+  return found;
+}
+
+function toActor(s: DevSession): PortalActor {
+  return { ...s.persona, csrfToken: s.csrfToken };
+}
+
+function toWaCaller(s: DevSession): WaCaller {
+  return {
+    subject: s.persona.subject,
+    role: s.persona.role,
+    members: s.persona.members,
+    canManage: s.persona.canManageWhatsApp,
+    csrfToken: s.csrfToken,
+  };
+}
+
+function setSecurityHeaders(res: ServerResponse): void {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+}
+
+function sendJson(res: ServerResponse, status: number, payload: unknown, requestId?: string): void {
+  setSecurityHeaders(res);
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  if (requestId) res.setHeader("X-Request-Id", requestId);
+  res.statusCode = status;
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req: IncomingMessage): Promise<any> {
+  return new Promise((resolveBody, rejectBody) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    req.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        rejectBody(new PortalApiError(413, "PORTAL_BODY_TOO_LARGE"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (total === 0) return resolveBody({});
+      try {
+        resolveBody(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      } catch {
+        rejectBody(new PortalApiError(400, "PORTAL_INVALID_JSON"));
+      }
+    });
+    req.on("error", () => rejectBody(new PortalApiError(400, "PORTAL_BODY_READ_FAILED")));
+  });
+}
+
+function serveStaticFile(staticRoot: string, pathname: string, res: ServerResponse): boolean {
+  const safePath = pathname === "/" ? "/index.html" : pathname;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(safePath);
+  } catch {
+    return false;
+  }
+  const candidate = resolve(staticRoot, "." + decoded);
+  if (candidate !== staticRoot && !candidate.startsWith(staticRoot + sep)) return false;
+
+  let target = candidate;
+  if (!existsSync(target) || statSync(target).isDirectory()) {
+    if (extname(decoded)) return false;
+    target = join(staticRoot, "index.html");
+    if (!existsSync(target)) return false;
+  }
+
+  const ext = extname(target).toLowerCase();
+  const mime = MIME_TYPES[ext] ?? "application/octet-stream";
+  setSecurityHeaders(res);
+  res.setHeader("Content-Type", mime);
+  res.setHeader("Cache-Control", ext === ".html" ? "no-store" : "public, max-age=3600");
+  res.statusCode = 200;
+  res.end(readFileSync(target));
+  return true;
+}
+
+function start() {
+  const lmpsEnv = process.env.LMPS_ENV ?? "";
+  if (lmpsEnv !== "local" && lmpsEnv !== "staging_shadow") {
+    throw new Error("PORTAL_STANDALONE_REQUIRES_LMPS_ENV_LOCAL_OR_STAGING_SHADOW");
+  }
+  const repoRoot = resolve(process.env.LMPS_REPO_ROOT || resolve(__dirname, "../../.."));
+  const stateDir = process.env.LMPS_PORTAL_STATE_DIR ? resolve(process.env.LMPS_PORTAL_STATE_DIR) : undefined;
+  const staticDir = process.env.LMPS_PORTAL_STATIC_DIR ? resolve(process.env.LMPS_PORTAL_STATIC_DIR) : undefined;
+  const port = Number(process.env.LMPS_PORTAL_DEV_PORT || 8787);
+
+  const auditStore = new PortalAuditStore(stateDir ? join(stateDir, "audit.jsonl") : undefined);
+  const idemLedger = new IdempotencyLedger();
+  const waService = new WhatsAppPortalService(process.env.LMPS_WA_STATE_FILE ?? (stateDir ? join(stateDir, "wa.json") : undefined));
+  const opsService = new PortalOperationsService(auditStore, idemLedger, stateDir ? join(stateDir, "ops.json") : undefined);
+  const invService = new PortalInvestigationsService(auditStore, idemLedger, stateDir ? join(stateDir, "inv.json") : undefined);
+  const govService = new PortalGovAdminService(auditStore, idemLedger, stateDir ? join(stateDir, "gov.json") : undefined);
+  const shadowService = new ShadowRulesPortalService({
+    repoRoot,
+    workerBin: process.env.LMPS_SHADOW_WORKER_BIN,
+    observationConfig: process.env.LMPS_OBSERVATION_CONFIG,
+    adminDatabaseUrl: process.env.LMPS_OBSERVATION_ADMIN_DATABASE_URL,
+    runtimeDatabaseUrl: process.env.LMPS_OBSERVATION_DATABASE_URL,
+    lmpsEnv: lmpsEnv === "staging_shadow" ? "local" : lmpsEnv,
+  });
+
+  const server = createServer(async (req, res) => {
+    const requestId = randomUUID();
+    const method = (req.method ?? "GET").toUpperCase();
+    const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
+    const pathname = url.pathname;
+    const csrf = typeof req.headers["x-csrf-token"] === "string" ? req.headers["x-csrf-token"] : "";
+
+    try {
+      // --- PC08: WhatsApp 12 endpoints (/api/portal/whatsapp*) ---
+      if (pathname === "/api/portal/whatsapp" || pathname.startsWith("/api/portal/whatsapp/")) {
+        const sub = pathname.slice("/api/portal/whatsapp".length);
+        try {
+          if (method === "GET" && (sub === "" || sub === "/")) {
+            const s = getOrDefaultSession(req, res);
+            return sendJson(res, 200, waService.bootstrap(toWaCaller(s), url.searchParams.get("bank") || "All permitted members"), requestId);
+          }
+          if (method === "POST" && sub === "/sessions") {
+            const body = await readJsonBody(req);
+            return sendJson(res, 201, waService.beginSession(toWaCaller(requireSession(req)), csrf, body), requestId);
+          }
+          let m: RegExpMatchArray | null;
+          if ((m = sub.match(/^\/sessions\/([^/]+)$/))) {
+            const id = decodeURIComponent(m[1]);
+            if (method === "GET") return sendJson(res, 200, waService.getSession(toWaCaller(requireSession(req)), id), requestId);
+            if (method === "DELETE") {
+              waService.cancelSession(toWaCaller(requireSession(req)), csrf, id);
+              res.statusCode = 204;
+              return res.end();
+            }
+          }
+          if (method === "POST" && (m = sub.match(/^\/sessions\/([^/]+)\/refresh$/))) {
+            return sendJson(res, 200, waService.refreshSession(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1])), requestId);
+          }
+          if (method === "GET" && (m = sub.match(/^\/connections\/([^/]+)\/destinations$/))) {
+            return sendJson(res, 200, waService.getDestinations(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
+          }
+          if (method === "GET" && (m = sub.match(/^\/connections\/([^/]+)\/configuration$/))) {
+            return sendJson(res, 200, waService.getConfiguration(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
+          }
+          if (method === "PUT" && (m = sub.match(/^\/connections\/([^/]+)\/configuration\/destinations$/))) {
+            const body = await readJsonBody(req);
+            return sendJson(res, 200, waService.saveDestinations(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
+          }
+          if (method === "PUT" && (m = sub.match(/^\/connections\/([^/]+)\/configuration\/automation$/))) {
+            const body = await readJsonBody(req);
+            return sendJson(res, 200, waService.setAutomation(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
+          }
+          if (method === "POST" && (m = sub.match(/^\/connections\/([^/]+)\/disconnect$/))) {
+            return sendJson(res, 200, waService.disconnect(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1])), requestId);
+          }
+          if (method === "POST" && (m = sub.match(/^\/connections\/([^/]+)\/test-messages$/))) {
+            const body = await readJsonBody(req);
+            return sendJson(res, 200, waService.sendTest(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
+          }
+          if (method === "GET" && (m = sub.match(/^\/test-messages\/([^/]+)$/))) {
+            return sendJson(res, 200, waService.getTestStatus(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
+          }
+          return sendJson(res, 404, { code: "unavailable" }, requestId);
+        } catch (err) {
+          if (err instanceof WaHttpError) return sendJson(res, err.status, { code: err.code }, requestId);
+          if (err instanceof PortalApiError) return sendJson(res, err.status, { code: "forbidden" }, requestId);
+          return sendJson(res, 503, { code: "unavailable" }, requestId);
+        }
+      }
+
+      // --- PC03-PC07 + Shadow Core (/api/portal/v1/*) ---
+      if (pathname.startsWith("/api/portal/v1/")) {
+        const sub = pathname.slice("/api/portal/v1".length);
+        let m: RegExpMatchArray | null;
+
+        // Session
+        if (sub === "/session") {
+          if (method === "POST") {
+            const body = await readJsonBody(req);
+            const personaId = typeof body?.personaId === "string" ? body.personaId : "LA-07";
+            const persona = DEV_PERSONAS.find((p) => p.subject === personaId);
+            if (!persona) return sendJson(res, 422, { code: "PORTAL_PERSONA_INVALID" }, requestId);
+            const token = randomBytes(32).toString("base64url");
+            const csrfToken = randomBytes(32).toString("base64url");
+            sessions.set(token, { token, persona, csrfToken, expiresAt: Date.now() + 8 * 3600_000 });
+            res.setHeader("Set-Cookie", `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800`);
+            return sendJson(res, 201, {
+              contract: "lmps-portal-session-v1", identityMode: "LOCAL_DEV_BROWSER_SESSION",
+              subject: persona.subject, role: persona.role, name: persona.name, organization: persona.organization,
+              members: persona.members, csrfToken, realIdentityIntegration: "BLOCKED", ...SAFETY_ENVELOPE,
+            }, requestId);
+          }
+          if (method === "GET") {
+            const s = getOrDefaultSession(req, res);
+            return sendJson(res, 200, {
+              contract: "lmps-portal-session-v1", identityMode: "LOCAL_DEV_BROWSER_SESSION",
+              subject: s.persona.subject, role: s.persona.role, name: s.persona.name, organization: s.persona.organization,
+              members: s.persona.members, csrfToken: s.csrfToken, realIdentityIntegration: "BLOCKED", ...SAFETY_ENVELOPE,
+            }, requestId);
+          }
+          if (method === "DELETE") {
+            const s = requireSession(req);
+            checkCsrf(toActor(s), csrf);
+            sessions.delete(s.token);
+            res.setHeader("Set-Cookie", `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+            return sendJson(res, 200, { contract: "lmps-portal-session-v1", state: "LOGGED_OUT" }, requestId);
+          }
+        }
+
+        // Overview & Health
+        if (method === "GET" && sub === "/overview") {
+          const actor = toActor(getOrDefaultSession(req, res));
+          const [alerts, shadow] = await Promise.all([
+            shadowService.listShadowAlerts(actor.members, "OPEN", 50),
+            shadowService.getShadowStatus(),
+          ]);
+          const cases = invService.listCases(actor).cases;
+          const appeals = invService.listAppeals(actor).appeals;
+          const approvals = govService.listApprovals(actor).approvals.filter((a) => a.status === "PENDING");
+          const notifs = invService.listNotifications(actor);
+          return sendJson(res, 200, {
+            contract: "lmps-portal-overview-v1", state: "AVAILABLE", members: actor.members,
+            counts: {
+              openShadowAlerts: alerts.alerts.length,
+              openCases: cases.filter((c) => c.status !== "Resolved").length,
+              openAppeals: appeals.filter((a) => a.status !== "Resolved").length,
+              pendingApprovals: approvals.length,
+              unreadNotifications: notifs.unreadCount,
+              lockedRules: 41, totalOfficialRules: 58,
+            },
+            shadowEngine: shadow, ...SAFETY_ENVELOPE,
+          }, requestId);
+        }
+        if (method === "GET" && sub === "/health") {
+          getOrDefaultSession(req, res);
+          return sendJson(res, 200, {
+            contract: "lmps-portal-health-v1", state: "AVAILABLE", identityMode: "LOCAL_DEV_BROWSER_SESSION",
+            shadowEngine: await shadowService.getShadowStatus(), whatsappContract: "lmps-portal-whatsapp-v1",
+            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES"],
+            staticPortalServed: Boolean(staticDir), ...SAFETY_ENVELOPE,
+          }, requestId);
+        }
+        if (method === "GET" && sub === "/shadow/status") {
+          getOrDefaultSession(req, res);
+          return sendJson(res, 200, await shadowService.getShadowStatus(), requestId);
+        }
+
+        // PC03 Operations
+        if (method === "GET" && sub === "/transactions/stream") {
+          return sendJson(res, 200, opsService.getTransactionStream(toActor(getOrDefaultSession(req, res)), url.searchParams.get("cursor") ?? undefined), requestId);
+        }
+        if (method === "GET" && sub === "/reconciliation") return sendJson(res, 200, opsService.listReconciliation(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && (m = sub.match(/^\/reconciliation\/([^/]+)$/))) return sendJson(res, 200, opsService.getReconciliation(toActor(getOrDefaultSession(req, res)), decodeURIComponent(m[1])), requestId);
+        if (method === "POST" && (m = sub.match(/^\/reconciliation\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 200, opsService.commandReconciliation(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && sub === "/reversals") return sendJson(res, 200, opsService.listReversals(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && (m = sub.match(/^\/reversals\/([^/]+)$/))) return sendJson(res, 200, opsService.getReversal(toActor(getOrDefaultSession(req, res)), decodeURIComponent(m[1])), requestId);
+        if (method === "POST" && (m = sub.match(/^\/reversals\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 200, opsService.commandReversal(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && sub === "/members/monitoring") return sendJson(res, 200, opsService.getMemberMonitoring(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && (m = sub.match(/^\/members\/([^/]+)\/monitoring$/))) return sendJson(res, 200, opsService.getMemberMonitoring(toActor(getOrDefaultSession(req, res)), decodeURIComponent(m[1])), requestId);
+        if (method === "GET" && sub === "/latency") return sendJson(res, 200, opsService.getLatency(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/reports/summary") return sendJson(res, 200, opsService.getReportsSummary(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/report-jobs") return sendJson(res, 200, opsService.listReportJobs(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && sub === "/report-jobs") {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 201, opsService.createReportJob(actor, requestId, await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && (m = sub.match(/^\/report-jobs\/([^/]+)\/artifact$/))) {
+          const actor = toActor(requireSession(req));
+          const art = opsService.getReportArtifact(actor, decodeURIComponent(m[1]));
+          setSecurityHeaders(res);
+          res.setHeader("Cache-Control", "no-store");
+          res.setHeader("Content-Type", art.contentType);
+          res.setHeader("X-Artifact-SHA256", art.sha256);
+          res.statusCode = 200;
+          return res.end(art.content);
+        }
+
+        // PC04 Notifications, Alerts, Deliveries, Cases, Appeals
+        if (method === "GET" && sub === "/notifications") return sendJson(res, 200, invService.listNotifications(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && sub === "/notifications/read") {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          const body = await readJsonBody(req);
+          return sendJson(res, 200, invService.markNotificationsRead(actor, body?.ids, body?.read !== false), requestId);
+        }
+        if (method === "GET" && sub === "/alerts") {
+          const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 50, 1), 200);
+          return sendJson(res, 200, await shadowService.listShadowAlerts(toActor(getOrDefaultSession(req, res)).members, url.searchParams.get("state") || "ALL", limit), requestId);
+        }
+        if (method === "POST" && (m = sub.match(/^\/alerts\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          if (!actor.canReview && !actor.isAdmin) throw new PortalApiError(403, "PORTAL_CAPABILITY_DENIED");
+          checkCsrf(actor, csrf);
+          const body = await readJsonBody(req);
+          const mapCmd: Record<string, string> = { acknowledge: "ACKNOWLEDGED", resolve: "RESOLVED", "false-positive": "FALSE_POSITIVE" };
+          const nextState = mapCmd[String(body?.command ?? "")];
+          const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
+          if (!nextState || !reason) throw new PortalApiError(422, "PORTAL_INPUT_INVALID");
+          const result = await shadowService.reviewShadowAlert(decodeURIComponent(m[1]), nextState, reason);
+          return sendJson(res, 200, { contract: "lmps-portal-alerts-v1", result, ...SAFETY_ENVELOPE }, requestId);
+        }
+        if (method === "GET" && sub === "/deliveries") return sendJson(res, 200, await shadowService.listDeliveries(toActor(getOrDefaultSession(req, res)).members), requestId);
+        if (method === "GET" && sub === "/cases") return sendJson(res, 200, invService.listCases(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && sub === "/cases") {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 201, invService.createCase(actor, requestId, await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && (m = sub.match(/^\/cases\/([^/]+)$/))) return sendJson(res, 200, invService.getCase(toActor(getOrDefaultSession(req, res)), decodeURIComponent(m[1])), requestId);
+        if (method === "POST" && (m = sub.match(/^\/cases\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 200, invService.commandCase(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && sub === "/appeals") return sendJson(res, 200, invService.listAppeals(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && sub === "/appeals") {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 201, invService.createAppeal(actor, requestId, await readJsonBody(req)), requestId);
+        }
+        if (method === "POST" && (m = sub.match(/^\/appeals\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 200, invService.commandAppeal(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+        }
+
+        // PC05-PC07 Intelligence, Governance & Admin
+        if (method === "GET" && sub === "/accounts") return sendJson(res, 200, govService.listAccounts(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/relationships") return sendJson(res, 200, govService.getRelationships(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/lists") return sendJson(res, 200, govService.listLists(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && sub === "/lists") {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 201, govService.createListEntry(actor, requestId, await readJsonBody(req)), requestId);
+        }
+        if (method === "POST" && (m = sub.match(/^\/lists\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 200, govService.commandListEntry(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && sub === "/rules") {
+          getOrDefaultSession(req, res);
+          return sendJson(res, 200, shadowService.getRulesCatalog(), requestId);
+        }
+        if (method === "GET" && sub === "/policies") {
+          getOrDefaultSession(req, res);
+          return sendJson(res, 200, shadowService.getLockedPolicies(), requestId);
+        }
+        if (method === "GET" && sub === "/simulations") return sendJson(res, 200, govService.listSimulations(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/approvals") return sendJson(res, 200, govService.listApprovals(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && (m = sub.match(/^\/approvals\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 200, govService.commandApproval(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && sub === "/member-reports") return sendJson(res, 200, govService.listMemberReports(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && sub === "/member-reports") {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 201, govService.createMemberReport(actor, requestId, await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && sub === "/labels") return sendJson(res, 200, govService.listLabels(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && sub === "/labels") {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 201, govService.createLabel(actor, requestId, await readJsonBody(req)), requestId);
+        }
+        if (method === "POST" && (m = sub.match(/^\/labels\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 200, govService.commandLabel(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && sub === "/users") return sendJson(res, 200, govService.listUsers(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "POST" && sub === "/users") {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 201, govService.createUser(actor, requestId, await readJsonBody(req)), requestId);
+        }
+        if (method === "POST" && (m = sub.match(/^\/users\/([^/]+)\/commands$/))) {
+          const actor = toActor(requireSession(req));
+          checkCsrf(actor, csrf);
+          return sendJson(res, 200, govService.commandUser(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+        }
+        if (method === "GET" && sub === "/models") {
+          getOrDefaultSession(req, res);
+          return sendJson(res, 200, govService.listModels(), requestId);
+        }
+        if (method === "GET" && sub === "/access/grants") return sendJson(res, 200, govService.listAccessGrants(toActor(getOrDefaultSession(req, res))), requestId);
+        if (method === "GET" && sub === "/audit-events") {
+          const limit = Number(url.searchParams.get("limit")) || 100;
+          return sendJson(res, 200, govService.listAuditEvents(toActor(getOrDefaultSession(req, res)), limit), requestId);
+        }
+
+        return sendJson(res, 404, { code: "PORTAL_ROUTE_NOT_FOUND" }, requestId);
+      }
+
+      // --- Built MonitorPortal Static UI (when LMPS_PORTAL_STATIC_DIR is set) ---
+      if (staticDir && (method === "GET" || method === "HEAD")) {
+        if (serveStaticFile(staticDir, pathname, res)) return;
+      }
+
+      return sendJson(res, 404, { code: "NOT_FOUND" }, requestId);
+    } catch (err) {
+      if (err instanceof PortalApiError) return sendJson(res, err.status, { code: err.code }, requestId);
+      return sendJson(res, 503, { code: "PORTAL_UNAVAILABLE" }, requestId);
+    }
+  });
+
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`PORTAL_STANDALONE_CORE_LISTENING http://127.0.0.1:${port} static=${staticDir ? "enabled" : "disabled"}`);
+  });
+}
+
+try {
+  start();
+} catch (err: any) {
+  console.error("PORTAL_STANDALONE_STARTUP_FAILED", err?.message ?? "");
+  process.exitCode = 1;
+}
