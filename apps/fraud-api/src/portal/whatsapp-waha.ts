@@ -421,11 +421,15 @@ export class WahaWhatsAppPortalService {
     const destinations: WaDestination[] = [];
     const seen = new Set<string>();
     for (const item of list) {
-      const jid = String(item?.id?._serialized ?? item?.id ?? item?.JID ?? "").trim();
+      const jid = String(item?.id?._serialized ?? item?.id ?? item?.JID ?? "").trim().slice(0, 256);
       if (!jid || seen.has(jid)) continue;
       seen.add(jid);
-      const name = String(item?.subject ?? item?.name ?? item?.Name ?? jid).trim().slice(0, 160);
+      const rawName = [item?.subject, item?.Subject, item?.name, item?.Name]
+        .map((v) => (typeof v === "string" ? v.trim() : ""))
+        .find((v) => v.length > 0);
+      const name = (rawName || jid).slice(0, 160);
       destinations.push({ id: jid, name, access: "available" });
+      if (destinations.length >= 900) break;
     }
     return { destinations };
   }
