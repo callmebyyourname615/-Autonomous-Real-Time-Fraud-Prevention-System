@@ -21,7 +21,7 @@ type DevPersona = Omit<PortalActor, "csrfToken">;
 const ALL_LAPNET_MEMBERS = [
   "BCEL", "APB", "LDB", "LVB", "JDB", "STB", "BIC", "ICBC", "BOC", "VTB",
   "IDB", "ACLEDA", "MJBL", "SACOM", "KBANK", "BFL", "PSVB", "MB", "PB",
-  "LCNB", "LMM", "SFT", "LBB", "VCBLAO", "LOCA.JDB", "FINA.LBB",
+  "LCNB", "LMM", "SFT", "UMONEY.MB", "LBB", "VCBLAO", "LOCA.JDB", "FINA.LBB",
 ];
 
 const DEV_PERSONAS: DevPersona[] = [
