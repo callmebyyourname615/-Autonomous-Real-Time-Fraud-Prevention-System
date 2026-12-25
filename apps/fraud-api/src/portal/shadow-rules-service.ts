@@ -284,11 +284,13 @@ export class ShadowRulesPortalService {
       const t = String(to ?? "").trim().toUpperCase();
       return f.length > 0 && t.length > 0 && f !== t;
     };
+    const memberUpper = new Set(members.map((m) => m.toUpperCase()));
     const scoped = raw
       .filter(
         (r) =>
           isCrossBank(r.fromMember, r.toMember) &&
-          (members.includes(r.fromMember) || members.includes(r.toMember)),
+          (memberUpper.has(String(r.fromMember ?? "").toUpperCase()) ||
+            memberUpper.has(String(r.toMember ?? "").toUpperCase())),
       )
       .slice(0, limit);
     const latestId = scoped.length > 0 ? String(scoped[0].eventId ?? 0) : "0";
@@ -319,11 +321,12 @@ export class ShadowRulesPortalService {
       (v) => Array.isArray(v),
     );
     if (raw) {
+      const memberUpper = new Set(members.map((m) => m.toUpperCase()));
       const scoped = raw.filter((a) => {
         const f = String(a.from_member ?? "").trim().toUpperCase();
         const t = String(a.to_member ?? "").trim().toUpperCase();
         if (f && t && f === t) return false;
-        return members.includes(a.from_member) || members.includes(a.to_member);
+        return memberUpper.has(f) || memberUpper.has(t);
       });
       return {
         contract: "lmps-portal-alerts-v1",

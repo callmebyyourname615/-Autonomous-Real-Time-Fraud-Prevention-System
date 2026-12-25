@@ -337,7 +337,8 @@ function start() {
           return sendJson(res, 200, {
             contract: "lmps-portal-health-v1", state: "AVAILABLE", identityMode: "LOCAL_DEV_BROWSER_SESSION",
             shadowEngine: await shadowService.getShadowStatus(), whatsappContract: "lmps-portal-whatsapp-v1",
-            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES"],
+            whatsappAutoDispatch: waService.getAutoDispatchStats(),
+            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT"],
             staticPortalServed: Boolean(staticDir), ...SAFETY_ENVELOPE,
           }, requestId);
         }
@@ -475,6 +476,29 @@ function start() {
           const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 50, 1), 200);
           return sendJson(res, 200, await shadowService.listShadowAlerts(toActor(getOrDefaultSession(req, res)).members, url.searchParams.get("state") || "ALL", limit), requestId);
         }
+        if (method === "POST" && (m = sub.match(/^\/alerts\/([^/]+)\/notify-whatsapp$/))) {
+          const s = requireSession(req);
+          const actor = toActor(s);
+          if (!actor.canManageWhatsApp && !actor.isAdmin) throw new PortalApiError(403, "PORTAL_CAPABILITY_DENIED");
+          const alertId = decodeURIComponent(m[1]);
+          const allAlerts = await shadowService.listShadowAlerts(actor.members, "ALL", 100);
+          const found = allAlerts.alerts.find((a: any) => String(a.id) === alertId);
+          if (!found) throw new PortalApiError(404, "PORTAL_ALERT_NOT_FOUND");
+          const portalBaseUrl = process.env.LMPS_PORTAL_PUBLIC_URL || `http://${host}:${port}`;
+          try {
+            const dispatched = await waService.dispatchSingleAlertNow(
+              toWaCaller(s),
+              csrf,
+              found,
+              shadowService.getRulesCatalog().rules,
+              portalBaseUrl,
+            );
+            return sendJson(res, 200, { contract: "lmps-portal-whatsapp-dispatch-v1", alertId, ...dispatched, ...SAFETY_ENVELOPE }, requestId);
+          } catch (err) {
+            if (err instanceof WaHttpError) return sendJson(res, err.status, { code: err.code }, requestId);
+            throw err;
+          }
+        }
         if (method === "POST" && (m = sub.match(/^\/alerts\/([^/]+)\/commands$/))) {
           const actor = toActor(requireSession(req));
           if (!actor.canReview && !actor.isAdmin) throw new PortalApiError(403, "PORTAL_CAPABILITY_DENIED");
@@ -594,8 +618,33 @@ function start() {
     }
   });
 
+  const portalPublicUrl =
+    process.env.LMPS_PORTAL_PUBLIC_URL ||
+    (host && host !== "0.0.0.0" && host !== "127.0.0.1" ? `http://${host}:${port}` : undefined);
+  let autoDispatchInFlight = false;
+  const pollMs = Math.max(3000, Number(process.env.LMPS_WA_AUTO_POLL_MS || 10000));
+  const autoDispatchTimer = setInterval(async () => {
+    if (autoDispatchInFlight || !waService.hasActiveAutomation()) return;
+    autoDispatchInFlight = true;
+    try {
+      const openAlerts = await shadowService.listShadowAlerts(ALL_LAPNET_MEMBERS, "OPEN", 50);
+      if (openAlerts.alerts.length > 0) {
+        await waService.dispatchOpenAlerts(
+          openAlerts.alerts,
+          shadowService.getRulesCatalog().rules,
+          portalPublicUrl,
+        );
+      }
+    } catch {
+      // Fail-safe: never crash portal server on transient WAHA/DB hiccup
+    } finally {
+      autoDispatchInFlight = false;
+    }
+  }, pollMs);
+  autoDispatchTimer.unref();
+
   server.listen(port, host, () => {
-    console.log(`PORTAL_STANDALONE_CORE_LISTENING http://${host}:${port} static=${staticDir ? "enabled" : "disabled"}`);
+    console.log(`PORTAL_STANDALONE_CORE_LISTENING http://${host}:${port} static=${staticDir ? "enabled" : "disabled"} wa_auto_poll_ms=${pollMs}`);
   });
 }
 

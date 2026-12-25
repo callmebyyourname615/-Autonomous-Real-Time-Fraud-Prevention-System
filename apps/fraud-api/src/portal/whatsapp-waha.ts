@@ -23,8 +23,36 @@ import {
 
 type LiveConfigState = {
   bankByConnection: Record<string, string>;
+  scopeByConnection: Record<string, "ALL" | string>;
   configurations: Record<string, WaConfiguration>;
   testRuns: Record<string, WaTestRun & { bankId: string }>;
+  enabledSinceByConnection: Record<string, string>;
+  dispatchedAlerts: Record<string, string>;
+};
+
+export type WaRuleCatalogInfo = {
+  id: string;
+  name: string;
+  summary: string;
+};
+
+export type WaShadowAlertItem = {
+  id: string;
+  created_at?: string;
+  observed_at?: string;
+  event_id?: number | string;
+  source_id?: number | string;
+  source_txtime?: string;
+  from_member?: string;
+  to_member?: string;
+  currency?: string;
+  amount_minor?: number;
+  score?: number;
+  alert_action?: string;
+  entity_hash_prefix12?: string;
+  matched_rules?: string[];
+  reason_codes?: string[];
+  state?: string;
 };
 
 type LiveQrSession = {
@@ -83,16 +111,41 @@ export class WahaWhatsAppPortalService {
     if (this.stateFile && existsSync(this.stateFile)) {
       try {
         const parsed = JSON.parse(readFileSync(this.stateFile, "utf8")) as Partial<LiveConfigState>;
-        return {
+        const configurations = parsed.configurations ?? {};
+        const enabledSinceByConnection = { ...(parsed.enabledSinceByConnection ?? {}) };
+        let dirty = false;
+        const nowIso = new Date().toISOString();
+        for (const [connId, cfg] of Object.entries(configurations)) {
+          if (cfg?.enabled && !enabledSinceByConnection[connId]) {
+            enabledSinceByConnection[connId] = nowIso;
+            dirty = true;
+          }
+        }
+        const loaded: LiveConfigState = {
           bankByConnection: parsed.bankByConnection ?? {},
-          configurations: parsed.configurations ?? {},
+          scopeByConnection: parsed.scopeByConnection ?? {},
+          configurations,
           testRuns: parsed.testRuns ?? {},
+          enabledSinceByConnection,
+          dispatchedAlerts: parsed.dispatchedAlerts ?? {},
         };
+        if (dirty && this.stateFile) {
+          mkdirSync(dirname(this.stateFile), { recursive: true });
+          writeFileSync(this.stateFile, JSON.stringify(loaded, null, 2), { encoding: "utf8", mode: 0o600 });
+        }
+        return loaded;
       } catch {
         // Fall back to empty zero-mock state
       }
     }
-    return { bankByConnection: {}, configurations: {}, testRuns: {} };
+    return {
+      bankByConnection: {},
+      scopeByConnection: {},
+      configurations: {},
+      testRuns: {},
+      enabledSinceByConnection: {},
+      dispatchedAlerts: {},
+    };
   }
 
   private saveState(): void {
@@ -269,8 +322,9 @@ export class WahaWhatsAppPortalService {
     const providerId = typeof body.providerId === "string" ? body.providerId : "";
     if (providerId !== PROVIDER.id) throw new WaHttpError(404, "unavailable");
 
-    let bank = typeof body.bank === "string" && body.bank ? body.bank : caller.members[0];
-    if (bank === "All permitted members") bank = caller.members[0];
+    const requestedBank = typeof body.bank === "string" && body.bank ? body.bank : caller.members[0];
+    const isAllScope = requestedBank === "All permitted members" && caller.members.length > 1;
+    const bank = requestedBank === "All permitted members" ? caller.members[0] : requestedBank;
     if (!caller.members.includes(bank)) throw new WaHttpError(403, "forbidden");
 
     const wahaSession =
@@ -278,8 +332,9 @@ export class WahaWhatsAppPortalService {
         ? body.connectionId
         : this.wahaSessionName;
 
-    // Remember which bank owns this WhatsApp session
+    // Remember which bank (and scope) owns this WhatsApp session
     this.state.bankByConnection[wahaSession] = bank;
+    this.state.scopeByConnection[wahaSession] = isAllScope ? "ALL" : bank;
     this.saveState();
 
     // Check current WAHA session state
@@ -474,6 +529,7 @@ export class WahaWhatsAppPortalService {
       revision: this.nextRevision(cfg.revision),
       updatedAt: new Date().toISOString(),
     };
+    delete this.state.enabledSinceByConnection[connectionId];
     this.state.configurations[connectionId] = next;
     this.saveState();
     return next;
@@ -504,11 +560,17 @@ export class WahaWhatsAppPortalService {
         }
       }
     }
+    const nowIso = new Date().toISOString();
+    if (body.enabled && !cfg.enabled) {
+      this.state.enabledSinceByConnection[connectionId] = nowIso;
+    } else if (!body.enabled) {
+      delete this.state.enabledSinceByConnection[connectionId];
+    }
     const next: WaConfiguration = {
       ...cfg,
       enabled: body.enabled,
       revision: this.nextRevision(cfg.revision),
-      updatedAt: new Date().toISOString(),
+      updatedAt: nowIso,
     };
     this.state.configurations[connectionId] = next;
     this.saveState();
@@ -523,6 +585,7 @@ export class WahaWhatsAppPortalService {
     await this.wahaJson("POST", `/api/sessions/${encodeURIComponent(conn.id)}/logout`, {}).catch(() => null);
     await this.wahaJson("POST", `/api/sessions/${encodeURIComponent(conn.id)}/stop`, {}).catch(() => null);
     const cfg = this.ensureConfig(connectionId);
+    delete this.state.enabledSinceByConnection[connectionId];
     this.state.configurations[connectionId] = {
       ...cfg,
       enabled: false,
@@ -600,5 +663,215 @@ export class WahaWhatsAppPortalService {
     if (!caller.members.includes(rec.bankId)) throw new WaHttpError(403, "forbidden");
     const { bankId: _b, ...pub } = rec;
     return pub;
+  }
+
+  hasActiveAutomation(): boolean {
+    return Object.values(this.state.configurations).some(
+      (cfg) => Boolean(cfg?.enabled && Array.isArray(cfg.destinationIds) && cfg.destinationIds.length > 0),
+    );
+  }
+
+  getAutoDispatchStats(): {
+    activeConnections: number;
+    dispatchedTotal: number;
+    enabledSinceByConnection: Record<string, string>;
+  } {
+    const activeConnections = Object.values(this.state.configurations).filter(
+      (cfg) => Boolean(cfg?.enabled && cfg.destinationIds.length > 0),
+    ).length;
+    return {
+      activeConnections,
+      dispatchedTotal: Object.keys(this.state.dispatchedAlerts).length,
+      enabledSinceByConnection: { ...this.state.enabledSinceByConnection },
+    };
+  }
+
+  formatHighRiskAlertMessage(
+    alert: WaShadowAlertItem,
+    ruleCatalog: WaRuleCatalogInfo[],
+    portalBaseUrl?: string,
+  ): string {
+    const from = String(alert.from_member ?? "UNKNOWN").trim();
+    const to = String(alert.to_member ?? "UNKNOWN").trim();
+    const sourceId = String(alert.source_id ?? "").trim();
+    const eventId = String(alert.event_id ?? "").trim();
+    const reqId = sourceId ? `${from}-${sourceId}` : eventId ? `EV-${eventId}` : alert.id;
+    const ccy = String(alert.currency || "LAK").trim();
+    const majorAmount = Number(alert.amount_minor ?? 0) / 100;
+    const amountFormatted = majorAmount.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const rawTime = String(alert.source_txtime || alert.created_at || new Date().toISOString())
+      .replace("T", " ")
+      .replace(/\.\d+Z?$/, "")
+      .replace(/Z$/, "");
+    const token = String(alert.entity_hash_prefix12 || "—").trim();
+    const score = Number(alert.score ?? 100);
+    const rules = Array.isArray(alert.matched_rules) ? alert.matched_rules : [];
+    const reasons = Array.isArray(alert.reason_codes) ? alert.reason_codes : [];
+    const ruleMap = new Map(ruleCatalog.map((r) => [r.id, r]));
+
+    const criteriaLines: string[] = [];
+    if (rules.length > 0) {
+      rules.forEach((rId, idx) => {
+        const info = ruleMap.get(rId);
+        const matchedCodes = reasons.filter((rc) => rc.startsWith(`${rId}_`));
+        criteriaLines.push(
+          `${idx + 1}. *${rId}${info ? ` — ${info.name}` : ""}*`,
+        );
+        if (info?.summary) {
+          criteriaLines.push(`   เกณฑ์: ${info.summary}`);
+        }
+        if (matchedCodes.length > 0) {
+          criteriaLines.push(`   Reason: ${matchedCodes.join(", ")}`);
+        }
+      });
+    } else if (reasons.length > 0) {
+      reasons.forEach((rc, idx) => {
+        criteriaLines.push(`${idx + 1}. *${rc}*`);
+      });
+    } else {
+      criteriaLines.push("1. *High-risk behavioral threshold reached*");
+    }
+
+    const lines = [
+      "🚨 *[LMPS Secure] HIGH-RISK FRAUD ALERT*",
+      `• *Transaction:* ${reqId}${eventId ? ` (EV-${eventId})` : ""}`,
+      `• *Route:* ${from} → ${to}`,
+      `• *Amount:* ${amountFormatted} ${ccy}`,
+      `• *Time:* ${rawTime} ICT`,
+      `• *Account Token:* ${token}`,
+      `• *Risk Score:* ${score} / 100 (HIGH · ALERT_ONLY)`,
+      "",
+      "*เข้าเกณฑ์ที่ตรวจพบ (Triggered Rules):*",
+      ...criteriaLines,
+    ];
+    if (portalBaseUrl) {
+      lines.push("", `🔗 *ดูรายละเอียด:* ${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`);
+    }
+    return lines.join("\n");
+  }
+
+  private connectionMatchesAlert(connectionId: string, connBankId: string, alert: WaShadowAlertItem): boolean {
+    const scope = this.state.scopeByConnection[connectionId];
+    if (scope === "ALL") return true;
+    const f = String(alert.from_member ?? "").trim().toUpperCase();
+    const t = String(alert.to_member ?? "").trim().toUpperCase();
+    const b = connBankId.trim().toUpperCase();
+    return b === f || b === t;
+  }
+
+  private recordAlertDispatched(key: string): void {
+    this.state.dispatchedAlerts[key] = new Date().toISOString();
+    const keys = Object.keys(this.state.dispatchedAlerts);
+    if (keys.length > 2000) {
+      for (const oldKey of keys.slice(0, keys.length - 2000)) {
+        delete this.state.dispatchedAlerts[oldKey];
+      }
+    }
+    this.saveState();
+  }
+
+  async dispatchOpenAlerts(
+    alerts: WaShadowAlertItem[],
+    ruleCatalog: WaRuleCatalogInfo[],
+    portalBaseUrl?: string,
+  ): Promise<{ sent: number; skipped: number }> {
+    if (!this.hasActiveAutomation() || alerts.length === 0) {
+      return { sent: 0, skipped: 0 };
+    }
+    let liveConns: WaConnection[];
+    try {
+      liveConns = await this.fetchLiveConnections();
+    } catch {
+      return { sent: 0, skipped: 0 };
+    }
+
+    let sent = 0;
+    let skipped = 0;
+    // Process oldest-first so multi-alert bursts arrive in chronological order
+    const ordered = [...alerts].reverse();
+
+    for (const conn of liveConns) {
+      if (conn.status !== "connected") continue;
+      const cfg = this.state.configurations[conn.id];
+      if (!cfg?.enabled || cfg.destinationIds.length === 0) continue;
+      const sinceIso = this.state.enabledSinceByConnection[conn.id];
+      const sinceMs = sinceIso ? Date.parse(sinceIso) : 0;
+
+      for (const alert of ordered) {
+        if (!alert?.id) continue;
+        const key = `${conn.id}:${alert.id}`;
+        if (this.state.dispatchedAlerts[key]) {
+          skipped++;
+          continue;
+        }
+        if (!this.connectionMatchesAlert(conn.id, conn.bankId, alert)) {
+          skipped++;
+          continue;
+        }
+        const createdMs = Date.parse(String(alert.created_at || alert.observed_at || ""));
+        if (sinceMs > 0 && Number.isFinite(createdMs) && createdMs < sinceMs) {
+          skipped++;
+          continue;
+        }
+
+        const text = this.formatHighRiskAlertMessage(alert, ruleCatalog, portalBaseUrl);
+        let deliveredAny = false;
+        for (const chatId of cfg.destinationIds) {
+          try {
+            const res = await this.wahaJson("POST", "/api/sendText", {
+              session: conn.id,
+              chatId,
+              text,
+            });
+            if (res.status >= 200 && res.status < 300) deliveredAny = true;
+          } catch {
+            // Retry on next cycle if all destinations failed
+          }
+        }
+        if (deliveredAny) {
+          this.recordAlertDispatched(key);
+          sent++;
+        }
+      }
+    }
+    return { sent, skipped };
+  }
+
+  async dispatchSingleAlertNow(
+    caller: WaCaller,
+    csrfHeader: string | undefined,
+    alert: WaShadowAlertItem,
+    ruleCatalog: WaRuleCatalogInfo[],
+    portalBaseUrl?: string,
+  ): Promise<{ sentDestinations: number; connectionId: string }> {
+    this.checkCsrf(caller, csrfHeader);
+    this.checkManage(caller);
+    const liveConns = await this.fetchLiveConnections();
+    const targetConn = liveConns.find((c) => {
+      const cfg = this.state.configurations[c.id];
+      return (
+        c.status === "connected" &&
+        caller.members.includes(c.bankId) &&
+        Boolean(cfg && cfg.destinationIds.length > 0)
+      );
+    });
+    if (!targetConn) throw new WaHttpError(409, "disconnected");
+    const cfg = this.state.configurations[targetConn.id]!;
+    const text = this.formatHighRiskAlertMessage(alert, ruleCatalog, portalBaseUrl);
+    let sentDestinations = 0;
+    for (const chatId of cfg.destinationIds) {
+      const res = await this.wahaJson("POST", "/api/sendText", {
+        session: targetConn.id,
+        chatId,
+        text,
+      });
+      if (res.status >= 200 && res.status < 300) sentDestinations++;
+    }
+    if (sentDestinations === 0) throw new WaHttpError(503, "unavailable");
+    this.recordAlertDispatched(`${targetConn.id}:${alert.id}`);
+    return { sentDestinations, connectionId: targetConn.id };
   }
 }
