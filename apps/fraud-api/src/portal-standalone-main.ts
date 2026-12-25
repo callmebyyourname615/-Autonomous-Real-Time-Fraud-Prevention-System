@@ -18,13 +18,19 @@ import { WaCaller, WaHttpError, WhatsAppPortalService } from "./portal/whatsapp"
 
 type DevPersona = Omit<PortalActor, "csrfToken">;
 
+const ALL_LAPNET_MEMBERS = [
+  "BCEL", "APB", "LDB", "LVB", "JDB", "STB", "BIC", "ICBC", "BOC", "VTB",
+  "IDB", "ACLEDA", "MJBL", "SACOM", "KBANK", "BFL", "PSVB", "MB", "PB",
+  "LCNB", "LMM", "SFT", "LBB", "VCBLAO", "LOCA.JDB", "FINA.LBB",
+];
+
 const DEV_PERSONAS: DevPersona[] = [
-  { subject: "LA-07", role: "LAPNET Admin", name: "Jamie Vale", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: true, isBankAdmin: false, canReview: true, canApprove: true, canManageLists: true, canManageUsers: true, canManageWhatsApp: true },
-  { subject: "SUP-02", role: "Supervisor", name: "Sam Upton", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: true, canApprove: true, canManageLists: true, canManageUsers: false, canManageWhatsApp: true },
-  { subject: "AN-01", role: "Analyst", name: "Alex North", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: true, canApprove: false, canManageLists: true, canManageUsers: false, canManageWhatsApp: false },
-  { subject: "SR-05", role: "SRE", name: "Sky Reed", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: true },
-  { subject: "AU-06", role: "Auditor", name: "Avery Urban", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: false },
-  { subject: "ML-04", role: "ML specialist", name: "Micah Lane", organization: "LAPNET", members: ["BCEL", "LDB", "JDB", "APB"], isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: false },
+  { subject: "LA-07", role: "LAPNET Admin", name: "Jamie Vale", organization: "LAPNET", members: ALL_LAPNET_MEMBERS, isInternal: true, isAdmin: true, isBankAdmin: false, canReview: true, canApprove: true, canManageLists: true, canManageUsers: true, canManageWhatsApp: true },
+  { subject: "SUP-02", role: "Supervisor", name: "Sam Upton", organization: "LAPNET", members: ALL_LAPNET_MEMBERS, isInternal: true, isAdmin: false, isBankAdmin: false, canReview: true, canApprove: true, canManageLists: true, canManageUsers: false, canManageWhatsApp: true },
+  { subject: "AN-01", role: "Analyst", name: "Alex North", organization: "LAPNET", members: ALL_LAPNET_MEMBERS, isInternal: true, isAdmin: false, isBankAdmin: false, canReview: true, canApprove: false, canManageLists: true, canManageUsers: false, canManageWhatsApp: false },
+  { subject: "SR-05", role: "SRE", name: "Sky Reed", organization: "LAPNET", members: ALL_LAPNET_MEMBERS, isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: true },
+  { subject: "AU-06", role: "Auditor", name: "Avery Urban", organization: "LAPNET", members: ALL_LAPNET_MEMBERS, isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: false },
+  { subject: "ML-04", role: "ML specialist", name: "Micah Lane", organization: "LAPNET", members: ALL_LAPNET_MEMBERS, isInternal: true, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: false },
   { subject: "BA-08", role: "Bank Admin", name: "Taylor Brook", organization: "BCEL", members: ["BCEL"], isInternal: false, isAdmin: false, isBankAdmin: true, canReview: false, canApprove: false, canManageLists: false, canManageUsers: true, canManageWhatsApp: true },
   { subject: "MB-03", role: "Member bank staff", name: "Morgan Brook", organization: "BCEL", members: ["BCEL"], isInternal: false, isAdmin: false, isBankAdmin: false, canReview: false, canApprove: false, canManageLists: false, canManageUsers: false, canManageWhatsApp: false },
 ];
