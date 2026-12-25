@@ -193,6 +193,8 @@ type Wave3Evaluator struct {
 	lastAlertEpoch         map[string]int64
 	inqTransferRefMatches  int64
 	bankOutageSuppressions int64
+	graphEdgesIndexed      int64
+	graphNodeRoles         map[string]uint8 // bit 1 = sender, bit 2 = receiver (edges >= graphMinLak)
 }
 
 func NewWave3Evaluator(policy *Wave3Policy) *Wave3Evaluator {
@@ -217,6 +219,7 @@ func NewWave3Evaluator(policy *Wave3Policy) *Wave3Evaluator {
 		inChain:        map[string][]chainState{},
 		dailyEdges:     map[string]*dailyEdgeAgg{},
 		lastAlertEpoch: map[string]int64{},
+		graphNodeRoles: map[string]uint8{},
 	}
 	for _, m := range policy.Members {
 		e.memberSet[m] = true
@@ -240,6 +243,8 @@ func isWave3InfraOutageCode(res string) bool {
 	for _, tok := range []string{
 		"TEMPORARY_DOWN", "ITMX", "TIMEOUT", "EXPIRE",
 		"UNAVAILABLE", "PROCESSING", "BEING_PROCESS", "CONNECTION", "NETWORK",
+		"INTERNAL_ERROR", "ALREADY PAID", "ALREADY_PAID",
+		"FULLNAME IS NOT ENGLISH", "QR_NOT_FOUND", "BARCODE DOES NOT EXIST", "QR_PAYMENT_INACTIVE",
 	} {
 		if strings.Contains(u, tok) {
 			return true
@@ -501,6 +506,9 @@ func (e *Wave3Evaluator) EvaluateTransfer(ev Wave3TransferEvent) Wave3Decision {
 	// --- GRAPH RULES (R041, R042, C006 + R044 daily accumulator) ---
 	// Strictly successful, non-reversed, non-resettled LAK transfers >= graphMinLak between distinct accounts.
 	if isSuccess && ccy == "LAK" && ev.AmountMinor >= e.policy.GraphMinLak*100 && sHash != "" && rHash != "" && sHash != rHash {
+		e.graphEdgesIndexed++
+		e.graphNodeRoles[sHash] |= 1
+		e.graphNodeRoles[rHash] |= 2
 		// Record into daily off-path graph accumulator for R044 (skip allowlisted hubs)
 		if !sAllowed && !rAllowed && ev.AmountMinor >= e.policy.R044MinEdgeLak*100 {
 			ek := sHash + "|" + rHash

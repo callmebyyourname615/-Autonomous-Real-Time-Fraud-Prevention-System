@@ -37,9 +37,12 @@ type Wave3BacktestReport struct {
 	HoldoutDays               []string           `json:"holdoutDays"`
 	TotalTransfersEvaluated   int64              `json:"totalTransfersEvaluated"`
 	TotalInquiriesEvaluated   int64              `json:"totalInquiriesEvaluated"`
-	InquiryTransferRefMatches int64              `json:"inquiryTransferRefMatches"`
-	BankOutageSuppressions    int64              `json:"bankOutageSuppressions"`
-	GraphSnapshotAgeSecMax    int64              `json:"graphSnapshotAgeSecondsMax"`
+	InquiryTransferRefMatches  int64              `json:"inquiryTransferRefMatches"`
+	BankOutageSuppressions     int64              `json:"bankOutageSuppressions"`
+	GraphEdgesIndexed          int64              `json:"graphEdgesIndexed"`
+	GraphNodesIndexed          int                `json:"graphNodesIndexed"`
+	GraphBidirectionalAccounts int                `json:"graphBidirectionalAccounts"`
+	GraphSnapshotAgeSecMax     int64              `json:"graphSnapshotAgeSecondsMax"`
 	TotalScore100Alerts       int64              `json:"totalScore100Alerts"`
 	TotalCooldownSuppressed   int64              `json:"totalCooldownSuppressed"`
 	Draft                     Wave1SplitMetrics  `json:"draft"`
@@ -547,21 +550,31 @@ func BacktestWave3TSV(exportDir string, policyBytes []byte, draftDaysArg int, ve
 		})
 	}
 
+	biNodes := 0
+	for _, role := range eval.graphNodeRoles {
+		if role == 3 {
+			biNodes++
+		}
+	}
+
 	return &Wave3BacktestReport{
-		Contract:                  Wave3BacktestContract,
-		RulesContract:             Wave3RulesContract,
-		GeneratedAtUtc:            time.Now().UTC(),
-		PolicyVersion:             policy.Version,
-		PolicySHA256:              policySHA,
-		PolicyPurpose:             policy.Purpose,
-		TotalDays:                 len(dates),
-		DraftDays:                 draftDays,
-		HoldoutDays:               holdoutDays,
-		TotalTransfersEvaluated:   draftAcc.tx + holdAcc.tx,
-		TotalInquiriesEvaluated:   draftAcc.inq + holdAcc.inq,
-		InquiryTransferRefMatches: eval.inqTransferRefMatches,
-		BankOutageSuppressions:    eval.bankOutageSuppressions,
-		GraphSnapshotAgeSecMax:    maxGraphAge,
+		Contract:                   Wave3BacktestContract,
+		RulesContract:              Wave3RulesContract,
+		GeneratedAtUtc:             time.Now().UTC(),
+		PolicyVersion:              policy.Version,
+		PolicySHA256:               policySHA,
+		PolicyPurpose:              policy.Purpose,
+		TotalDays:                  len(dates),
+		DraftDays:                  draftDays,
+		HoldoutDays:                holdoutDays,
+		TotalTransfersEvaluated:    draftAcc.tx + holdAcc.tx,
+		TotalInquiriesEvaluated:    draftAcc.inq + holdAcc.inq,
+		InquiryTransferRefMatches:  eval.inqTransferRefMatches,
+		BankOutageSuppressions:     eval.bankOutageSuppressions,
+		GraphEdgesIndexed:          eval.graphEdgesIndexed,
+		GraphNodesIndexed:          len(eval.graphNodeRoles),
+		GraphBidirectionalAccounts: biNodes,
+		GraphSnapshotAgeSecMax:     maxGraphAge,
 		TotalScore100Alerts:       totalAlerts,
 		TotalCooldownSuppressed:   draftAcc.suppr + holdAcc.suppr,
 		Draft:                     buildSplit(draftDays, draftAcc),
