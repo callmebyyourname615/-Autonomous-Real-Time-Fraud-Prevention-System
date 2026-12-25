@@ -7,7 +7,8 @@ import { PortalGovAdminService } from "./portal/intelligence-governance";
 import { PortalInvestigationsService } from "./portal/investigations";
 import { PortalOperationsService } from "./portal/operations";
 import { ShadowRulesPortalService } from "./portal/shadow-rules-service";
-import { WaCaller, WaHttpError, WhatsAppPortalService } from "./portal/whatsapp";
+import { WaCaller, WaHttpError } from "./portal/whatsapp";
+import { WahaWhatsAppPortalService } from "./portal/whatsapp-waha";
 
 /**
  * Zero-dependency loopback-only (`127.0.0.1`) Core Portal BFF + optional MonitorPortal static UI server.
@@ -184,7 +185,12 @@ function start() {
 
   const auditStore = new PortalAuditStore(stateDir ? join(stateDir, "audit.jsonl") : undefined);
   const idemLedger = new IdempotencyLedger();
-  const waService = new WhatsAppPortalService(process.env.LMPS_WA_STATE_FILE ?? (stateDir ? join(stateDir, "wa.json") : undefined));
+  const waService = new WahaWhatsAppPortalService(
+    process.env.LMPS_WAHA_URL || "http://127.0.0.1:3080",
+    process.env.LMPS_WAHA_API_KEY || "",
+    process.env.LMPS_WA_STATE_FILE ?? (stateDir ? join(stateDir, "wa-live.json") : undefined),
+    process.env.LMPS_WAHA_SESSION || "default",
+  );
   const opsService = new PortalOperationsService(auditStore, idemLedger, stateDir ? join(stateDir, "ops.json") : undefined);
   const invService = new PortalInvestigationsService(auditStore, idemLedger, stateDir ? join(stateDir, "inv.json") : undefined);
   const govService = new PortalGovAdminService(auditStore, idemLedger, stateDir ? join(stateDir, "gov.json") : undefined);
@@ -205,54 +211,53 @@ function start() {
     const csrf = typeof req.headers["x-csrf-token"] === "string" ? req.headers["x-csrf-token"] : "";
 
     try {
-      // --- PC08: WhatsApp 12 endpoints (/api/portal/whatsapp*) ---
+      // --- PC08: WhatsApp 12 endpoints (/api/portal/whatsapp*) backed by live WAHA gateway (zero mock) ---
       if (pathname === "/api/portal/whatsapp" || pathname.startsWith("/api/portal/whatsapp/")) {
         const sub = pathname.slice("/api/portal/whatsapp".length);
         try {
           if (method === "GET" && (sub === "" || sub === "/")) {
             const s = getOrDefaultSession(req, res);
-            return sendJson(res, 200, waService.bootstrap(toWaCaller(s), url.searchParams.get("bank") || "All permitted members"), requestId);
+            return sendJson(res, 200, await waService.bootstrap(toWaCaller(s), url.searchParams.get("bank") || "All permitted members"), requestId);
           }
           if (method === "POST" && sub === "/sessions") {
             const body = await readJsonBody(req);
-            return sendJson(res, 201, waService.beginSession(toWaCaller(requireSession(req)), csrf, body), requestId);
+            return sendJson(res, 201, await waService.beginSession(toWaCaller(requireSession(req)), csrf, body), requestId);
           }
           let m: RegExpMatchArray | null;
           if ((m = sub.match(/^\/sessions\/([^/]+)$/))) {
             const id = decodeURIComponent(m[1]);
-            if (method === "GET") return sendJson(res, 200, waService.getSession(toWaCaller(requireSession(req)), id), requestId);
+            if (method === "GET") return sendJson(res, 200, await waService.getSession(toWaCaller(requireSession(req)), id), requestId);
             if (method === "DELETE") {
-              waService.cancelSession(toWaCaller(requireSession(req)), csrf, id);
-              res.statusCode = 204;
-              return res.end();
+              await waService.cancelSession(toWaCaller(requireSession(req)), csrf, id);
+              return sendJson(res, 200, { cancelled: true }, requestId);
             }
           }
           if (method === "POST" && (m = sub.match(/^\/sessions\/([^/]+)\/refresh$/))) {
-            return sendJson(res, 200, waService.refreshSession(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1])), requestId);
+            return sendJson(res, 200, await waService.refreshSession(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1])), requestId);
           }
           if (method === "GET" && (m = sub.match(/^\/connections\/([^/]+)\/destinations$/))) {
-            return sendJson(res, 200, waService.getDestinations(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
+            return sendJson(res, 200, await waService.getDestinations(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
           }
           if (method === "GET" && (m = sub.match(/^\/connections\/([^/]+)\/configuration$/))) {
-            return sendJson(res, 200, waService.getConfiguration(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
+            return sendJson(res, 200, await waService.getConfiguration(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
           }
           if (method === "PUT" && (m = sub.match(/^\/connections\/([^/]+)\/configuration\/destinations$/))) {
             const body = await readJsonBody(req);
-            return sendJson(res, 200, waService.saveDestinations(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
+            return sendJson(res, 200, await waService.saveDestinations(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
           }
           if (method === "PUT" && (m = sub.match(/^\/connections\/([^/]+)\/configuration\/automation$/))) {
             const body = await readJsonBody(req);
-            return sendJson(res, 200, waService.setAutomation(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
+            return sendJson(res, 200, await waService.setAutomation(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
           }
           if (method === "POST" && (m = sub.match(/^\/connections\/([^/]+)\/disconnect$/))) {
-            return sendJson(res, 200, waService.disconnect(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1])), requestId);
+            return sendJson(res, 200, await waService.disconnect(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1])), requestId);
           }
           if (method === "POST" && (m = sub.match(/^\/connections\/([^/]+)\/test-messages$/))) {
             const body = await readJsonBody(req);
-            return sendJson(res, 200, waService.sendTest(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
+            return sendJson(res, 200, await waService.sendTest(toWaCaller(requireSession(req)), csrf, decodeURIComponent(m[1]), body), requestId);
           }
           if (method === "GET" && (m = sub.match(/^\/test-messages\/([^/]+)$/))) {
-            return sendJson(res, 200, waService.getTestStatus(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
+            return sendJson(res, 200, await waService.getTestStatus(toWaCaller(requireSession(req)), decodeURIComponent(m[1])), requestId);
           }
           return sendJson(res, 404, { code: "unavailable" }, requestId);
         } catch (err) {

@@ -1,0 +1,600 @@
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import {
+  WaCaller,
+  WaConfiguration,
+  WaConnection,
+  WaDestination,
+  WaHttpError,
+  WaProvider,
+  WaSession,
+  WaTestRun,
+} from "./whatsapp";
+
+/**
+ * Real zero-mock WhatsApp Portal Service backed by a live WAHA (WhatsApp HTTP API) gateway.
+ * - Zero hardcoded/fake connections, phone numbers, groups, or placeholder QR codes.
+ * - Returns real scannable WhatsApp Web QR PNGs from WAHA, real linked WhatsApp groups,
+ *   real disconnect/logout, and sends real test messages via WAHA `/api/sendText`.
+ * - Enforces all PC08 invariants: CSRF, scope checks, atomic revision 409, masked phone only,
+ *   and pausing automation whenever destinations change or account disconnects.
+ */
+
+type LiveConfigState = {
+  bankByConnection: Record<string, string>;
+  configurations: Record<string, WaConfiguration>;
+  testRuns: Record<string, WaTestRun & { bankId: string }>;
+};
+
+type LiveQrSession = {
+  id: string;
+  providerId: string;
+  wahaSession: string;
+  bankId: string;
+  actorSubject: string;
+  expiresAt: string;
+  cancelled: boolean;
+  wasConnectedBefore: boolean;
+};
+
+const PROVIDER: WaProvider = {
+  id: "waha-live",
+  name: "WhatsApp Web Gateway",
+  capabilities: {
+    qrLogin: true,
+    groups: true,
+    automaticMessages: true,
+    testMessages: true,
+  },
+};
+
+const DEFAULT_WAHA_SESSION = "default";
+
+const safeEqual = (a: string, b: string) =>
+  a.length > 0 && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+function maskPhoneFromWid(raw: unknown): string {
+  const digits = String(raw ?? "").replace(/@.*$/, "").replace(/\D/g, "");
+  const last4 = digits.slice(-4) || "0000";
+  return `•••• ${last4}`;
+}
+
+export class WahaWhatsAppPortalService {
+  private readonly wahaUrl: string;
+  private readonly wahaApiKey: string;
+  private readonly wahaSessionName: string;
+  private readonly sessions = new Map<string, LiveQrSession>();
+  private state: LiveConfigState;
+
+  constructor(
+    wahaUrl: string,
+    wahaApiKey = "",
+    private readonly stateFile?: string,
+    wahaSessionName = DEFAULT_WAHA_SESSION,
+  ) {
+    this.wahaUrl = wahaUrl.replace(/\/+$/, "");
+    this.wahaApiKey = wahaApiKey;
+    this.wahaSessionName = wahaSessionName;
+    this.state = this.loadState();
+  }
+
+  private loadState(): LiveConfigState {
+    if (this.stateFile && existsSync(this.stateFile)) {
+      try {
+        const parsed = JSON.parse(readFileSync(this.stateFile, "utf8")) as Partial<LiveConfigState>;
+        return {
+          bankByConnection: parsed.bankByConnection ?? {},
+          configurations: parsed.configurations ?? {},
+          testRuns: parsed.testRuns ?? {},
+        };
+      } catch {
+        // Fall back to empty zero-mock state
+      }
+    }
+    return { bankByConnection: {}, configurations: {}, testRuns: {} };
+  }
+
+  private saveState(): void {
+    if (!this.stateFile) return;
+    mkdirSync(dirname(this.stateFile), { recursive: true });
+    writeFileSync(this.stateFile, JSON.stringify(this.state, null, 2), { encoding: "utf8", mode: 0o600 });
+  }
+
+  private nextRevision(prev: string): string {
+    const n = Number(prev.replace(/^rev-/, "").split("-")[0]) || 0;
+    return `rev-${n + 1}-${randomBytes(3).toString("hex")}`;
+  }
+
+  private checkCsrf(caller: WaCaller, headerToken: string | undefined): void {
+    if (!headerToken || !safeEqual(headerToken, caller.csrfToken)) {
+      throw new WaHttpError(403, "forbidden");
+    }
+  }
+
+  private checkManage(caller: WaCaller): void {
+    if (!caller.canManage) throw new WaHttpError(403, "forbidden");
+  }
+
+  private isBankPermitted(caller: WaCaller, bank: string): boolean {
+    if (bank === "All permitted members") return caller.members.length > 0;
+    return caller.members.includes(bank);
+  }
+
+  private wahaHeaders(extra: Record<string, string> = {}): Record<string, string> {
+    return {
+      ...(this.wahaApiKey ? { "X-Api-Key": this.wahaApiKey } : {}),
+      ...extra,
+    };
+  }
+
+  private async wahaJson(method: string, path: string, body?: unknown, timeoutMs = 8000): Promise<{ status: number; data: any }> {
+    let res: Response;
+    try {
+      res = await fetch(`${this.wahaUrl}${path}`, {
+        method,
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: this.wahaHeaders({
+          Accept: "application/json",
+          ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        }),
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch {
+      throw new WaHttpError(503, "unavailable");
+    }
+    const text = await res.text();
+    let data: any = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = text;
+    }
+    return { status: res.status, data };
+  }
+
+  private async wahaQrPng(sessionName: string): Promise<string | null> {
+    try {
+      const res = await fetch(
+        `${this.wahaUrl}/api/${encodeURIComponent(sessionName)}/auth/qr?format=image`,
+        {
+          method: "GET",
+          signal: AbortSignal.timeout(6000),
+          headers: this.wahaHeaders({ Accept: "image/png" }),
+        },
+      );
+      if (!res.ok) return null;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 24 || buf.length > 1_500_000) return null;
+      // Verify PNG magic header (89 50 4E 47 0D 0A 1A 0A)
+      if (buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) return null;
+      return `data:image/png;base64,${buf.toString("base64")}`;
+    } catch {
+      return null;
+    }
+  }
+
+  private mapWahaSessionToConnection(raw: any): WaConnection | null {
+    if (!raw || typeof raw !== "object") return null;
+    const name = typeof raw.name === "string" && raw.name ? raw.name : this.wahaSessionName;
+    const wahaStatus = String(raw.status ?? "").toUpperCase();
+    // Do not list unlinked/empty brand-new sessions that have never connected
+    const me = raw.me && typeof raw.me === "object" ? raw.me : null;
+    if (!me && wahaStatus !== "WORKING" && !this.state.bankByConnection[name]) {
+      return null;
+    }
+    let status: WaConnection["status"] = "disconnected";
+    if (wahaStatus === "WORKING") status = "connected";
+    else if (wahaStatus === "SCAN_QR_CODE" || wahaStatus === "STARTING") status = "reconnect-required";
+    else if (wahaStatus === "FAILED") status = "failed";
+
+    const bankId = this.state.bankByConnection[name] ?? "BCEL";
+    const displayName =
+      (typeof me?.pushName === "string" && me.pushName.trim()) ||
+      (typeof me?.name === "string" && me.name.trim()) ||
+      `WhatsApp (${bankId})`;
+
+    return {
+      id: name,
+      providerId: PROVIDER.id,
+      bankId,
+      displayName,
+      maskedPhone: maskPhoneFromWid(me?.id ?? me?.phone ?? ""),
+      status,
+      lastActivityAt: new Date().toISOString(),
+    };
+  }
+
+  private async fetchLiveConnections(): Promise<WaConnection[]> {
+    const { status, data } = await this.wahaJson("GET", "/api/sessions?all=true");
+    if (status === 401 || status === 403) throw new WaHttpError(503, "unavailable");
+    if (status >= 500) throw new WaHttpError(503, "unavailable");
+    const list = Array.isArray(data) ? data : [];
+    const out: WaConnection[] = [];
+    for (const item of list) {
+      const conn = this.mapWahaSessionToConnection(item);
+      if (conn) out.push(conn);
+    }
+    return out;
+  }
+
+  private async getConnectionInScope(caller: WaCaller, connectionId: string): Promise<WaConnection> {
+    const conns = await this.fetchLiveConnections();
+    const conn = conns.find((c) => c.id === connectionId);
+    if (!conn) throw new WaHttpError(404, "unavailable");
+    if (!caller.members.includes(conn.bankId)) throw new WaHttpError(403, "forbidden");
+    return conn;
+  }
+
+  private ensureConfig(connectionId: string): WaConfiguration {
+    if (!this.state.configurations[connectionId]) {
+      this.state.configurations[connectionId] = {
+        connectionId,
+        destinationIds: [],
+        enabled: false,
+        revision: "rev-1",
+        updatedAt: new Date().toISOString(),
+        lastTest: null,
+      };
+      this.saveState();
+    }
+    return this.state.configurations[connectionId];
+  }
+
+  // 1. GET /api/portal/whatsapp?bank=<scope>
+  async bootstrap(caller: WaCaller, bankParam: string): Promise<Record<string, unknown>> {
+    const bank = bankParam || "All permitted members";
+    if (!this.isBankPermitted(caller, bank)) throw new WaHttpError(403, "forbidden");
+    const allConns = await this.fetchLiveConnections();
+    const connections = allConns.filter(
+      (c) => caller.members.includes(c.bankId) && (bank === "All permitted members" || c.bankId === bank),
+    );
+    return {
+      schemaVersion: 1,
+      environment: "production",
+      csrfToken: caller.csrfToken,
+      providers: [PROVIDER],
+      connections,
+    };
+  }
+
+  // 2. POST /api/portal/whatsapp/sessions
+  async beginSession(
+    caller: WaCaller,
+    csrfHeader: string | undefined,
+    body: { providerId?: unknown; connectionId?: unknown; bank?: unknown },
+  ): Promise<WaSession> {
+    this.checkCsrf(caller, csrfHeader);
+    this.checkManage(caller);
+    const providerId = typeof body.providerId === "string" ? body.providerId : "";
+    if (providerId !== PROVIDER.id) throw new WaHttpError(404, "unavailable");
+
+    let bank = typeof body.bank === "string" && body.bank ? body.bank : caller.members[0];
+    if (bank === "All permitted members") bank = caller.members[0];
+    if (!caller.members.includes(bank)) throw new WaHttpError(403, "forbidden");
+
+    const wahaSession =
+      typeof body.connectionId === "string" && body.connectionId
+        ? body.connectionId
+        : this.wahaSessionName;
+
+    // Remember which bank owns this WhatsApp session
+    this.state.bankByConnection[wahaSession] = bank;
+    this.saveState();
+
+    // Check current WAHA session state
+    const existing = await this.wahaJson("GET", `/api/sessions/${encodeURIComponent(wahaSession)}`);
+    const wasConnectedBefore = existing.status === 200 && String(existing.data?.status ?? "").toUpperCase() === "WORKING";
+
+    if (existing.status === 404) {
+      const created = await this.wahaJson("POST", "/api/sessions", { name: wahaSession, start: true });
+      if (created.status >= 400 && created.status !== 409 && created.status !== 422) {
+        throw new WaHttpError(503, "unavailable");
+      }
+    } else if (!wasConnectedBefore) {
+      await this.wahaJson("POST", `/api/sessions/${encodeURIComponent(wahaSession)}/start`, {});
+    }
+
+    const id = `wa-sess-${randomUUID()}`;
+    const expiresAt = new Date(Date.now() + 120_000).toISOString();
+    const rec: LiveQrSession = {
+      id,
+      providerId: PROVIDER.id,
+      wahaSession,
+      bankId: bank,
+      actorSubject: caller.subject,
+      expiresAt,
+      cancelled: false,
+      wasConnectedBefore,
+    };
+    this.sessions.set(id, rec);
+    return this.buildSessionDto(rec);
+  }
+
+  private async buildSessionDto(rec: LiveQrSession): Promise<WaSession> {
+    const instructions = [
+      "Open WhatsApp on your phone.",
+      "Tap Settings -> Linked Devices -> Link a Device.",
+      "Scan this live QR code to link your WhatsApp account.",
+    ];
+    if (rec.cancelled) {
+      return { id: rec.id, providerId: rec.providerId, state: "cancelled", expiresAt: rec.expiresAt, qrImageDataUrl: null, connection: null, instructions };
+    }
+    if (Date.parse(rec.expiresAt) <= Date.now()) {
+      return { id: rec.id, providerId: rec.providerId, state: "expired", expiresAt: rec.expiresAt, qrImageDataUrl: null, connection: null, instructions };
+    }
+
+    const { status, data } = await this.wahaJson("GET", `/api/sessions/${encodeURIComponent(rec.wahaSession)}`);
+    if (status >= 500) {
+      return { id: rec.id, providerId: rec.providerId, state: "failed", expiresAt: rec.expiresAt, qrImageDataUrl: null, connection: null, instructions };
+    }
+    const wahaStatus = String(data?.status ?? "").toUpperCase();
+    if (wahaStatus === "WORKING") {
+      const conn = this.mapWahaSessionToConnection(data);
+      if (conn) {
+        this.ensureConfig(conn.id);
+        return { id: rec.id, providerId: rec.providerId, state: "connected", expiresAt: rec.expiresAt, qrImageDataUrl: null, connection: conn, instructions };
+      }
+    }
+    if (wahaStatus === "SCAN_QR_CODE") {
+      const qr = await this.wahaQrPng(rec.wahaSession);
+      if (qr) {
+        return { id: rec.id, providerId: rec.providerId, state: "waiting-scan", expiresAt: rec.expiresAt, qrImageDataUrl: qr, connection: null, instructions };
+      }
+    }
+    if (wahaStatus === "FAILED") {
+      return { id: rec.id, providerId: rec.providerId, state: "failed", expiresAt: rec.expiresAt, qrImageDataUrl: null, connection: null, instructions };
+    }
+    // STARTING or waiting for QR PNG to render
+    return { id: rec.id, providerId: rec.providerId, state: "waiting-qr", expiresAt: rec.expiresAt, qrImageDataUrl: null, connection: null, instructions };
+  }
+
+  private getStoredSession(caller: WaCaller, sessionId: string): LiveQrSession {
+    const rec = this.sessions.get(sessionId);
+    if (!rec) throw new WaHttpError(404, "unavailable");
+    if (rec.actorSubject !== caller.subject || !caller.members.includes(rec.bankId)) {
+      throw new WaHttpError(403, "forbidden");
+    }
+    return rec;
+  }
+
+  // 3. GET /api/portal/whatsapp/sessions/:id
+  async getSession(caller: WaCaller, sessionId: string): Promise<WaSession> {
+    return this.buildSessionDto(this.getStoredSession(caller, sessionId));
+  }
+
+  // 4. POST /api/portal/whatsapp/sessions/:id/refresh
+  async refreshSession(caller: WaCaller, csrfHeader: string | undefined, sessionId: string): Promise<WaSession> {
+    this.checkCsrf(caller, csrfHeader);
+    this.checkManage(caller);
+    const prev = this.getStoredSession(caller, sessionId);
+    prev.cancelled = true;
+    if (!prev.wasConnectedBefore) {
+      await this.wahaJson("POST", `/api/sessions/${encodeURIComponent(prev.wahaSession)}/restart`, {}).catch(() => null);
+    }
+    const id = `wa-sess-${randomUUID()}`;
+    const fresh: LiveQrSession = {
+      id,
+      providerId: prev.providerId,
+      wahaSession: prev.wahaSession,
+      bankId: prev.bankId,
+      actorSubject: caller.subject,
+      expiresAt: new Date(Date.now() + 120_000).toISOString(),
+      cancelled: false,
+      wasConnectedBefore: prev.wasConnectedBefore,
+    };
+    this.sessions.set(id, fresh);
+    return this.buildSessionDto(fresh);
+  }
+
+  // 5. DELETE /api/portal/whatsapp/sessions/:id
+  async cancelSession(caller: WaCaller, csrfHeader: string | undefined, sessionId: string): Promise<void> {
+    this.checkCsrf(caller, csrfHeader);
+    this.checkManage(caller);
+    const rec = this.getStoredSession(caller, sessionId);
+    rec.cancelled = true;
+    // Never stop an already connected account when cancelling a QR dialog
+    if (!rec.wasConnectedBefore) {
+      await this.wahaJson("POST", `/api/sessions/${encodeURIComponent(rec.wahaSession)}/stop`, {}).catch(() => null);
+    }
+  }
+
+  // 6. GET /api/portal/whatsapp/connections/:id/destinations
+  async getDestinations(caller: WaCaller, connectionId: string): Promise<{ destinations: WaDestination[] }> {
+    const conn = await this.getConnectionInScope(caller, connectionId);
+    if (conn.status !== "connected") return { destinations: [] };
+
+    // Try WAHA `/api/{session}/groups` first, fallback to `/api/{session}/chats` filtered to `@g.us`
+    let list: any[] = [];
+    const gRes = await this.wahaJson("GET", `/api/${encodeURIComponent(conn.id)}/groups?limit=100`);
+    if (gRes.status === 200 && Array.isArray(gRes.data)) {
+      list = gRes.data;
+    } else if (gRes.status === 200 && gRes.data && typeof gRes.data === "object") {
+      list = Object.values(gRes.data);
+    } else {
+      const cRes = await this.wahaJson("GET", `/api/${encodeURIComponent(conn.id)}/chats?limit=100`);
+      if (cRes.status === 200 && Array.isArray(cRes.data)) {
+        list = cRes.data.filter((c: any) => String(c?.id?._serialized ?? c?.id ?? "").endsWith("@g.us"));
+      }
+    }
+
+    const destinations: WaDestination[] = [];
+    const seen = new Set<string>();
+    for (const item of list) {
+      const jid = String(item?.id?._serialized ?? item?.id ?? item?.JID ?? "").trim();
+      if (!jid || seen.has(jid)) continue;
+      seen.add(jid);
+      const name = String(item?.subject ?? item?.name ?? item?.Name ?? jid).trim().slice(0, 160);
+      destinations.push({ id: jid, name, access: "available" });
+    }
+    return { destinations };
+  }
+
+  // 7. GET /api/portal/whatsapp/connections/:id/configuration
+  async getConfiguration(caller: WaCaller, connectionId: string): Promise<WaConfiguration> {
+    await this.getConnectionInScope(caller, connectionId);
+    return this.ensureConfig(connectionId);
+  }
+
+  // 8. PUT /api/portal/whatsapp/connections/:id/configuration/destinations
+  async saveDestinations(
+    caller: WaCaller,
+    csrfHeader: string | undefined,
+    connectionId: string,
+    body: { destinationIds?: unknown; revision?: unknown },
+  ): Promise<WaConfiguration> {
+    this.checkCsrf(caller, csrfHeader);
+    this.checkManage(caller);
+    const conn = await this.getConnectionInScope(caller, connectionId);
+    if (conn.status !== "connected") throw new WaHttpError(409, "disconnected");
+
+    const cfg = this.ensureConfig(connectionId);
+    if (typeof body.revision !== "string" || body.revision !== cfg.revision) {
+      throw new WaHttpError(409, "conflict");
+    }
+    if (!Array.isArray(body.destinationIds) || !body.destinationIds.every((x) => typeof x === "string" && x.length > 0)) {
+      throw new WaHttpError(400, "failed");
+    }
+    const ids = [...new Set(body.destinationIds)];
+    const { destinations } = await this.getDestinations(caller, connectionId);
+    for (const id of ids) {
+      if (!destinations.some((d) => d.id === id && d.access === "available")) {
+        throw new WaHttpError(409, "destination-lost");
+      }
+    }
+
+    const next: WaConfiguration = {
+      ...cfg,
+      destinationIds: ids,
+      enabled: false, // Changing destinations ALWAYS pauses automation
+      revision: this.nextRevision(cfg.revision),
+      updatedAt: new Date().toISOString(),
+    };
+    this.state.configurations[connectionId] = next;
+    this.saveState();
+    return next;
+  }
+
+  // 9. PUT /api/portal/whatsapp/connections/:id/configuration/automation
+  async setAutomation(
+    caller: WaCaller,
+    csrfHeader: string | undefined,
+    connectionId: string,
+    body: { enabled?: unknown; revision?: unknown },
+  ): Promise<WaConfiguration> {
+    this.checkCsrf(caller, csrfHeader);
+    this.checkManage(caller);
+    const conn = await this.getConnectionInScope(caller, connectionId);
+    const cfg = this.ensureConfig(connectionId);
+    if (typeof body.revision !== "string" || body.revision !== cfg.revision) {
+      throw new WaHttpError(409, "conflict");
+    }
+    if (typeof body.enabled !== "boolean") throw new WaHttpError(400, "failed");
+    if (body.enabled) {
+      if (conn.status !== "connected") throw new WaHttpError(409, "disconnected");
+      if (cfg.destinationIds.length === 0) throw new WaHttpError(409, "destination-lost");
+      const { destinations } = await this.getDestinations(caller, connectionId);
+      for (const id of cfg.destinationIds) {
+        if (!destinations.some((d) => d.id === id && d.access === "available")) {
+          throw new WaHttpError(409, "destination-lost");
+        }
+      }
+    }
+    const next: WaConfiguration = {
+      ...cfg,
+      enabled: body.enabled,
+      revision: this.nextRevision(cfg.revision),
+      updatedAt: new Date().toISOString(),
+    };
+    this.state.configurations[connectionId] = next;
+    this.saveState();
+    return next;
+  }
+
+  // 10. POST /api/portal/whatsapp/connections/:id/disconnect
+  async disconnect(caller: WaCaller, csrfHeader: string | undefined, connectionId: string): Promise<WaConnection> {
+    this.checkCsrf(caller, csrfHeader);
+    this.checkManage(caller);
+    const conn = await this.getConnectionInScope(caller, connectionId);
+    await this.wahaJson("POST", `/api/sessions/${encodeURIComponent(conn.id)}/logout`, {}).catch(() => null);
+    await this.wahaJson("POST", `/api/sessions/${encodeURIComponent(conn.id)}/stop`, {}).catch(() => null);
+    const cfg = this.ensureConfig(connectionId);
+    this.state.configurations[connectionId] = {
+      ...cfg,
+      enabled: false,
+      revision: this.nextRevision(cfg.revision),
+      updatedAt: new Date().toISOString(),
+    };
+    this.saveState();
+    return { ...conn, status: "disconnected", lastActivityAt: new Date().toISOString() };
+  }
+
+  // 11. POST /api/portal/whatsapp/connections/:id/test-messages
+  async sendTest(
+    caller: WaCaller,
+    csrfHeader: string | undefined,
+    connectionId: string,
+    body: { destinationIds?: unknown; revision?: unknown; requestId?: unknown },
+  ): Promise<WaTestRun> {
+    this.checkCsrf(caller, csrfHeader);
+    this.checkManage(caller);
+    const conn = await this.getConnectionInScope(caller, connectionId);
+    if (conn.status !== "connected") throw new WaHttpError(409, "disconnected");
+    const cfg = this.ensureConfig(connectionId);
+    if (typeof body.revision !== "string" || body.revision !== cfg.revision) {
+      throw new WaHttpError(409, "conflict");
+    }
+    if (typeof body.requestId !== "string" || !body.requestId || body.requestId.length > 128) {
+      throw new WaHttpError(400, "failed");
+    }
+    const existing = this.state.testRuns[body.requestId];
+    if (existing) {
+      if (existing.connectionId !== connectionId) throw new WaHttpError(409, "conflict");
+      const { bankId: _b, ...pub } = existing;
+      return pub;
+    }
+    if (!Array.isArray(body.destinationIds) || body.destinationIds.length === 0) {
+      throw new WaHttpError(400, "failed");
+    }
+    const ids = [...new Set(body.destinationIds.filter((x): x is string => typeof x === "string" && x.length > 0))];
+    const { destinations } = await this.getDestinations(caller, connectionId);
+    for (const id of ids) {
+      if (!destinations.some((d) => d.id === id && d.access === "available")) {
+        throw new WaHttpError(409, "destination-lost");
+      }
+    }
+
+    let okCount = 0;
+    const text = `[LMPS Secure] Alert-only WhatsApp test (${conn.bankId}) · ${new Date().toISOString()}`;
+    for (const chatId of ids) {
+      const sent = await this.wahaJson("POST", "/api/sendText", {
+        session: conn.id,
+        chatId,
+        text,
+      });
+      if (sent.status >= 200 && sent.status < 300) okCount++;
+    }
+
+    const status: WaTestRun["status"] = okCount === ids.length ? "accepted" : okCount > 0 ? "unknown" : "failed";
+    const run: WaTestRun = {
+      requestId: body.requestId,
+      connectionId,
+      destinationIds: ids,
+      status,
+      updatedAt: new Date().toISOString(),
+    };
+    this.state.testRuns[run.requestId] = { ...run, bankId: conn.bankId };
+    this.state.configurations[connectionId] = { ...cfg, lastTest: run };
+    this.saveState();
+    return run;
+  }
+
+  // 12. GET /api/portal/whatsapp/test-messages/:requestId
+  async getTestStatus(caller: WaCaller, requestId: string): Promise<WaTestRun> {
+    const rec = this.state.testRuns[requestId];
+    if (!rec) throw new WaHttpError(404, "unavailable");
+    if (!caller.members.includes(rec.bankId)) throw new WaHttpError(403, "forbidden");
+    const { bankId: _b, ...pub } = rec;
+    return pub;
+  }
+}
