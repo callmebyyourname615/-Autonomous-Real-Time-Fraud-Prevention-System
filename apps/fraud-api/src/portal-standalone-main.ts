@@ -114,7 +114,8 @@ function setSecurityHeaders(res: ServerResponse): void {
 
 function sendJson(res: ServerResponse, status: number, payload: unknown, requestId?: string): void {
   setSecurityHeaders(res);
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.setHeader("Pragma", "no-cache");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   if (requestId) res.setHeader("X-Request-Id", requestId);
   res.statusCode = status;

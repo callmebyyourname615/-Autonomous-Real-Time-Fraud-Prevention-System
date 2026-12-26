@@ -253,10 +253,10 @@ export class ShadowRulesPortalService {
   }
 
   async listShadowObservations(members: string[], limit = 100) {
-    // Share one unified 200-row cache across stream/reversals/members/latency so concurrent requests spawn 1 worker max.
+    // Share one unified 200-row cache (1.5s TTL) so 2s real-time polling always gets fresh synced txns with 1 worker max.
     const raw = await this.cached(
       "shadow-obs:200",
-      8000,
+      1500,
       async () => {
         const live = await this.runWorkerAction(
           "list-shadow-observations",
