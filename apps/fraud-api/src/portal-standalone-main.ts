@@ -201,6 +201,7 @@ function start() {
   const merchantCandidatesFile = stateDir ? join(stateDir, "merchant-candidates.json") : undefined;
   const mlSummaryFile = stateDir ? join(stateDir, "core-ml-summary.json") : undefined;
   const graphSummaryFile = stateDir ? join(stateDir, "core-graph-summary.json") : undefined;
+  const qualityReportFile = stateDir ? join(stateDir, "core-quality-report.json") : undefined;
   const trainingHistoryFile = stateDir ? join(stateDir, "training-history.jsonl") : undefined;
 
   type CoreFeedbackDoc = {
@@ -285,6 +286,7 @@ function start() {
   const readCoreTrainingSummary = () => readJsonOpt(trainingSummaryFile);
   const readCoreMLSummary = () => readJsonOpt(mlSummaryFile);
   const readCoreGraphSummary = () => readJsonOpt(graphSummaryFile);
+  const readCoreQualityReport = () => readJsonOpt(qualityReportFile);
   const readTrainingHistory = () => {
     if (!trainingHistoryFile || !existsSync(trainingHistoryFile)) return [];
     try {
@@ -456,19 +458,24 @@ function start() {
             coreTraining: readCoreTrainingSummary(),
             coreML: readCoreMLSummary(),
             coreGraph: readCoreGraphSummary(),
+            coreQuality: readCoreQualityReport(),
             coreFeedback: {
               updatedAtUtc: lastFeedbackDoc.updatedAtUtc,
               watchlistCount: lastFeedbackDoc.watchlistTokens.length,
               restrictedCount: lastFeedbackDoc.restrictedTokens.length,
               allowlistCount: lastFeedbackDoc.allowlistTokens.length,
             },
-            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE", "AI_ISOLATION_FOREST_128", "GRAPH_RISK_PROPAGATION"],
+            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE", "AI_ISOLATION_FOREST_128", "GRAPH_RISK_PROPAGATION", "SMURFING_AND_PEER_CLUSTERING", "ACTIVE_LEARNING_QUALITY"],
             staticPortalServed: Boolean(staticDir), ...SAFETY_ENVELOPE,
           }, requestId);
         }
         if (method === "GET" && sub === "/training/candidates") {
           getOrDefaultSession(req, res);
           return sendJson(res, 200, { ...readMerchantCandidates(), ...SAFETY_ENVELOPE }, requestId);
+        }
+        if (method === "GET" && sub === "/training/quality") {
+          getOrDefaultSession(req, res);
+          return sendJson(res, 200, { ...(readCoreQualityReport() ?? { contract: "lmps-core-quality-v1", driftStatus: "PENDING" }), ...SAFETY_ENVELOPE }, requestId);
         }
         if (method === "GET" && sub === "/training/history") {
           getOrDefaultSession(req, res);

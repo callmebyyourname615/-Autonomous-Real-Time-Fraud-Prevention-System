@@ -290,6 +290,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	}
 	evalW2 := NewWave2Evaluator(w2Pol)
 	evalW3 := NewWave3Evaluator(w3Pol)
+	sharpDet := NewAdvancedSharpDetector()
 
 	allMembers := strings.ToLower(strings.TrimSpace(os.Getenv("LMPS_SHADOW_ALL_MEMBERS"))) != "false"
 	if allMembers {
@@ -572,6 +573,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				}
 				evalW2.Prune(lastEpoch - 3600)
 				evalW3.Prune(lastEpoch - 3600)
+				sharpDet.Prune(lastEpoch - 3600)
 			}
 			lastDayLao = txDay
 			lastEpoch = txTime.Unix()
@@ -618,6 +620,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				behav.Snapshot.AnomalyScore = aiScore
 			}
 			d2 = evalW2.ApplyGraphRiskOverlay(graphRisk, w1Ev, d2)
+			d2 = evalW2.EvaluateAdvancedSharp(sharpDet, mlModel, w1Ev, behav.Snapshot, d2)
 			d2 = evalW2.AppendAlertFactCodes(w1Ev, d2, graphRisk)
 			behav.Snapshot.RuleScore = d2.Score
 			behav.Snapshot.MatchedRules = d2.MatchedRules

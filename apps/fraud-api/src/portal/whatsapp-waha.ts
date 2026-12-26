@@ -131,6 +131,8 @@ const LAO_PLAIN_RULE_EXPLANATIONS: Record<string, { title: string; why: string }
   C007: { title: "ບັນຊີງຽບດົນຮັບເງິນກ້ອນໃຫຍ່ແລ້ວແຕກຍ່ອຍກະຈາຍຕໍ່ທັນທີ", why: "ບັນຊີບໍ່ເຄື່ອນໄຫວດົນ ກັບມາຮັບເງິນພຸ່ງສູງແລ້ວແຍກໂອນອອກຫຼາຍບັນຊີທັນທີ" },
   A001: { title: "ພຶດຕິກຳການໂອນຜິດປົກກະຕິທຽບກັບປະຫວັດບັນຊີ", why: "ຍອດໂອນສູງກວ່າປະຫວັດການໃຊ້ງານເດີມຫຼາຍເທົ່າ ພ້ອມໂອນໄປທະນາຄານ/ຜູ້ຮັບໃໝ່ ຫຼື ນອກຊ່ວງເວລາໃຊ້ງານປົກກະຕິ" },
   A002: { title: "ຮູບແບບທຸລະກຳຜິດປົກກະຕິລະດັບສູງ", why: "ທຸລະກຳນີ້ມີລັກສະນະຜິດແຜກຈາກຮູບແບບການໂອນປົກກະຕິໃນເສັ້ນທາງທະນາຄານນີ້ຢ່າງຊັດເຈນ" },
+  A003: { title: "ບັນຊີໃໝ່ໂອນຍອດສູງຜິດປົກກະຕິໃນເສັ້ນທາງນີ້", why: "ບັນຊີທີ່ຍັງບໍ່ມີປະຫວັດເດີມ ສັ່ງໂອນຍອດສູງເກີນຄ່າປົກກະຕິຂອງເສັ້ນທາງທະນາຄານນີ້ຫຼາຍເທົ່າ" },
+  A004: { title: "ຊອຍຍອດໂອນຫຼົບເພດານ ຫຼື ຜ່ານເງິນໄວຂ້າມທະນາຄານ", why: "ຊອຍໂອນຍອດຕ່ຳກວ່າເພດານຫຼາຍຄັ້ງຕິດຕໍ່ກັນ ຫຼື ຮັບຈາກຫຼາຍທະນາຄານແລ້ວໂອນອອກທັນທີພາຍໃນ 10 ນາທີ" },
 };
 
 const LAO_ML_DRIVER_LABELS: Record<string, string> = {
@@ -231,6 +233,8 @@ const LAO_SHORT_RULE_TITLES: Record<string, string> = {
   C007: "ບັນຊີງຽບດົນຮັບກ້ອນໃຫຍ່ແລ້ວແຕກຍ່ອຍ",
   A001: "ພຶດຕິກຳໂອນຜິດປົກກະຕິທຽບປະຫວັດ",
   A002: "ຮູບແບບທຸລະກຳຜິດປົກກະຕິ",
+  A003: "ບັນຊີໃໝ່ໂອນຍອດສູງຜິດປົກກະຕິ",
+  A004: "ຊອຍຍອດຫຼົບເພດານ/ຜ່ານເງິນໄວ",
 };
 
 function buildConciseRuleDetail(
@@ -386,6 +390,26 @@ function buildConciseRuleDetail(
       if (outBanks15) parts.push(`ປາຍທາງ: ${outBanks15}`);
       if (parts.length === 0 && uniqueDrivers.length > 0) return uniqueDrivers.slice(0, 2).join(" · ");
       return parts.join(" · ");
+    }
+    case "A003": {
+      const parts: string[] = [];
+      if (f.PEER_SLOT === "NIGHT") parts.push("ຊ່ວງເດິກ");
+      if (f.PEER_Z) parts.push(`ສູງກວ່າຄ່າເສັ້ນທາງ ${f.PEER_Z}x`);
+      if (amtMajor > 0) parts.push(`ຍອດ ${fmtLak(amtMajor)}`);
+      return parts.join(" · ");
+    }
+    case "A004": {
+      if (num("BRIDGE_IN_LAK") > 0 && num("BRIDGE_OUT_LAK") > 0) {
+        const b = fmtBankList(f.BRIDGE_BANKS);
+        const pct = num("BRIDGE_PCT") > 0 ? ` (${num("BRIDGE_PCT")}%)` : "";
+        return `ຮັບ ${fmtLak(num("BRIDGE_IN_LAK"))} ຈາກ ${num("BRIDGE_SEND")} ຜູ້ໂອນ${b ? ` (${b})` : ""} ➔ ໂອນອອກ ${fmtLak(num("BRIDGE_OUT_LAK"))}${pct} ໃນ 10 ນາທີ`;
+      }
+      if (num("SMURF_CNT") > 0) {
+        const b = fmtBankList(f.SMURF_BANKS);
+        const ceilTxt = num("SMURF_CEIL") > 0 ? ` ຕ່ຳກວ່າເພດານ ${fmtLak(num("SMURF_CEIL"))}` : "";
+        return `ຊອຍໂອນ ${num("SMURF_CNT")} ຄັ້ງ${ceilTxt} · ລວມ ${fmtLak(num("SMURF_LAK"))} ໃນ 30 ນາທີ${b ? ` · ປາຍທາງ: ${b}` : ""}`;
+      }
+      return "";
     }
     default:
       return "";

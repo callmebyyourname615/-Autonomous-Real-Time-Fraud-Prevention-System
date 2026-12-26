@@ -76,8 +76,9 @@ type CoreIForestModel struct {
 	CalibP95       float64                  `json:"calibP95"`
 	CalibP99       float64                  `json:"calibP99"`
 	CalibP999      float64                  `json:"calibP999"`
-	CorridorStats  map[string]CorridorStats `json:"corridorStats"`
-	Trees          [][]iTreeNode            `json:"trees"`
+	CorridorStats     map[string]CorridorStats `json:"corridorStats"`
+	CorridorSlotStats map[string]CorridorStats `json:"corridorSlotStats,omitempty"`
+	Trees             [][]iTreeNode            `json:"trees"`
 }
 
 type CoreMLSummary struct {
@@ -243,6 +244,7 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 
 	vecs := make([][iForestNumFeatures]float64, len(used))
 	corridorAmts := map[string][]float64{}
+	corridorSlotAmts := map[string][]float64{}
 	var means, stds [iForestNumFeatures]float64
 	var active [iForestNumFeatures]bool
 
@@ -256,6 +258,14 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 			ck := r.FromMember + "->" + r.ToMember
 			if len(corridorAmts[ck]) < 5000 {
 				corridorAmts[ck] = append(corridorAmts[ck], r.LogAmountLak)
+			}
+			slot := "DAY"
+			if r.IsNightHour == 1 {
+				slot = "NIGHT"
+			}
+			sk := ck + "|" + slot
+			if len(corridorSlotAmts[sk]) < 3000 {
+				corridorSlotAmts[sk] = append(corridorSlotAmts[sk], r.LogAmountLak)
 			}
 		}
 	}
@@ -280,29 +290,34 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 		}
 	}
 
-	// Corridor robust Median & MAD
-	cStats := make(map[string]CorridorStats, len(corridorAmts))
-	for ck, vals := range corridorAmts {
-		if len(vals) < 10 {
-			continue
+	// Corridor & Corridor x Day/Night Slot robust Median & MAD
+	computeRobustMap := func(src map[string][]float64) map[string]CorridorStats {
+		out := make(map[string]CorridorStats, len(src))
+		for ck, vals := range src {
+			if len(vals) < 10 {
+				continue
+			}
+			sort.Float64s(vals)
+			med := floatQuantile(vals, 0.5)
+			devs := make([]float64, len(vals))
+			for i, x := range vals {
+				devs[i] = math.Abs(x - med)
+			}
+			sort.Float64s(devs)
+			mad := floatQuantile(devs, 0.5)
+			if mad < 0.08 {
+				mad = 0.08
+			}
+			out[ck] = CorridorStats{
+				Median: math.Round(med*1000) / 1000,
+				MAD:    math.Round(mad*1000) / 1000,
+				Count:  len(vals),
+			}
 		}
-		sort.Float64s(vals)
-		med := floatQuantile(vals, 0.5)
-		devs := make([]float64, len(vals))
-		for i, x := range vals {
-			devs[i] = math.Abs(x - med)
-		}
-		sort.Float64s(devs)
-		mad := floatQuantile(devs, 0.5)
-		if mad < 0.08 {
-			mad = 0.08
-		}
-		cStats[ck] = CorridorStats{
-			Median: math.Round(med*1000) / 1000,
-			MAD:    math.Round(mad*1000) / 1000,
-			Count:  len(vals),
-		}
+		return out
 	}
+	cStats := computeRobustMap(corridorAmts)
+	cSlotStats := computeRobustMap(corridorSlotAmts)
 
 	sampleSz := iForestSampleSize
 	if len(vecs) < sampleSz {
@@ -327,11 +342,12 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 		TrainingRows:  len(vecs),
 		NumTrees:      iForestNumTrees,
 		SampleSize:    sampleSz,
-		FeatureMeans:  means,
-		FeatureStds:   stds,
-		FeatureActive: active,
-		CorridorStats: cStats,
-		Trees:         trees,
+		FeatureMeans:      means,
+		FeatureStds:       stds,
+		FeatureActive:     active,
+		CorridorStats:     cStats,
+		CorridorSlotStats: cSlotStats,
+		Trees:             trees,
 	}
 
 	// Empirical quantile calibration on training population

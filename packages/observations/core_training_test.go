@@ -603,3 +603,130 @@ func indexStr(s, sub string) int {
 	}
 	return -1
 }
+
+func TestPhase5SharpSmurfingBridgeSupervisedAndPSI(t *testing.T) {
+	pol := testWave2Policy(t)
+	eval := NewWave2Evaluator(pol)
+	eval.EnableAllMembers(nil)
+	sharp := NewAdvancedSharpDetector()
+
+	// 1. Test A004 Smurfing: 6 varied transfers (9.1M..9.8M LAK — evades R036 exact-amount!) across 3 banks in 12 minutes
+	t0 := time.Date(2026, 12, 26, 14, 0, 0, 0, wave1LaoZone)
+	dstBanks := []string{"BCEL", "LDB", "JDB"}
+	smurfAmts := []int64{9_100_000, 9_450_000, 9_200_000, 9_750_000, 9_300_000, 9_850_000}
+	var firedDec Wave1Decision
+	for i := 0; i < 6; i++ {
+		ev := Wave1Event{
+			SourceID:    "smurf",
+			TxTime:      t0.Add(time.Duration(i*2) * time.Minute),
+			FromMember:  "APB",
+			FromAccount: "smurfer-acct-1",
+			ToMember:    dstBanks[i%3],
+			ToAccount:   "dst-" + string(rune('A'+i)),
+			AmountMinor: smurfAmts[i] * 100, // varied 91%-98.5% of 10M ceiling (evades R036!)
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		d := eval.Evaluate(Wave2Event{Wave1Event: ev}, false)
+		d = eval.EvaluateAdvancedSharp(sharp, nil, ev, FeatureSnapshotRecord{}, d)
+		if d.AlertEligible {
+			firedDec = d
+		}
+	}
+	if !firedDec.AlertEligible || firedDec.Score != 100 || firedDec.BlockingEnabled {
+		t.Fatalf("expected Score=100 ALERT_ONLY for varied A004 smurfing below 10M, got %+v", firedDec)
+	}
+	joined := ""
+	for _, rc := range firedDec.ReasonCodes {
+		joined += rc + "|"
+	}
+	if !containsStr(joined, "A004_SMURFING_BELOW_THRESHOLD") || !containsStr(joined, "FACT:SMURF_CNT=") || !containsStr(joined, "FACT:SMURF_BANKS=") {
+		t.Fatalf("expected smurfing facts in ReasonCodes, got %v", firedDec.ReasonCodes)
+	}
+
+	// 2. Test A004 Rapid 10-Min Cross-Bank Mule Bridge (30M LAK from 3 senders across 3 banks -> 29M out in 4 min!)
+	tB := time.Date(2026, 12, 26, 16, 0, 0, 0, wave1LaoZone)
+	srcBanks := []string{"LDB", "JDB", "Umoney.MB"}
+	for i := 0; i < 3; i++ {
+		inEv := Wave1Event{
+			SourceID:    "bin",
+			TxTime:      tB.Add(time.Duration(i) * time.Minute),
+			FromMember:  srcBanks[i],
+			FromAccount: "victim-" + string(rune('1'+i)),
+			ToMember:    "BCEL",
+			ToAccount:   "fast-bridge-mule",
+			AmountMinor: 10_000_000 * 100,
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		_ = eval.Evaluate(Wave2Event{Wave1Event: inEv}, false)
+	}
+	outEv := Wave1Event{
+		SourceID:    "bout",
+		TxTime:      tB.Add(4 * time.Minute),
+		FromMember:  "BCEL",
+		FromAccount: "fast-bridge-mule",
+		ToMember:    "STB",
+		ToAccount:   "cashout-boss",
+		AmountMinor: 29_000_000 * 100, // 96.7% drained in 4m!
+		Currency:    "LAK",
+		Result:      "OK",
+	}
+	dOut := eval.Evaluate(Wave2Event{Wave1Event: outEv}, false)
+	dOut = eval.EvaluateAdvancedSharp(sharp, nil, outEv, FeatureSnapshotRecord{}, dOut)
+	if !dOut.AlertEligible || dOut.Score != 100 {
+		t.Fatalf("expected Score=100 ALERT_ONLY for A004 rapid 10m mule bridge, got %+v", dOut)
+	}
+	jOut := ""
+	for _, rc := range dOut.ReasonCodes {
+		jOut += rc + "|"
+	}
+	if !containsStr(jOut, "A004_RAPID_CROSS_BANK_MULE_BRIDGE_10M") || !containsStr(jOut, "FACT:BRIDGE_PCT=96") {
+		t.Fatalf("expected bridge facts in ReasonCodes, got %v", dOut.ReasonCodes)
+	}
+
+	// 3. Test Phase 5 Supervised Active-Learning Walk-Forward Validation + PSI Drift
+	var recs []FeatureSnapshotRecord
+	var baseAmts, liveAmts []float64
+	for i := 0; i < 240; i++ {
+		ts := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Minute).Format(time.RFC3339)
+		baseAmts = append(baseAmts, 5.4+float64(i%5)*0.1)
+		liveAmts = append(liveAmts, 5.4+float64(i%5)*0.1)
+		recs = append(recs, FeatureSnapshotRecord{
+			Contract:      CoreFeatureSnapContract,
+			CapturedAtUtc: ts,
+			FromMember:    "BCEL",
+			ToMember:      "LDB",
+			LogAmountLak:  5.4 + float64(i%5)*0.1,
+			TxCnt60s:      1,
+			TxCnt300s:     1 + (i % 2),
+			SampleReason:  "NORMAL_1PCT",
+		})
+	}
+	for i := 0; i < 20; i++ {
+		ts := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC).Add(time.Duration(i*12) * time.Minute).Format(time.RFC3339)
+		recs = append(recs, FeatureSnapshotRecord{
+			Contract:       CoreFeatureSnapContract,
+			CapturedAtUtc:  ts,
+			FromMember:     "BCEL",
+			ToMember:       "LDB",
+			LogAmountLak:   8.3,
+			IsNightHour:    1,
+			TxCnt60s:       14,
+			TxCnt300s:      28,
+			OutflowRatio60m: 0.96,
+			AlertEligible:  1,
+			MatchedRules:   []string{"R002", "R019"},
+			SampleReason:   "ALERT",
+		})
+	}
+	sup := TrainSupervisedActiveModel(recs, nil)
+	if !sup.Promoted || sup.ValidationAUC < 0.90 {
+		t.Fatalf("expected Supervised Active-Learning model promoted with AUC >= 0.90, got promoted=%v auc=%.4f fp=%.4f",
+			sup.Promoted, sup.ValidationAUC, sup.NormalFPRate)
+	}
+	psiStable := ComputeAmountPSI(baseAmts, liveAmts)
+	if psiStable > 0.01 {
+		t.Fatalf("expected PSI ~ 0 on identical distributions, got %.4f", psiStable)
+	}
+}

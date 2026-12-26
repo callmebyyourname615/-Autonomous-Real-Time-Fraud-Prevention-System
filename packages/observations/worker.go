@@ -255,7 +255,7 @@ func Execute(path, action string) error {
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
 		"migrate-evaluation", "configure-evaluation", "recover-evaluation", "check-evaluation", "inspect-evaluations", "run-evaluation", "review-core",
 		"migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case",
-		"migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "run-shadow-rules", "train-shadow-baseline", "train-ai-model", "train-graph-risk", "list-shadow-alerts", "list-shadow-observations", "review-shadow-alert":
+		"migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "run-shadow-rules", "train-shadow-baseline", "train-ai-model", "train-graph-risk", "train-quality-check", "list-shadow-alerts", "list-shadow-observations", "review-shadow-alert":
 	default:
 		return failure("INVALID_OBSERVATION_ACTION")
 	}
@@ -334,6 +334,37 @@ func Execute(path, action string) error {
 		rep["code"] = "CHECKS_PASSED"
 		rep["graph"] = sum
 		return json.NewEncoder(os.Stdout).Encode(rep)
+	}
+	if action == "train-quality-check" {
+		featDir := os.Getenv("LMPS_SHADOW_FEATURES_DIR")
+		if featDir == "" {
+			featDir = "/home/admin/lmps_portal_state/features"
+		}
+		fbPath := os.Getenv("LMPS_SHADOW_FEEDBACK_FILE")
+		if fbPath == "" {
+			fbPath = "/home/admin/lmps_portal_state/core-feedback.json"
+		}
+		supPath := os.Getenv("LMPS_SHADOW_SUPERVISED_FILE")
+		if supPath == "" {
+			supPath = "/home/admin/lmps_portal_state/core-supervised-model-v1.json.gz"
+		}
+		qualPath := os.Getenv("LMPS_SHADOW_QUALITY_FILE")
+		if qualPath == "" {
+			qualPath = "/home/admin/lmps_portal_state/core-quality-report.json"
+		}
+		rep, qerr := RunQualityAndSupervisedCycle(featDir, fbPath, supPath, qualPath)
+		out := map[string]any{
+			"action": action, "configuration": c.id, "qualityContract": CoreQualityContract,
+			"readOnly": true, "sourceWrites": false, "blockingEnabled": false, "productionReady": false,
+		}
+		if qerr != nil {
+			out["code"] = qerr.Error()
+			_ = json.NewEncoder(os.Stdout).Encode(out)
+			return qerr
+		}
+		out["code"] = "CHECKS_PASSED"
+		out["quality"] = rep
+		return json.NewEncoder(os.Stdout).Encode(out)
 	}
 	if action == "prepare-sender-policy" {
 		return prepareSenderPolicyFile(c)
