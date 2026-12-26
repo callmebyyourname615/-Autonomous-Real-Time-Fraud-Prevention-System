@@ -545,3 +545,61 @@ func TestPhase3IForestAndPhase4GraphRiskPropagation(t *testing.T) {
 		}
 	}
 }
+
+func TestAppendAlertFactCodesIncludesLiveBanksAndCounts(t *testing.T) {
+	pol := testWave2Policy(t)
+	eval := NewWave2Evaluator(pol)
+	eval.EnableAllMembers(nil)
+
+	// Simulate 15 distinct P2P senders across 4 banks (LDB, JDB, APB, Umoney.MB) paying one BCEL mule in 60m
+	banks := []string{"LDB", "JDB", "APB", "Umoney.MB"}
+	t0 := time.Date(2026, 12, 26, 15, 0, 0, 0, wave1LaoZone)
+	var lastDec Wave1Decision
+	var lastEv Wave1Event
+	for i := 0; i < 15; i++ {
+		ev := Wave1Event{
+			SourceID:    "m" + string(rune('0'+i)),
+			TxTime:      t0.Add(time.Duration(i*30) * time.Second),
+			FromMember:  banks[i%len(banks)],
+			FromAccount: "payer-" + string(rune('A'+i)),
+			ToMember:    "BCEL",
+			ToAccount:   "mule-collector-99",
+			AmountMinor: 10_000_000 * 100, // 10M LAK each -> 150M LAK total
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		lastEv = ev
+		lastDec = eval.Evaluate(Wave2Event{Wave1Event: ev}, false)
+	}
+	if !lastDec.AlertEligible {
+		t.Fatalf("expected R004+R022 alert eligible after 15 multi-bank P2P senders, got %+v", lastDec)
+	}
+	enriched := eval.AppendAlertFactCodes(lastEv, lastDec, nil)
+	joined := ""
+	for _, rc := range enriched.ReasonCodes {
+		joined += rc + "|"
+	}
+	for _, want := range []string{"FACT:R_SEND60M=15", "FACT:R_TX60M=15", "FACT:R_IN60M_LAK=150000000", "FACT:R_BANKCNT=4", "FACT:R_INBANKS="} {
+		if !containsStr(joined, want) {
+			t.Fatalf("expected %s in enriched ReasonCodes: %v", want, enriched.ReasonCodes)
+		}
+	}
+	for _, bank := range banks {
+		if !containsStr(joined, bank+"(") {
+			t.Fatalf("expected bank %s with count in R_INBANKS: %v", bank, enriched.ReasonCodes)
+		}
+	}
+}
+
+func containsStr(haystack, needle string) bool {
+	return len(needle) == 0 || (len(haystack) >= len(needle) && indexStr(haystack, needle) >= 0)
+}
+
+func indexStr(s, sub string) int {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
+}

@@ -160,6 +160,238 @@ function formatLaoDateTime(raw: string): string {
   return `${clean} (ICT)`;
 }
 
+function fmtLak(n: number): string {
+  return `${Math.round(n).toLocaleString("en-US")} ກີບ`;
+}
+
+function parseAlertFacts(reasons: string[]): Record<string, string> {
+  const facts: Record<string, string> = {};
+  for (const rc of reasons) {
+    if (!rc.startsWith("FACT:")) continue;
+    const eq = rc.indexOf("=");
+    if (eq > 5) facts[rc.slice(5, eq)] = rc.slice(eq + 1);
+  }
+  return facts;
+}
+
+function fmtBankList(raw?: string): string {
+  if (!raw) return "";
+  return raw.split(",").map((s) => s.trim()).filter(Boolean).join(", ");
+}
+
+const LAO_SHORT_RULE_TITLES: Record<string, string> = {
+  R001: "ບັນຊີປາຍທາງຢູ່ໃນລາຍການຈຳກັດສິດ",
+  R002: "ໂອນຖີ່ຜິດປົກກະຕິໃນ 1 ນາທີ",
+  R003: "ໂອນກ້ອນໃຫຍ່ຫາຜູ້ຮັບໃໝ່",
+  R004: "ຮັບເງິນຈາກຫຼາຍຜູ້ໂອນ",
+  R005: "ຍອດໂອນສູງກວ່າປະຫວັດເດີມ",
+  R006: "ເງິນເຂົ້າແລ້ວໂອນອອກທັນທີ",
+  R007: "ຄວາມຖີ່ການໂອນພຸ່ງສູງ",
+  R008: "ເຊື່ອມໂຍງກັບກຸ່ມບັນຊີສ່ຽງ",
+  R009: "ບັນຊີຜູ້ໂອນຢູ່ໃນລາຍການຈຳກັດສິດ",
+  R010: "ຢູ່ໃນລາຍຊື່ເຝົ້າລະວັງ",
+  R014: "ໂອນລົວໃນ 5 ນາທີ",
+  R015: "ໂອນກະຈາຍຫຼາຍຜູ້ຮັບ",
+  R016: "ກວດສອບບັນຊີຖີ່ໃນ 5 ນາທີ",
+  R017: "ບັນຊີຖືກລະງັບ/ຜິດພາດຊ້ຳໆ",
+  R018: "ຈັງຫວະການໂອນຄົງທີ່ຄືໂປຣແກຣມ",
+  R019: "ຍອດສະສົມ 5 ນາທີສູງ",
+  R020: "ສົ່ງຄຳສັ່ງໂອນຊ້ອນກັນພ້ອມກັນ",
+  R021: "ຮັບເຂົ້າແລ້ວໂອນອອກເກືອບໝົດ",
+  R022: "ຮັບເງິນຈາກຫຼາຍທະນາຄານ",
+  R023: "ລວມເງິນແລ້ວໂອນອອກກ້ອນໃຫຍ່",
+  R024: "ຮັບກ້ອນໃຫຍ່ແລ້ວແຕກຍ່ອຍ",
+  R025: "ຮັບຈາກຜູ້ໂອນໃໝ່ຫຼາຍຄົນ",
+  R026: "ໝຸນເງິນເຂົ້າ-ອອກຫຼາຍຮອບ",
+  R027: "ບັນຊີງຽບດົນກັບມາໂອນກ້ອນໃຫຍ່",
+  R028: "ຍອດເງິນເຂົ້າພຸ່ງສູງ",
+  R029: "ໂອນຍອດໃຫຍ່ຍາມເດິກ",
+  R032: "ປ່ຽນໂອນສະກຸນເງິນຕ່າງປະເທດ",
+  R033: "ໂອນຫາຜູ້ຮັບໃໝ່ຫຼາຍບັນຊີ",
+  R034: "ບັນຊີຮັບຢ່າງດຽວປ່ຽນມາໂອນອອກ",
+  R036: "ໂອນຍອດເທົ່າກັນຊ້ຳໆ",
+  R037: "ຫຼາຍຄົນໂອນຍອດໃກ້ຄຽງກັນເຂົ້າບັນຊີດຽວ",
+  R038: "ໂອນລອງຍອດນ້ອຍແລ້ວໂອນກ້ອນໃຫຍ່",
+  R039: "ແຍກໂອນຫຼາຍທະນາຄານ",
+  R040: "ແຍກໂອນຫຼາຍທະນາຄານຊ້ຳຫຼາຍມື້",
+  R041: "ໂອນເງິນໝຸນວົນກັບບັນຊີເດີມ",
+  R042: "ໂອນຕໍ່ກັນເປັນທອດໆ 3+ ບັນຊີ",
+  R043: "ປາຍທາງຮັບເງິນຮ່ວມຈາກຫຼາຍບັນຊີສ່ຽງ",
+  R044: "ກຸ່ມບັນຊີໂອນໝຸນວຽນເປັນວົງປິດ",
+  R045: "ເຊື່ອມໂຍງຫຼາຍກຸ່ມບັນຊີສ່ຽງ",
+  R046: "ສອບຖາມຊື່ຫຼາຍບັນຊີໃນ 5 ນາທີ",
+  R047: "ບັນຊີປາຍທາງບໍ່ກົງກັບຕອນສອບຖາມຊື່",
+  R048: "ສອບຖາມບັນຊີຜິດພາດຊ້ຳໆ",
+  C001: "ບັນຊີມ້າຮັບລວມແລ້ວໂອນອອກ",
+  C002: "ສ່ຽງບັນຊີຖືກສວມຮອຍຍາມເດິກ",
+  C003: "ໂອນລອງຍອດນ້ອຍແລ້ວໂອນໃຫຍ່ (ເຝົ້າລະວັງ)",
+  C004: "ລວມເງິນແລ້ວໂອນຕໍ່ໃຫ້ກຸ່ມສ່ຽງ",
+  C005: "ໂອນລົວກະຈາຍຫຼາຍບັນຊີ",
+  C006: "ໂອນຍອດໃກ້ຄຽງກັນວົນກັບໃນ 60 ນາທີ",
+  C007: "ບັນຊີງຽບດົນຮັບກ້ອນໃຫຍ່ແລ້ວແຕກຍ່ອຍ",
+  A001: "ພຶດຕິກຳໂອນຜິດປົກກະຕິທຽບປະຫວັດ",
+  A002: "ຮູບແບບທຸລະກຳຜິດປົກກະຕິ",
+};
+
+function buildConciseRuleDetail(
+  rId: string,
+  f: Record<string, string>,
+  alert: WaShadowAlertItem,
+  uniqueDrivers: string[],
+  hasR022: boolean,
+): string {
+  const num = (k: string) => Number(f[k] || 0);
+  const inBanksR = fmtBankList(f.R_INBANKS);
+  const inBanksS = fmtBankList(f.S_INBANKS);
+  const outBanks5 = fmtBankList(f.OUT_BANKS5M);
+  const outBanks15 = fmtBankList(f.OUT_BANKS15M);
+  const amtMajor = Number(alert.amount_minor ?? 0) / 100;
+
+  switch (rId) {
+    case "R002": {
+      const parts: string[] = [];
+      if (num("TX60S") > 0) parts.push(`${num("TX60S")} ລາຍການ ໃນ 1 ນາທີ`);
+      if (outBanks5) parts.push(`ປາຍທາງ: ${outBanks5}`);
+      return parts.join(" · ");
+    }
+    case "R004": {
+      const parts: string[] = [];
+      if (num("R_SEND60M") > 0) parts.push(`${num("R_SEND60M")} ຜູ້ໂອນ`);
+      if (num("R_TX60M") > 0) parts.push(`${num("R_TX60M")} ລາຍການ ໃນ 60 ນາທີ`);
+      if (num("R_IN60M_LAK") > 0) parts.push(`ລວມ ${fmtLak(num("R_IN60M_LAK"))}`);
+      if (!hasR022 && inBanksR) parts.push(`ຈາກ: ${inBanksR}`);
+      return parts.join(" · ");
+    }
+    case "R022": {
+      const cnt = num("R_BANKCNT");
+      if (inBanksR) return cnt > 0 ? `${cnt} ທະນາຄານ: ${inBanksR}` : `ຈາກ: ${inBanksR}`;
+      return "";
+    }
+    case "R014": {
+      const parts: string[] = [];
+      if (num("TX300S") > 0) parts.push(`${num("TX300S")} ລາຍການ ໃນ 5 ນາທີ`);
+      if (num("AMT5M_LAK") > 0) parts.push(`ລວມ ${fmtLak(num("AMT5M_LAK"))}`);
+      if (outBanks5) parts.push(`ປາຍທາງ: ${outBanks5}`);
+      return parts.join(" · ");
+    }
+    case "R015": {
+      const cnt = num("RECV5M_P2P") || num("RECV5M");
+      const parts: string[] = [];
+      if (cnt > 0) parts.push(`${cnt} ຜູ້ຮັບ ໃນ 5 ນາທີ`);
+      if (outBanks5) parts.push(`ປາຍທາງ: ${outBanks5}`);
+      return parts.join(" · ");
+    }
+    case "R019": {
+      const parts: string[] = [];
+      if (num("AMT5M_LAK") > 0) parts.push(`ໂອນອອກ ${fmtLak(num("AMT5M_LAK"))}`);
+      if (num("TX300S") > 0) parts.push(`${num("TX300S")} ລາຍການ ໃນ 5 ນາທີ`);
+      if (outBanks5) parts.push(`ປາຍທາງ: ${outBanks5}`);
+      return parts.join(" · ");
+    }
+    case "R006": {
+      if (num("S_IN60M_LAK") > 0 && num("S_OUT15M_LAK") > 0) {
+        const pct = num("OUT_PCT") > 0 ? ` (${num("OUT_PCT")}%)` : "";
+        return `ຮັບ ${fmtLak(num("S_IN60M_LAK"))} ➔ ໂອນອອກ ${fmtLak(num("S_OUT15M_LAK"))}${pct} ໃນ 15 ນາທີ`;
+      }
+      return "";
+    }
+    case "R021": {
+      if (num("S_IN60M_LAK") > 0 && num("S_OUT60M_LAK") > 0) {
+        const pct = num("OUT_PCT") > 0 ? ` (${num("OUT_PCT")}%)` : "";
+        return `ຮັບ ${fmtLak(num("S_IN60M_LAK"))} ➔ ໂອນອອກ ${fmtLak(num("S_OUT60M_LAK"))}${pct} ໃນ 60 ນາທີ`;
+      }
+      return "";
+    }
+    case "R023": {
+      const parts: string[] = [];
+      if (num("S_INSEND60M") > 0) parts.push(`ຮັບຈາກ ${num("S_INSEND60M")} ຜູ້ໂອນ`);
+      if (inBanksS) parts.push(`(${inBanksS})`);
+      if (amtMajor > 0) parts.push(`➔ ໂອນອອກ ${fmtLak(amtMajor)}`);
+      return parts.join(" ");
+    }
+    case "R024": {
+      const parts: string[] = [];
+      if (num("S_IN60M_LAK") > 0) parts.push(`ຮັບ ${fmtLak(num("S_IN60M_LAK"))}`);
+      if (num("RECV60M") > 0) parts.push(`➔ ກະຈາຍ ${num("RECV60M")} ຜູ້ຮັບ`);
+      if (outBanks15) parts.push(`(${outBanks15})`);
+      return parts.join(" ");
+    }
+    case "R025": {
+      const parts: string[] = [];
+      if (num("R_SEND60M") > 0) parts.push(`${num("R_SEND60M")} ຜູ້ໂອນ ໃນ 60 ນາທີ`);
+      if (inBanksR) parts.push(`ຈາກ: ${inBanksR}`);
+      return parts.join(" · ");
+    }
+    case "R005": {
+      if (num("RATIO_MED") > 0) {
+        const medTxt = num("MEDIAN_LAK") > 0 ? ` (ປົກກະຕິ ~${fmtLak(num("MEDIAN_LAK"))})` : "";
+        return `ສູງກວ່າປະຫວັດ ${num("RATIO_MED")} ເທົ່າ${medTxt}`;
+      }
+      return "";
+    }
+    case "R007":
+      return num("TX3600S") > 0 ? `${num("TX3600S")} ລາຍການ ໃນ 60 ນາທີ` : "";
+    case "R017": {
+      if (f.RESULT) return `ສະຖານະ: ${f.RESULT.replace(/_/g, " ")}`;
+      if (num("ABUSE5M") > 0) return `ຜິດພາດ ${num("ABUSE5M")} ຄັ້ງ ໃນ 5 ນາທີ`;
+      return "";
+    }
+    case "R028": {
+      const parts: string[] = [];
+      if (num("R_IN60M_LAK") > 0) parts.push(`ຮັບ ${fmtLak(num("R_IN60M_LAK"))} ໃນ 60 ນາທີ`);
+      if (num("R_RATIO_MED") > 0) parts.push(`ສູງກວ່າເດີມ ${num("R_RATIO_MED")} ເທົ່າ`);
+      if (inBanksR) parts.push(`ຈາກ: ${inBanksR}`);
+      return parts.join(" · ");
+    }
+    case "R033":
+      return num("NEW_RECV60M") > 0 ? `${num("NEW_RECV60M")} ຜູ້ຮັບໃໝ່ ໃນ 60 ນາທີ` : "";
+    case "R036":
+      return num("REPEAT10M") > 0 ? `ຊ້ຳ ${num("REPEAT10M")} ຄັ້ງ ໃນ 10 ນາທີ (ຍອດລະ ${fmtLak(amtMajor)})` : "";
+    case "R039": {
+      const parts: string[] = [];
+      if (outBanks15) parts.push(`ປາຍທາງ: ${outBanks15}`);
+      if (num("SPLIT15M_LAK") > 0) parts.push(`ລວມ ${fmtLak(num("SPLIT15M_LAK"))} ໃນ 15 ນາທີ`);
+      return parts.join(" · ");
+    }
+    case "R008":
+    case "R043":
+    case "R045":
+    case "C004":
+      return num("G_SEEDS") > 0 ? `ເຊື່ອມໂຍງກັບ ${num("G_SEEDS")} ບັນຊີສ່ຽງ` : "";
+    case "C001": {
+      const parts: string[] = [];
+      if (num("S_INSEND60M") > 0) parts.push(`ຮັບຈາກ ${num("S_INSEND60M")} ຜູ້ໂອນ`);
+      if (inBanksS) parts.push(`(${inBanksS})`);
+      if (num("OUT_PCT") > 0) parts.push(`➔ ໂອນອອກ ${num("OUT_PCT")}%`);
+      return parts.join(" ");
+    }
+    case "C002": {
+      const parts: string[] = [];
+      if (num("RATIO_MED") > 0) parts.push(`ສູງກວ່າເດີມ ${num("RATIO_MED")} ເທົ່າ`);
+      parts.push("ຫາຜູ້ຮັບໃໝ່ ຊ່ວງ 00:00–05:00");
+      return parts.join(" · ");
+    }
+    case "C005": {
+      const parts: string[] = [];
+      if (num("TX300S") > 0) parts.push(`${num("TX300S")} ລາຍການ`);
+      if (num("RECV5M") > 0) parts.push(`${num("RECV5M")} ຜູ້ຮັບ`);
+      if (outBanks5) parts.push(`ປາຍທາງ: ${outBanks5}`);
+      return parts.join(" · ");
+    }
+    case "A001":
+    case "A002": {
+      const parts: string[] = [];
+      if (num("RATIO_MED") >= 3) parts.push(`ສູງກວ່າປະຫວັດ ${num("RATIO_MED")} ເທົ່າ`);
+      if (num("S_OUT60M_LAK") > 0) parts.push(`ໂອນອອກ 60 ນາທີ ${fmtLak(num("S_OUT60M_LAK"))}`);
+      if (outBanks15) parts.push(`ປາຍທາງ: ${outBanks15}`);
+      if (parts.length === 0 && uniqueDrivers.length > 0) return uniqueDrivers.slice(0, 2).join(" · ");
+      return parts.join(" · ");
+    }
+    default:
+      return "";
+  }
+}
+
 const safeEqual = (a: string, b: string) =>
   a.length > 0 && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -800,8 +1032,11 @@ export class WahaWhatsAppPortalService {
     const reasons = Array.isArray(alert.reason_codes) ? alert.reason_codes : [];
     const entityHash = String(alert.entity_hash_prefix12 ?? "").trim();
     const ruleMap = new Map(ruleCatalog.map((r) => [r.id, r]));
+    const facts = parseAlertFacts(reasons);
+    const nonFactReasons = reasons.filter((rc) => !rc.startsWith("FACT:"));
+    const hasR022 = rules.includes("R022");
 
-    const mlDrivers = reasons
+    const mlDrivers = nonFactReasons
       .map((rc) => LAO_ML_DRIVER_LABELS[rc])
       .filter((v): v is string => Boolean(v));
     const uniqueDrivers = [...new Set(mlDrivers)].slice(0, 3);
@@ -809,60 +1044,42 @@ export class WahaWhatsAppPortalService {
     const criteriaLines: string[] = [];
     if (rules.length > 0) {
       rules.forEach((rId, idx) => {
-        const lao = LAO_PLAIN_RULE_EXPLANATIONS[rId];
-        const info = ruleMap.get(rId);
-        const title = lao ? lao.title : (info?.name ?? "ພຶດຕິກຳທຸລະກຳຜິດປົກກະຕິ");
-        let why = lao?.why || info?.summary || "";
-        if ((rId === "A002" || rId === "A001") && uniqueDrivers.length > 0) {
-          why = `${why} (${uniqueDrivers.join(", ")})`;
-        }
-        criteriaLines.push(`${idx + 1}. *${title}* (\`${rId}\`)`);
-        if (why) {
-          criteriaLines.push(`   ${why}`);
-        }
+        const shortTitle = LAO_SHORT_RULE_TITLES[rId] ?? LAO_PLAIN_RULE_EXPLANATIONS[rId]?.title ?? ruleMap.get(rId)?.name ?? "ພຶດຕິກຳທຸລະກຳຜິດປົກກະຕິ";
+        const detail = buildConciseRuleDetail(rId, facts, alert, uniqueDrivers, hasR022);
+        const fallback = LAO_PLAIN_RULE_EXPLANATIONS[rId]?.why || "";
+        const infoText = detail || fallback;
+        criteriaLines.push(infoText ? `${idx + 1}. *${shortTitle}* (\`${rId}\`) — ${infoText}` : `${idx + 1}. *${shortTitle}* (\`${rId}\`)`);
       });
-    } else if (reasons.length > 0) {
-      reasons.forEach((rc, idx) => {
+    } else if (nonFactReasons.length > 0) {
+      nonFactReasons.forEach((rc, idx) => {
         const rId = rc.split("_")[0];
-        const lao = LAO_PLAIN_RULE_EXPLANATIONS[rId];
-        if (lao) {
-          criteriaLines.push(`${idx + 1}. *${lao.title}* (\`${rId}\`)`);
-          criteriaLines.push(`   ${lao.why}`);
-        } else {
-          criteriaLines.push(`${idx + 1}. *ເຂົ້າເງື່ອນໄຂຄວາມສ່ຽງ* (\`${rId}\`)`);
-        }
+        const shortTitle = LAO_SHORT_RULE_TITLES[rId] ?? LAO_PLAIN_RULE_EXPLANATIONS[rId]?.title ?? "ເຂົ້າເງື່ອນໄຂຄວາມສ່ຽງ";
+        const detail = buildConciseRuleDetail(rId, facts, alert, uniqueDrivers, hasR022);
+        criteriaLines.push(detail ? `${idx + 1}. *${shortTitle}* (\`${rId}\`) — ${detail}` : `${idx + 1}. *${shortTitle}* (\`${rId}\`)`);
       });
     } else {
       criteriaLines.push("1. *ຮູບແບບທຸລະກຳມີຄວາມສ່ຽງສູງ*");
     }
 
-    const condCount = Math.max(1, rules.length || reasons.length);
+    const condCount = Math.max(1, rules.length || nonFactReasons.length);
+    const refLine = entityHash ? `\`${reqId}\` · Hash: \`${entityHash}\`` : `\`${reqId}\``;
     const lines = [
       "🔴 *LAPNet | LMPS Secure — ແຈ້ງເຕືອນຄວາມສ່ຽງສູງ*",
-      `\`ລະດັບຄວາມສ່ຽງ: ສູງ (${score}/100)\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ (ບໍ່ໄດ້ບລັອກ)\``,
+      `\`ຄວາມສ່ຽງ: ສູງ (${score}/100)\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ\``,
       "",
       "*ລາຍລະອຽດທຸລະກຳ*",
-      `• *ເສັ້ນທາງໂອນ:* ${from} ➔ ${to}`,
+      `• *ເສັ້ນທາງ:* ${from} ➔ ${to}`,
       `• *ຈຳນວນເງິນ:* *${amountLabel}*`,
-      `• *ວັນ-ເວລາ:* ${formattedTime}`,
-      `• *ເລກທີອ້າງອີງ:* \`${reqId}\``,
-    ];
-    if (entityHash) {
-      lines.push(`• *ລະຫັດບັນຊີ (Hash):* \`${entityHash}\``);
-    }
-    lines.push(
+      `• *ເວລາ:* ${formattedTime}`,
+      `• *ອ້າງອີງ:* ${refLine}`,
       "",
-      `*ເຫດຜົນການແຈ້ງເຕືອນ (${condCount} ຂໍ້)*`,
+      `*ສາເຫດແຈ້ງເຕືອນ (${condCount} ຂໍ້)*`,
       ...criteriaLines,
-      "",
-      "*ຂັ້ນຕອນແນະນຳ*",
-      `• ກວດສອບລາຍການນີ້ຮ່ວມກັບທະນາຄານສະມາຊິກ (${from} / ${to})`,
-      "• ບັນທຶກຜົນການກວດສອບໃນ Web Portal ເພື່ອປັບປຸງຄວາມແມ່ນຍຳຂອງລະບົບ",
-    );
+    ];
     if (portalBaseUrl) {
       lines.push(
         "",
-        "*ເປີດເບິ່ງລາຍລະອຽດໃນ Web Portal:*",
+        "*ເປີດເບິ່ງລາຍລະອຽດ:*",
         `${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`,
       );
     }

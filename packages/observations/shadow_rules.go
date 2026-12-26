@@ -618,6 +618,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				behav.Snapshot.AnomalyScore = aiScore
 			}
 			d2 = evalW2.ApplyGraphRiskOverlay(graphRisk, w1Ev, d2)
+			d2 = evalW2.AppendAlertFactCodes(w1Ev, d2, graphRisk)
 			behav.Snapshot.RuleScore = d2.Score
 			behav.Snapshot.MatchedRules = d2.MatchedRules
 			if d2.AlertEligible {
