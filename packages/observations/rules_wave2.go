@@ -179,6 +179,7 @@ type Wave2Evaluator struct {
 	sSplit15m        map[string][]timedMemberAmt
 	sSplitDays7d     map[string]map[string]int64 // sHash -> dayStr -> epoch
 	lastAlertEpoch   map[string]int64            // Unified 15m cooldown across Wave 1 + Wave 2
+	fpV2             *BehavioralFingerprintV2    // Phase 1 rich 24h clock + p95 + corridor fingerprint
 }
 
 func NewWave2Evaluator(policy *Wave2Policy) *Wave2Evaluator {

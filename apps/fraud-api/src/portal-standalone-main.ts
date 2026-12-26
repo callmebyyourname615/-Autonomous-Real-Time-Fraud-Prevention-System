@@ -198,6 +198,7 @@ function start() {
   const govService = new PortalGovAdminService(auditStore, idemLedger, stateDir ? join(stateDir, "gov.json") : undefined);
   const feedbackFile = stateDir ? join(stateDir, "core-feedback.json") : undefined;
   const trainingSummaryFile = stateDir ? join(stateDir, "core-training-summary.json") : undefined;
+  const merchantCandidatesFile = stateDir ? join(stateDir, "merchant-candidates.json") : undefined;
 
   type CoreFeedbackDoc = {
     contract: "lmps-core-feedback-v1";
@@ -276,6 +277,16 @@ function start() {
       return JSON.parse(readFileSync(trainingSummaryFile, "utf8"));
     } catch {
       return null;
+    }
+  };
+  const readMerchantCandidates = () => {
+    if (!merchantCandidatesFile || !existsSync(merchantCandidatesFile)) {
+      return { contract: "lmps-merchant-candidates-v1", generatedAtUtc: null, count: 0, candidates: [] };
+    }
+    try {
+      return JSON.parse(readFileSync(merchantCandidatesFile, "utf8"));
+    } catch {
+      return { contract: "lmps-merchant-candidates-v1", generatedAtUtc: null, count: 0, candidates: [] };
     }
   };
   const shadowService = new ShadowRulesPortalService({
@@ -427,9 +438,13 @@ function start() {
               restrictedCount: lastFeedbackDoc.restrictedTokens.length,
               allowlistCount: lastFeedbackDoc.allowlistTokens.length,
             },
-            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING"],
+            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE"],
             staticPortalServed: Boolean(staticDir), ...SAFETY_ENVELOPE,
           }, requestId);
+        }
+        if (method === "GET" && sub === "/training/candidates") {
+          getOrDefaultSession(req, res);
+          return sendJson(res, 200, { ...readMerchantCandidates(), ...SAFETY_ENVELOPE }, requestId);
         }
         if (method === "GET" && sub === "/shadow/status") {
           getOrDefaultSession(req, res);

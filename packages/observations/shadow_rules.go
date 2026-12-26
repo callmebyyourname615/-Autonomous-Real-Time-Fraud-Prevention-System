@@ -309,6 +309,10 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	baselinePath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_BASELINE_FILE"))
 	summaryPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_SUMMARY_FILE"))
 	feedbackPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_FEEDBACK_FILE"))
+	merchantsPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_MERCHANTS_FILE"))
+	featureDir := strings.TrimSpace(os.Getenv("LMPS_SHADOW_FEATURES_DIR"))
+	featWriter := NewFeatureSnapshotWriter(featureDir)
+	var liveFeatureSnaps int64 = 0
 
 	baselineSource := "LIVE_ONLINE_CONTINUOUS"
 	var seedTransfers int64
@@ -364,11 +368,25 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}
 		}
 		if summaryPath != "" {
-			_ = saveTrainingSummary(summaryPath, evalW2.BuildTrainingSummary(baselineSource, ol.trainedCount, allMembers, feedbackState))
+			sum := evalW2.BuildTrainingSummary(baselineSource, ol.trainedCount, allMembers, feedbackState)
+			if merchantsPath != "" {
+				mRep := evalW2.DiscoverMerchantCandidates(evalW2.fpV2)
+				_ = saveMerchantCandidates(merchantsPath, mRep)
+				sum.MerchantCandidates = mRep.Count
+			}
+			sum.FeatureSnapshots = liveFeatureSnaps
+			_ = saveTrainingSummary(summaryPath, sum)
 		}
 	}
 	if summaryPath != "" && ol != nil {
-		_ = saveTrainingSummary(summaryPath, evalW2.BuildTrainingSummary(baselineSource, ol.trainedCount, allMembers, feedbackState))
+		sum := evalW2.BuildTrainingSummary(baselineSource, ol.trainedCount, allMembers, feedbackState)
+		if merchantsPath != "" {
+			mRep := evalW2.DiscoverMerchantCandidates(evalW2.fpV2)
+			_ = saveMerchantCandidates(merchantsPath, mRep)
+			sum.MerchantCandidates = mRep.Count
+		}
+		sum.FeatureSnapshots = liveFeatureSnaps
+		_ = saveTrainingSummary(summaryPath, sum)
 	}
 
 	instance, err := leaseToken()
@@ -473,6 +491,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 
 		var alerts []shadowAlertPayload
+		var batchFeats []FeatureSnapshotRecord
 		suppressed := 0
 		var lastObs shadowObsRow
 
@@ -543,12 +562,26 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}
 
 			// Evaluate Wave 1+2 (33 transfer rules) + Portal feedback overlay (R001/R009/R010/C003 + FP allowlist)
+			// + Phase 1 Behavioral Fingerprint v2 (24h clock, p95, corridor, Smart Bot Entropy, A001 AI anomaly)
 			d2 := evalW2.Evaluate(Wave2Event{
 				Wave1Event:         w1Ev,
 				RequestTimeParsed:  reqTime,
 				ResponseTimeParsed: respTime,
 			}, recordBaseline)
 			d2 = evalW2.ApplyCoreFeedback(feedbackState, w1Ev, d2)
+			d2, behav := evalW2.EvaluateBehavioralV2(evalW2.fpV2, w1Ev, d2, r.SourceID, r.SourceTxtime)
+			if featWriter != nil {
+				if d2.AlertEligible {
+					behav.Snapshot.SampleReason = "ALERT"
+					batchFeats = append(batchFeats, behav.Snapshot)
+				} else if d2.Score >= 50 || behav.AnomalyScore >= 60 {
+					behav.Snapshot.SampleReason = "ELEVATED"
+					batchFeats = append(batchFeats, behav.Snapshot)
+				} else if r.SourceID%100 == 0 {
+					behav.Snapshot.SampleReason = "NORMAL_1PCT"
+					batchFeats = append(batchFeats, behav.Snapshot)
+				}
+			}
 			if d2.CooldownSuppressed {
 				suppressed++
 			}
@@ -649,6 +682,13 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		_, _ = pool.Exec(batchCtx, "SELECT fraud_processing.heartbeat_shadow($1,$2::uuid,'READY',$3,$4)",
 			c.id, instance, len(batch), len(alerts))
 		cancel()
+
+		if featWriter != nil && len(batchFeats) > 0 {
+			dayFile := "features-" + time.Now().In(wave1LaoZone).Format("2006-01-02") + ".jsonl"
+			if featWriter.AppendBatch(dayFile, batchFeats) == nil {
+				liveFeatureSnaps += int64(len(batchFeats))
+			}
+		}
 
 		if once && len(batch) < 200 {
 			return nil

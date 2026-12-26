@@ -46,29 +46,36 @@ type Wave2BaselineSnapshot struct {
 	SenderCcys       map[string][]string `json:"senderCcys"`
 	RecvMedians      map[string]int64    `json:"recvMedians"`
 	RecvSenders      map[string][]string `json:"recvSenders"`
-	ReceiveOnly      []string            `json:"receiveOnly"`
-	LastSeenEpoch    map[string]int64    `json:"lastSeenEpoch"`
+	ReceiveOnly      []string                 `json:"receiveOnly"`
+	LastSeenEpoch    map[string]int64         `json:"lastSeenEpoch"`
+	FingerprintV2    *BehavioralFingerprintV2 `json:"fingerprintV2,omitempty"`
 }
 
 // CoreTrainingSummary stores compact Zero-PII telemetry for /api/portal/v1/health.
 type CoreTrainingSummary struct {
-	Contract           string `json:"contract"`
-	TrainedAtUtc       string `json:"trainedAtUtc"`
-	Source             string `json:"source"`
-	BaselineReady      bool   `json:"baselineReady"`
-	AllMembersEnabled  bool   `json:"allMembersEnabled"`
-	MemberCount        int    `json:"memberCount"`
-	TrainedTransfers   int64  `json:"trainedTransfers"`
-	DaysCovered        int    `json:"daysCovered"`
-	ProfiledSenders    int    `json:"profiledSenders"`
-	ProfiledReceivers  int    `json:"profiledReceivers"`
-	KnownPairsCount    int    `json:"knownPairsCount"`
-	ReceiveOnlyCount   int    `json:"receiveOnlyCount"`
-	TrackedLastSeen    int    `json:"trackedLastSeen"`
-	FeedbackLoaded     bool   `json:"feedbackLoaded"`
-	FeedbackWatchlist  int    `json:"feedbackWatchlist"`
-	FeedbackRestricted int    `json:"feedbackRestricted"`
-	FeedbackAllowlist  int    `json:"feedbackAllowlist"`
+	Contract             string `json:"contract"`
+	TrainedAtUtc         string `json:"trainedAtUtc"`
+	Source               string `json:"source"`
+	BaselineReady        bool   `json:"baselineReady"`
+	AllMembersEnabled    bool   `json:"allMembersEnabled"`
+	MemberCount          int    `json:"memberCount"`
+	TrainedTransfers     int64  `json:"trainedTransfers"`
+	DaysCovered          int    `json:"daysCovered"`
+	ProfiledSenders      int    `json:"profiledSenders"`
+	ProfiledReceivers    int    `json:"profiledReceivers"`
+	KnownPairsCount      int    `json:"knownPairsCount"`
+	ReceiveOnlyCount     int    `json:"receiveOnlyCount"`
+	TrackedLastSeen      int    `json:"trackedLastSeen"`
+	FingerprintV2Ready   bool   `json:"fingerprintV2Ready"`
+	SenderP95Count       int    `json:"senderP95Count"`
+	SenderHourClockCount int    `json:"senderHourClockCount"`
+	SenderCorridorsCount int    `json:"senderCorridorsCount"`
+	MerchantCandidates   int    `json:"merchantCandidates"`
+	FeatureSnapshots     int64  `json:"featureSnapshots"`
+	FeedbackLoaded       bool   `json:"feedbackLoaded"`
+	FeedbackWatchlist    int    `json:"feedbackWatchlist"`
+	FeedbackRestricted   int    `json:"feedbackRestricted"`
+	FeedbackAllowlist    int    `json:"feedbackAllowlist"`
 }
 
 // CoreFeedbackSnapshot is written atomically by the Web Portal BFF and hot-reloaded by shadow-worker.
@@ -176,6 +183,9 @@ func (e *Wave2Evaluator) EnableOnlineLearning(seedTransfers int64) *onlineLearne
 	}
 	if e.lastSeenEpoch == nil {
 		e.lastSeenEpoch = map[string]int64{}
+	}
+	if e.fpV2 == nil {
+		e.fpV2 = newBehavioralFingerprintV2()
 	}
 	return newOnlineLearner(e.draftDaysCount, seedTransfers)
 }
@@ -334,6 +344,14 @@ func (e *Wave2Evaluator) LearnOnlineEvent(ol *onlineLearner, ev Wave1Event) {
 			}
 		}
 	}
+
+	if e.fpV2 != nil {
+		var sVals []int64
+		if sHash != "" && ol.senderRes[sHash] != nil {
+			sVals = ol.senderRes[sHash].vals
+		}
+		e.fpV2.RecordEvent(ev, sHash, rHash, sVals)
+	}
 }
 
 // ExportBaselineSnapshot produces a compact, Zero-PII snapshot of the evaluator's learned baseline.
@@ -352,6 +370,7 @@ func (e *Wave2Evaluator) ExportBaselineSnapshot(source string, trainedTransfers 
 		RecvSenders:      make(map[string][]string, len(e.frozenRecvSenders)),
 		ReceiveOnly:      make([]string, 0, len(e.frozenReceiveOnly)),
 		LastSeenEpoch:    make(map[string]int64, len(e.lastSeenEpoch)),
+		FingerprintV2:    e.fpV2.ExportCopy(),
 	}
 	for k, v := range e.w1.frozenMedians {
 		if len(snap.SenderMedians) >= maxBaselineAccounts {
@@ -552,6 +571,12 @@ func (e *Wave2Evaluator) LoadBaselineSnapshot(path string) (*Wave2BaselineSnapsh
 	for k, ts := range snap.LastSeenEpoch {
 		e.lastSeenEpoch[k] = ts
 	}
+	if snap.FingerprintV2 != nil {
+		snap.FingerprintV2.ensureRuntimeMaps()
+		e.fpV2 = snap.FingerprintV2
+	} else {
+		e.fpV2 = newBehavioralFingerprintV2()
+	}
 	e.draftSenderTxCount = nil
 	e.draftSenderCcys = nil
 	e.draftRecvInflows = nil
@@ -580,6 +605,13 @@ func (e *Wave2Evaluator) BuildTrainingSummary(source string, trainedTransfers in
 		KnownPairsCount:   knownPairs,
 		ReceiveOnlyCount:  len(e.frozenReceiveOnly),
 		TrackedLastSeen:   len(e.lastSeenEpoch),
+	}
+	if e.fpV2 != nil {
+		e.fpV2.ensureRuntimeMaps()
+		sum.FingerprintV2Ready = len(e.fpV2.SenderHourMask) > 0
+		sum.SenderP95Count = len(e.fpV2.SenderP95)
+		sum.SenderHourClockCount = len(e.fpV2.SenderHourMask)
+		sum.SenderCorridorsCount = len(e.fpV2.corridorSet)
 	}
 	if fb != nil && fb.Loaded {
 		sum.FeedbackLoaded = true
@@ -821,9 +853,25 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 		return summary, err
 	}
 	evalW2 := NewWave2Evaluator(w2Pol)
+	evalW2.fpV2 = newBehavioralFingerprintV2()
 	if allMembers {
 		evalW2.EnableAllMembers(c.Members)
 	}
+
+	merchantsPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_MERCHANTS_FILE"))
+	if merchantsPath == "" {
+		merchantsPath = "/home/admin/lmps_portal_state/merchant-candidates.json"
+	}
+	featureDir := strings.TrimSpace(os.Getenv("LMPS_SHADOW_FEATURES_DIR"))
+	if featureDir == "" {
+		featureDir = "/home/admin/lmps_portal_state/features"
+	}
+	featWriter := NewFeatureSnapshotWriter(featureDir)
+	if featWriter != nil {
+		_ = os.Remove(filepath.Join(featureDir, "features-historical.jsonl"))
+	}
+	var featureSnapsCount int64 = 0
+	var featBuf []FeatureSnapshotRecord
 
 	sinceTs := time.Now().UTC().Add(-time.Duration(days) * 24 * time.Hour)
 	cursorTs := sinceTs
@@ -915,6 +963,17 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 			}
 			evalW2.RecordDraftSampleOnly(w1Ev)
 			trained++
+			if featWriter != nil && r.SourceID%100 == 0 {
+				_, behav := evalW2.EvaluateBehavioralV2(evalW2.fpV2, w1Ev, Wave1Decision{}, r.SourceID, r.SourceTxtime)
+				behav.Snapshot.SampleReason = "HISTORICAL_1PCT"
+				featBuf = append(featBuf, behav.Snapshot)
+				if len(featBuf) >= 1000 {
+					if featWriter.AppendBatch("features-historical.jsonl", featBuf) == nil {
+						featureSnapsCount += int64(len(featBuf))
+					}
+					featBuf = featBuf[:0]
+				}
+			}
 		}
 		rowsErr := rows.Err()
 		rows.Close()
@@ -935,16 +994,28 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 		}
 	}
 
+	if featWriter != nil && len(featBuf) > 0 {
+		if featWriter.AppendBatch("features-historical.jsonl", featBuf) == nil {
+			featureSnapsCount += int64(len(featBuf))
+		}
+		featBuf = nil
+	}
+
 	evalW2.FreezeBaseline()
 	if _, err := evalW2.SaveBaselineSnapshot(baselinePath, "HISTORICAL_PG_21D", trained); err != nil {
 		return summary, failure("CORE_TRAIN_SAVE_FAILED")
 	}
+
+	merchRep := evalW2.DiscoverMerchantCandidates(evalW2.fpV2)
+	_ = saveMerchantCandidates(merchantsPath, merchRep)
 
 	var fb *CoreFeedbackState
 	if fbPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_FEEDBACK_FILE")); fbPath != "" {
 		fb, _ = LoadCoreFeedback(fbPath)
 	}
 	summary = evalW2.BuildTrainingSummary("HISTORICAL_PG_21D", trained, allMembers, fb)
+	summary.MerchantCandidates = merchRep.Count
+	summary.FeatureSnapshots = featureSnapsCount
 	_ = saveTrainingSummary(summaryPath, summary)
 	return summary, nil
 }
@@ -1049,6 +1120,14 @@ func (e *Wave2Evaluator) RecordDraftSampleOnly(ev Wave1Event) {
 				}
 			}
 		}
+	}
+
+	if e.fpV2 != nil {
+		var sVals []int64
+		if sHash != "" && e.w1.draftSamples[sHash] != nil {
+			sVals = e.w1.draftSamples[sHash].vals
+		}
+		e.fpV2.RecordEvent(ev, sHash, rHash, sVals)
 	}
 }
 

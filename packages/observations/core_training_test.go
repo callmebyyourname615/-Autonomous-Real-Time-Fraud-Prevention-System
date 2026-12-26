@@ -289,3 +289,119 @@ func TestCoreFeedbackWatchlistRestrictionAndFalsePositiveLearning(t *testing.T) 
 		t.Fatalf("expected ACCOUNT_BLOCKED_BY_LAW (R017) to NEVER be suppressed by FP allowlist, got %+v", dLaw)
 	}
 }
+
+func TestPhase1FingerprintV2SmartBotAnomalyAndMerchantDiscovery(t *testing.T) {
+	pol := testWave2Policy(t)
+	eval := NewWave2Evaluator(pol)
+	eval.EnableAllMembers(nil)
+	ol := eval.EnableOnlineLearning(0)
+
+	// 1. Train 6 normal daytime transfers (09:00-14:00, 1M LAK, BCEL -> LDB)
+	base := time.Date(2026, 12, 20, 9, 0, 0, 0, wave1LaoZone)
+	for i := 0; i < 6; i++ {
+		ev := Wave1Event{
+			SourceID:    "fp2",
+			TxTime:      base.Add(time.Duration(i) * time.Hour),
+			FromMember:  "BCEL",
+			FromAccount: "daytime-user-01",
+			ToMember:    "LDB",
+			ToAccount:   "ldb-regular-1",
+			AmountMinor: 1_000_000 * 100,
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		eval.LearnOnlineEvent(ol, ev)
+	}
+
+	// Verify FingerprintV2 captured 24h clock + p95 + corridor
+	sHash := EntityHash("BCEL", "daytime-user-01")
+	if eval.fpV2.SenderP95[sHash] != 1_000_000*100 {
+		t.Fatalf("expected p95=1M LAK, got %d", eval.fpV2.SenderP95[sHash])
+	}
+	if countBits24(eval.fpV2.SenderHourMask[sHash]) != 6 {
+		t.Fatalf("expected 6 active hours in clock mask, got %d", countBits24(eval.fpV2.SenderHourMask[sHash]))
+	}
+
+	// 2. Sudden 60M LAK transfer at 22:30 (unusual hour for THIS user, even though not 00:00-05:00!)
+	// to a brand-new bank (JDB) and brand-new recipient -> A001 anomaly >= 90!
+	weirdEv := Wave1Event{
+		SourceID:    "fp2-weird",
+		TxTime:      time.Date(2026, 12, 26, 22, 30, 0, 0, wave1LaoZone),
+		FromMember:  "BCEL",
+		FromAccount: "daytime-user-01",
+		ToMember:    "JDB",
+		ToAccount:   "jdb-new-99",
+		AmountMinor: 60_000_000 * 100, // 60x p95
+		Currency:    "LAK",
+		Result:      "OK",
+	}
+	d := eval.Evaluate(Wave2Event{Wave1Event: weirdEv}, false)
+	d, behav := eval.EvaluateBehavioralV2(eval.fpV2, weirdEv, d, 50001, "2026-12-26 22:30:00")
+	if behav.AnomalyScore < 90 {
+		t.Fatalf("expected AnomalyScore >= 90 for 60x p95 + new corridor + unusual hour + new recipient, got %d (%v)", behav.AnomalyScore, behav.Reasons)
+	}
+	foundA001 := false
+	for _, r := range d.MatchedRules {
+		if r == "A001" {
+			foundA001 = true
+		}
+	}
+	if !foundA001 {
+		t.Fatalf("expected A001 in matched rules, got %v", d.MatchedRules)
+	}
+
+	// 3. Smart Jittered Bot: 10 transfers with gaps 9s, 11s, 10s, 9s, 11s, 10s, 10s, 9s, 11s (jitter=2s > 1s, CV~0.08)
+	botStart := time.Date(2026, 12, 26, 12, 0, 0, 0, wave1LaoZone)
+	gaps := []int{0, 9, 20, 30, 39, 50, 60, 70, 79, 90}
+	var lastBehav BehavioralAnomalyResult
+	for idx, sec := range gaps {
+		bEv := Wave1Event{
+			SourceID:    "bot",
+			TxTime:      botStart.Add(time.Duration(sec) * time.Second),
+			FromMember:  "LDB",
+			FromAccount: "smart-bot-7",
+			ToMember:    "BCEL",
+			ToAccount:   "bcel-dst",
+			AmountMinor: 100_000 * 100,
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		bd := eval.Evaluate(Wave2Event{Wave1Event: bEv}, false)
+		_, lastBehav = eval.EvaluateBehavioralV2(eval.fpV2, bEv, bd, int64(60000+idx), "2026-12-26 12:00:00")
+	}
+	if !lastBehav.SmartBotDetected {
+		t.Fatalf("expected SmartBotDetected=true for jittered 9-11s bot, cv=%.3f", lastBehav.Snapshot.BotCadenceCV)
+	}
+
+	// 4. Smart Merchant Candidate Discovery: receive-only daytime hub with 26 distinct senders
+	for i := 0; i < 26; i++ {
+		mEv := Wave1Event{
+			SourceID:    "m",
+			TxTime:      time.Date(2026, 12, 26, 10+(i%6), 15, 0, 0, wave1LaoZone),
+			FromMember:  "LDB",
+			FromAccount: "customer-" + string(rune('A'+i)),
+			ToMember:    "BCEL",
+			ToAccount:   "legit-coffee-shop",
+			AmountMinor: 50_000 * 100,
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		eval.LearnOnlineEvent(ol, mEv)
+	}
+	rep := eval.DiscoverMerchantCandidates(eval.fpV2)
+	if rep.Count != 1 || rep.Candidates[0].Status != "PENDING_ADMIN_REVIEW" || rep.Candidates[0].Member != "BCEL" {
+		t.Fatalf("expected 1 PENDING_ADMIN_REVIEW BCEL merchant candidate, got %+v", rep)
+	}
+
+	// 5. FeatureSnapshotWriter writes valid Zero-PII JSONL
+	fdir := t.TempDir()
+	fw := NewFeatureSnapshotWriter(fdir)
+	behav.Snapshot.SampleReason = "ALERT"
+	if err := fw.AppendBatch("features-test.jsonl", []FeatureSnapshotRecord{behav.Snapshot}); err != nil {
+		t.Fatalf("append feature snapshot: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(fdir, "features-test.jsonl"))
+	if err != nil || len(data) == 0 {
+		t.Fatalf("expected non-empty feature snapshot JSONL")
+	}
+}
