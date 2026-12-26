@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-26",
+  "scope": "Delivery 77 message-format rollout helper; local checks and owner-supplied target observations only",
+  "runtimeSourceBase": "5f6a3e0199b3e4b047b3b0fe99b5ee277812725f",
+  "helperSha256": "84069cc0bf8ed43b17d06e816f8ec9ab4e03162e6d325e5b83746c9d544c4b7e",
+  "archiveSha256": "bcde37d0d092bf49ab1ec93e52bb0976fc054fa696502f6b84c0ace932f80ad3",
+  "archiveFilesVerified": 153,
+  "packagedFormatterExample": {
+    "packagedJavaScriptRendered": true,
+    "exampleOnly": true,
+    "rounds": 10,
+    "sumLak": 18160000,
+    "spanSeconds": 495,
+    "gapSeconds": 55,
+    "legacyFactsNotInvented": true,
+    "providerCalls": 0
+  },
+  "operatorObservation": {
+    "tmuxVersion": "3.4",
+    "worker": {
+      "pane": "%36",
+      "pid": 1166513,
+      "cwd": "/home/admin/lmps-portal-core-app01-941aaf32043d (deleted)"
+    },
+    "portal": {
+      "pane": "%43",
+      "pid": 1375854,
+      "cwd": "/home/admin/lmps-portal-core-app01-d19ab2fab373"
+    },
+    "oldHelper": "Folder 78 aborted at preflight before service stop; deployment not accepted",
+    "preserveSessions": [
+      "ai-trainer",
+      "cf-tunnel"
+    ]
+  },
+  "controlTrace": {
+    "scope": "Disposable command stubs, simulated deleted worker cwd and unrelated ai-trainer/cf-tunnel sessions. Actual embedded snapshot JS checked separately with proc-file fixtures; no live Linux tmux/server/provider execution.",
+    "scenarios": [
+      {
+        "scenario": "success",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "scenario": "bad_hash",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "bad_manifest",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "missing_session",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "wrong_process",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "duplicate_panes",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "snapshot_failure",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "baseline_unhealthy",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "new_portal_failure",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "new_unhealthy",
+        "passed": true,
+        "exitCode": 1
+      },
+      {
+        "scenario": "dead_panes",
+        "passed": true,
+        "exitCode": 0
+      },
+      {
+        "scenario": "stop_timeout",
+        "passed": true,
+        "exitCode": 1
+      }
+    ]
+  },
+  "snapshotTrace": {
+    "scope": "Actual embedded snapshot/process-token JavaScript, synthetic Linux proc-file fixtures on macOS; no live Linux processes or credentials. Generated launchers checked with Bash parser.",
+    "cases": [
+      {
+        "scenario": "deleted_worker_success",
+        "passed": true
+      },
+      {
+        "scenario": "live_worker_success",
+        "passed": true
+      },
+      {
+        "scenario": "missing_config",
+        "passed": true
+      },
+      {
+        "scenario": "relative_worker_state",
+        "passed": true
+      },
+      {
+        "scenario": "relative_portal_state",
+        "passed": true
+      },
+      {
+        "scenario": "missing_portal_assets",
+        "passed": true
+      },
+      {
+        "scenario": "wrong_elf",
+        "passed": true
+      },
+      {
+        "scenario": "pid_changed",
+        "passed": true
+      },
+      {
+        "scenario": "invalid_env_name",
+        "passed": true
+      }
+    ]
+  },
+  "limits": [
+    "No agent server connection, upload, live snapshot, deployment or WhatsApp send",
+    "Command-control checks use disposable stubs; proc-file checks use synthetic fixtures on macOS, not a native Linux tmux rehearsal",
+    "Copying the running deleted worker executable and restarting saved Node/runtime assets must still pass on app01 before any stop",
+    "Fresh alert facts, sustained worker progress and actual WhatsApp receipt remain pending",
+    "Windows SSH/VPN task paused by owner; no firewall/VPN/key change performed"
+  ]
+}

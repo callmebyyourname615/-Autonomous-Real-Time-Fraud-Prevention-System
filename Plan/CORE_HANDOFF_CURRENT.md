@@ -1,10 +1,15 @@
-# LMPS Secure Core — AI & Engineering Handoff (Synced with Delivery 77)
+# LMPS Secure Core — AI & Engineering Handoff (Delivery 77 rollout pending)
 
-## Branch & Deployment Parity
-- **Active Production Branch:** `core/mariadb-paged35` & `main` (synced identically with `app01` Delivery 77: `lmps-portal-core-app01-5c5fd690459b.tar.gz`).
-- **Companion Portal Repo:** `monitoring_fraud_realtime_webportal` (`main`, synced identically with Delivery 77).
+## Current task and verified boundary — 26 December 2026
+- **Read first:** [WhatsApp 77 continuation handoff](WHATSAPP77_DEPLOY_HANDOFF.md). The owner wants the detailed Lao WhatsApp message deployed before resuming Windows SSH/VPN setup.
+- **Source branch:** `core/mariadb-paged35`. Detailed-format source exists in `5f6a3e0`; the old Mac `main` checkout is a different source snapshot. Do not assume local `main`, this branch and app01 are identical.
+- **Target rollout is NOT accepted:** operator ran folder 78's helper; archive checks passed but worker-launcher preflight failed before service stop. Owner then reported tmux 3.4, worker `%36`/PID `1166513` with a deleted working directory, and Portal `%43`/PID `1375854` in release `d19ab2fab373`. These IDs are historical observations, not constants to reuse for signalling.
+- **Corrective companion:** Mac folder `/Users/macbookpro/Downloads/2/79/`, source [deploy-whatsapp77-v2.sh](../deploy/portal/deploy-whatsapp77-v2.sh). It discovers panes via `list-panes`, snapshots live executables/arguments/environment privately, and handles rollback without the deleted worker directory. Local controls/fixtures pass; actual app01 snapshot, switch, new alert and WhatsApp receipt remain pending.
+- **Original application archive:** unchanged folder 77, `lmps-portal-core-app01-5c5fd690459b.tar.gz`; all 153 internal hashes and the actual packaged formatter example were checked locally. The owner uses Mac -> Windows Desktop -> SCP -> manual app01 execution. No agent deployment was performed.
+- **Preserve:** `ai-trainer`, `cf-tunnel`, shared WhatsApp/configuration/delivery state, baseline/models, cursors, applied SQL and original acceptance counts. The trainer also has a deleted cwd in the supplied output; no trainer repair/restart was requested or performed.
+- **Companion Portal source:** `monitoring_fraud_realtime_webportal`. No Portal UI source was changed in this continuation; application behavior was already packaged in 77.
 
-## Live Architecture (All 6 Roadmap Phases Complete — See `Plan/CORE_INTELLIGENCE_TRAINING_ROADMAP.md`)
+## Implemented source architecture (not fresh target acceptance)
 1. **Shadow Rule Engine & 24/7 Self-Training (`packages/observations/`):**
    - `rules_wave1.go`, `rules_wave2.go`, `rules_wave3.go`, `shadow_rules.go`: 41 locked calibrated rules across all 27 LAPNet member banks (cross-bank only; `EASYTAX` excluded).
    - `core_training.go`: 21-day READ ONLY PostgreSQL historical backfill (`train-shadow-baseline`) + 24/7 zero-leakage online learning (`shadow-baseline-v1.json.gz`) + Portal feedback loop (`core-feedback.json`: Watchlist `R010/C003`, Restriction `R001/R009`, `FALSE_POSITIVE >= 2x` allowlist, verified `#labels`, Maker-Checker approved merchants).

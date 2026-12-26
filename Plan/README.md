@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**Current owner task, 26 December 2026:** [deploy the detailed Lao WhatsApp format from existing Delivery 77](WHATSAPP77_DEPLOY_HANDOFF.md). Folder 78 stopped at preflight without stopping services. Worker cwd is deleted in the operator output; corrective folder 79 snapshots the running executable and preserves rollback. Source/fixture checks pass; actual rollout/new-alert/WhatsApp receipt remain pending. Read this handoff before older phase notes. Windows SSH/VPN setup is paused by the owner.
+
 Owner33 source plan estimate1916871 exceeded unchanged100k guard. Adaptive clock windows20 focused checks PASS; new packet34 verified26+6 package/operator controls,20 focused runtime controls; exact archive/hash/uploader in CURRENT, no index/permission/guard bypass, exact day row cap and explicit per-slice snapshots. See [CURRENT](CURRENT.md).
 
 OWNER ACTUAL packet33 staging/archive+11 hashes PASS at `/home/admin/lmps-mariadb-review30-upload.FTgLPY/release`; no DB operation yet. Continue original exporter/personally entered MariaDB login from exact release, no upload/rebuild repeat. See [CURRENT](CURRENT.md).
