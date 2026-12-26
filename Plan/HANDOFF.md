@@ -1,5 +1,10 @@
 # Work log and next steps
 
+## Delivery 77 running on app01 — 26 December 2026
+
+- The operator reported a valid archive checksum, saved rollback executables and configuration, and `DELIVERY 77 RUNNING; Core health/ALERT_ONLY checks passed`. Folder 79 completed the switch after folder 78 stopped at preflight. The release directory is `/home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1`. The rollback command is recorded in the [Delivery 77 handoff](WHATSAPP77_DEPLOY_HANDOFF.md).
+- Next verify the stored facts and WhatsApp receipt of a newly generated eligible alert. The startup checks cover Core health and advisory mode. Sustained worker processing, live message contents and provider delivery still need evidence. See [the rollout record](evidence/2026-12-26-whatsapp77-rollout.json).
+
 ## Profile handoff and deleted-worker rollout correction prepared — 26 December 2026
 
 - Owner explicitly requested repository updates for another AI profile. Added [WHATSAPP77_DEPLOY_HANDOFF.md](WHATSAPP77_DEPLOY_HANDOFF.md), linked it from Plan README, and corrected CORE_HANDOFF_CURRENT's prior claim of app01/Delivery 77 parity to rollout pending. The current task remains detailed Lao WhatsApp rollout; Windows SSH/VPN setup is paused. No source/deploy parity or provider receipt is inferred from local source or checksum success.

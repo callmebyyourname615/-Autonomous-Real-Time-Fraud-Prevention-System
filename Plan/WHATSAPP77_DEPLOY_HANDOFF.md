@@ -1,6 +1,6 @@
 # Detailed Lao WhatsApp alerts — continuation handoff
 
-Updated 26 December 2026. **Delivery 77 is not accepted as live by this continuation.** Read this file before restarting or replacing anything on app01.
+Updated 26 December 2026. **Delivery 77 is running on app01. Core health and ALERT_ONLY checks passed.** The first live alert in the new WhatsApp format remains to be verified.
 
 ## Owner request and working source
 
@@ -30,7 +30,7 @@ Local verification passed: archive hash, 153 internal checksums, safe regular ar
 
 ## What actually happened on app01
 
-Owner-supplied output, not an agent server connection:
+The operator reported the following:
 
 1. Helper 78 and application archive checksum checks passed. The helper then returned `ERROR: Unrecognized worker launcher; no service was stopped.` It did not reach the switch or final health acceptance.
 2. A `display-message` diagnostic returned empty fields. Its derived `directory_exists=no` values were not proof of missing processes.
@@ -43,7 +43,17 @@ Owner-supplied output, not an agent server connection:
 | `ai-trainer` | `%37` / `1166573` | `bash` | Same deleted cwd as worker. Preserve this session. |
 | `cf-tunnel` | `%39` / `1196658` | `cloudflared` | `/home/admin`. Preserve this session. |
 
-Do not hardcode these PIDs. A visible process/session does not prove sustained intake progress. The worker cwd is deleted, so a rollback that merely reruns its original directory/start script is insufficient. No target evidence shows that the helper stopped any service or installed the new format.
+These pane IDs and PIDs are from before the switch. The old worker's deleted directory required the helper to save its running executable before replacing it.
+
+4. The operator ran helper 79. The archive checksum passed, the helper saved the rollback executables and configuration, and the new release started. The final marker was `DELIVERY 77 RUNNING; Core health/ALERT_ONLY checks passed`. The result confirms startup and the health checks at rollout time.
+
+   Release directory: `/home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1`.
+
+   The helper printed this rollback command. Keep it available if a rollback is needed:
+
+   ```bash
+   sudo bash /home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1/.rollout/deploy-whatsapp77-v2.sh --rollback /home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1
+   ```
 
 ## Corrective helper and its limits
 
@@ -55,14 +65,12 @@ Snapshots live only inside a new root-owned 0700 release directory, with private
 
 Only validated worker/Portal PIDs receive SIGTERM. The helper waits, removes only a dead target pane/session if necessary, and does not use broad `pkill`, force kill, `display-message`, or the deleted worker launcher path. It does not stop the trainer/tunnel or change gateway/SQL/cursor/rule policy. It preserves existing service environment and state paths while replacing the relevant code paths. Failure during the switch attempts the saved launchers and exits nonzero; an unresponsive process or failed recovery is reported as incomplete rather than claimed successful.
 
-Bash parsing, ShellCheck, 12 disposable command-control traces and nine actual embedded-JavaScript proc-file fixture cases pass. These checks ran locally on macOS with stubs/fixtures, not a native Linux tmux deployment. Actual app01 `/proc` access, binary execution, preserved environment, startup, sustained progress, fact completeness and WhatsApp receipt still require operator evidence. Health checks establish the configured Core/safety response and surviving sessions, not whole-source processing or provider delivery.
+Bash parsing, ShellCheck, 12 command-control traces with local stubs and nine synthetic proc-file checks passed before deployment. The operator's app01 output confirms the live snapshot and successful startup checks. Sustained worker processing, live alert facts and WhatsApp receipt remain to be verified. The rollback command was saved and has not been run on app01.
 
-## Exact next step
+## Verify the first live alert
 
-1. Owner copies only the two folder 79 helper files to Windows Desktop and uploads them to `/home/admin/`. Do not rebuild/reupload the original 77 archive or repeat helper 78.
-2. Owner verifies `deploy-whatsapp77-v2.sh.sha256`, then runs `sudo bash /home/admin/deploy-whatsapp77-v2.sh` using the operator guide.
-3. If preflight fails, retain its private directory and return only the safe error. Do not bypass a failed snapshot or force-stop anything.
-4. If the switch succeeds, obtain actual health/process evidence, then observe an eligible new alert and its WhatsApp receipt. Old alerts are not rewritten. Round windows may need to accumulate after restart; only the latest ten stored rounds are shown when truncated.
-5. Update this handoff with actual results before describing 77 as live. Keep the original phase/production acceptance gates open.
+1. Wait for a fresh eligible alert through the existing automation. Round history may need time to accumulate after startup. When more than ten rounds are available, the formatter shows the latest ten and reports the total.
+2. Match the alert reference in the Portal and WhatsApp. Check the transfer amount, available 60-minute totals, rule explanations and bank guidance. When the alert contains per-round facts, compare the times, routes, amounts and gaps against the stored evidence.
+3. Record a masked alert reference, the observation time and the verified fields in the handoff. Keep the original phase and production acceptance gates open until their own criteria are met.
 
 Windows remote terminal/SSH/VPN setup was explicitly paused when the owner returned to this task. Prior checks showed Windows `sshd` stopped/manual and Windows Firewall disabled; no firewall, VPN connection or SSH key was changed. Do not resume that separate setup automatically. The authoritative Windows Plan was not accessible from this Mac and is not claimed updated.

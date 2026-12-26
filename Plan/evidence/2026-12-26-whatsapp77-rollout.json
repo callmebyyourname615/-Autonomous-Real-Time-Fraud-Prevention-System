@@ -140,10 +140,26 @@
     ]
   },
   "limits": [
-    "No agent server connection, upload, live snapshot, deployment or WhatsApp send",
+    "Target rollout evidence is operator-supplied. No agent server connection or provider request.",
     "Command-control checks use disposable stubs; proc-file checks use synthetic fixtures on macOS, not a native Linux tmux rehearsal",
-    "Copying the running deleted worker executable and restarting saved Node/runtime assets must still pass on app01 before any stop",
+    "The operator's output confirms rollback snapshot creation and startup. Rollback execution has not been verified on app01.",
     "Fresh alert facts, sustained worker progress and actual WhatsApp receipt remain pending",
     "Windows SSH/VPN task paused by owner; no firewall/VPN/key change performed"
-  ]
+  ],
+  "operatorRollout": {
+    "source": "Owner-supplied app01 helper output",
+    "host": "app01",
+    "helper": "deploy-whatsapp77-v2.sh",
+    "archiveChecksumPassed": true,
+    "rollbackSnapshotSaved": true,
+    "releaseDirectory": "/home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1",
+    "rollbackCommand": "sudo bash /home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1/.rollout/deploy-whatsapp77-v2.sh --rollback /home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1",
+    "coreHealthPassed": true,
+    "alertOnlyChecksPassed": true,
+    "reportedStatus": "DELIVERY_77_RUNNING",
+    "portalUrl": "http://175.3.1.35:8887",
+    "sustainedWorkerProgressVerified": false,
+    "newAlertFactsVerified": false,
+    "whatsAppReceiptVerified": false
+  }
 }
