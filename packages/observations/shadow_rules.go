@@ -299,6 +299,16 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	}
 	once := os.Getenv("LMPS_SHADOW_ONCE") == "true"
 
+	excludedMembers := map[string]bool{"EASYTAX": true}
+	if rawExcl := strings.TrimSpace(os.Getenv("LMPS_SHADOW_EXCLUDED_MEMBERS")); rawExcl != "" {
+		excludedMembers = map[string]bool{}
+		for _, tok := range strings.Split(rawExcl, ",") {
+			if m := strings.ToUpper(strings.TrimSpace(tok)); m != "" {
+				excludedMembers[m] = true
+			}
+		}
+	}
+
 	instance, err := leaseToken()
 	if err != nil {
 		return err
@@ -420,6 +430,11 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}
 			recordBaseline := freezeAfter > 0 && !evalW2.w1.baselineFrozen
 			seenCount++
+
+			if excludedMembers[strings.ToUpper(strings.TrimSpace(r.FromMember))] ||
+				excludedMembers[strings.ToUpper(strings.TrimSpace(r.ToMember))] {
+				continue
+			}
 
 			w1Ev := Wave1Event{
 				SourceID:     strconv.FormatInt(r.SourceID, 10),

@@ -817,10 +817,17 @@ export class WahaWhatsAppPortalService {
   }
 
   private connectionMatchesAlert(connectionId: string, connBankId: string, alert: WaShadowAlertItem): boolean {
-    const scope = this.state.scopeByConnection[connectionId];
-    if (scope === "ALL") return true;
     const f = String(alert.from_member ?? "").trim().toUpperCase();
     const t = String(alert.to_member ?? "").trim().toUpperCase();
+    const excluded = new Set(
+      (process.env.LMPS_PORTAL_EXCLUDED_MEMBERS ?? "EASYTAX")
+        .split(",")
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean),
+    );
+    if (excluded.has(f) || excluded.has(t)) return false;
+    const scope = this.state.scopeByConnection[connectionId];
+    if (scope === "ALL") return true;
     const b = connBankId.trim().toUpperCase();
     return b === f || b === t;
   }

@@ -284,14 +284,20 @@ export class ShadowRulesPortalService {
       const t = String(to ?? "").trim().toUpperCase();
       return f.length > 0 && t.length > 0 && f !== t;
     };
+    const excluded = new Set(
+      (process.env.LMPS_PORTAL_EXCLUDED_MEMBERS ?? "EASYTAX")
+        .split(",")
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean),
+    );
     const memberUpper = new Set(members.map((m) => m.toUpperCase()));
     const scoped = raw
-      .filter(
-        (r) =>
-          isCrossBank(r.fromMember, r.toMember) &&
-          (memberUpper.has(String(r.fromMember ?? "").toUpperCase()) ||
-            memberUpper.has(String(r.toMember ?? "").toUpperCase())),
-      )
+      .filter((r) => {
+        const f = String(r.fromMember ?? "").trim().toUpperCase();
+        const t = String(r.toMember ?? "").trim().toUpperCase();
+        if (excluded.has(f) || excluded.has(t)) return false;
+        return isCrossBank(f, t) && (memberUpper.has(f) || memberUpper.has(t));
+      })
       .slice(0, limit);
     const latestId = scoped.length > 0 ? String(scoped[0].eventId ?? 0) : "0";
     return {
@@ -321,10 +327,17 @@ export class ShadowRulesPortalService {
       (v) => Array.isArray(v),
     );
     if (raw) {
+      const excluded = new Set(
+        (process.env.LMPS_PORTAL_EXCLUDED_MEMBERS ?? "EASYTAX")
+          .split(",")
+          .map((s) => s.trim().toUpperCase())
+          .filter(Boolean),
+      );
       const memberUpper = new Set(members.map((m) => m.toUpperCase()));
       const scoped = raw.filter((a) => {
         const f = String(a.from_member ?? "").trim().toUpperCase();
         const t = String(a.to_member ?? "").trim().toUpperCase();
+        if (excluded.has(f) || excluded.has(t)) return false;
         if (f && t && f === t) return false;
         return memberUpper.has(f) || memberUpper.has(t);
       });
