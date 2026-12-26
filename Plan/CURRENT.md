@@ -1,16 +1,20 @@
-# Current continuation - Full MonitorPortal <-> Core Backend API (PC03-PC08 + 41-Rule Shadow Core) & Thin Adapter verified PASS
+# Current Status — Live Shadow Core (6/6 Intelligence Phases) + MonitorPortal Live Integration (Delivery 85 — 26 December 2026)
 
-Completed and verified all Core Portal API stages (`PC03`–`PC08`) + 41-rule Live Shadow Core Engine + non-destructive `MonitorPortal` adapter seam with **ZERO UI page deletions or visual edits**:
+## Runtime & Packaging Matrix
+| Layer | Current Repo / Package | `app01` Runtime Status |
+| --- | --- | --- |
+| **Shadow Worker (`fraud-worker`)** | `core/mariadb-paged35` (`5f6a3e0`+), 41 calibrated locked rules + 6/6 AI/Graph/Ensemble training phases + `FACT:*` forensic per-round tags | **LIVE on `app01`** (Delivery 77 via helper 79: `/home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1`, `ALERT_ONLY`, `blockingEnabled=false`) |
+| **24/7 AI Trainer (`ai-trainer`)** | Pure-Go 256-tree Isolation Forest (`A002`), 2-Hop Graph PPR, Walk-Forward Supervised Active Learning, PSI Drift Auto-Rollback, ClickHouse sync | **LIVE on `app01`** (preserve running session) |
+| **Portal + WAHA BFF (`portal-live`)** | `MonitorPortal` `main` @ `79fb5de` + standalone zero-dep `portal-standalone-main.js` (4-section forensic Lao WhatsApp alerts) | **Delivery 84 live on `app01`**; **Delivery 85** packaged in `/Users/macbookpro/Downloads/2/85/lmps-portal-core-app01-ffff7d71095a.tar.gz` (38/38 E2E PASS; portal-only rollout pending) |
+| **Cloudflare Tunnel (`cf-tunnel`)** | Quick tunnel to `175.3.1.35:8887` | **LIVE on `app01`** (preserve running session) |
 
-- **Core `apps/fraud-api/src/portal/`:**
-  - `audit-store.ts`: Append-only `PortalAuditStore`, scoped `IdempotencyLedger`, CSRF, optimistic `expectedRevision` (`409`), and server-enforced member/org scoping.
-  - `operations.ts` (`PC03`): `/overview`, `/transactions/stream` (cursor resync `409`), `/reconciliation` (ack/assign/note/close without payment dispatch), `/reversals` (`refundFinalityConfirmed: null`), `/members/monitoring` (`NO_PROBE_TELEMETRY`), `/latency`, `/reports/summary` (exact per-currency), `/report-jobs` + scoped CSV artifact download.
-  - `investigations.ts` (`PC04`): Per-actor isolated `/notifications`, `/cases` (`lmps.case.inv.v1` + internal note redaction for member bank staff), `/appeals` (never alters payment/labels).
-  - `intelligence-governance.ts` (`PC05`–`PC07`): `/accounts` (`UNMAPPED`), `/relationships`, `/lists` (watch/restriction history, no auto-enforcement), `/simulations`, `/approvals` (maker != checker `403`, no auto-activation), `/member-reports`, `/labels`, `/users` (self-suspend `403`, last-admin `409`, Bank Admin org isolation), plus disabled-UI backend `/models`, `/access/grants`, `/audit-events`.
-  - `whatsapp.ts` (`PC08`) & `shadow-rules-service.ts`: All 12 `/api/portal/whatsapp/*` endpoints + 58-rule official Plan catalog (`41 SHADOW_LOCKED` + `17 BLOCKED`) + locked Wave 2+3 policies + `fraud-worker` shadow alert/outbox bridge.
-  - `portal-dev-main.ts`: Loopback-only (`LMPS_ENV=local`, `127.0.0.1:8787`) dev BFF preserving `PC02` mTLS `portal-main.ts` untouched.
-- **MonitorPortal Thin Seam (`MonitorPortal/`):**
-  - `vite.config.ts` dev proxy (`/api/portal`, `/api/replay`) + `src/core-adapter/client.ts` & `mappers.ts` (all 9 MonitorPortal build/i18n/domain test suites PASS).
-- **Verification:** `apps/fraud-api` `tsc` PASS, **59/59 live HTTP PC03–PC08 + persistence checks PASS**, **9/9 MonitorPortal suites PASS** (`tsc`, `i18n:check`, `test:i18n`, `test:reporting`, `test:notifications`, `test:users`, `test:delivery`, `test:whatsapp`, `vite build`). [Evidence](evidence/2026-12-25-portal-pc03-pc08.json).
+## Completed Capabilities
+- **Core Shadow Engine & 6-Phase Intelligence (`packages/observations/`):**
+  - 41 locked calibrated Wave 1–3 rules across all 27 LAPNet member banks (cross-bank only; `EASYTAX` excluded) + Member/Inquiry signal ingest unlocking all `58/58` Plan rules.
+  - 21-day READ ONLY PostgreSQL historical baseline + 24/7 online learning (`shadow-baseline-v1.json.gz`), Behavioral Fingerprint v2, ClickHouse Feature Store + Redis hot state, 256-tree Isolation Forest (`A002`), Cold-Start Peer Ceiling (`A003`), Smurfing/Bridge (`A004`), 5-Brain Meta-Ensemble (`A005`), Tactical Detectors (`A006–A008`), 2-hop Graph PPR (`R008, R043, R045, C004`), Walk-Forward Supervised Active Learning + Uncertainty Queue, and PSI/Spike Auto-Rollback Guard.
+  - Forensic Zero-PII `FACT:*` tags (`S_ROUNDS` / `R_ROUNDS`, `S_WIN_*`, `BOT_*`) powering 4-section Lao WhatsApp alerts (`apps/fraud-api/src/portal/whatsapp-waha.ts`).
+- **Companion MonitorPortal (`monitoring_fraud_realtime_webportal` @ `79fb5de`):**
+  - Streamlined 12-page / 4-group live Core UI (zero demo controls in production builds): `Overview`, `Realtime Monitor` (auto-play 2s stream + paced glide), `Monitors Member` (100% live Core `honest-animated-beam` hub, zero duplicates, matte flat aesthetic, Green/Blue/Orange health legend, clickable inline Live Bank Detail Inspector, fixed `ACLE` bank logo), `Transactions`, `Reports & Analytics` (live aggregation + real CSV/PDF export), `Alerts` (+ embedded `Cases`), `Relationships`, `Lists` (syncs `core-feedback.json`), `Rules & policies`, `WhatsApp` (+ embedded `Alert Delivery Monitoring`), `User Management`, `Health & rollout`.
+- **Verification:** `MonitorPortal` 9/9 suites PASS (`tsc`, `i18n:check`, `test:i18n`, `test:reporting`, `test:notifications`, `test:users`, `test:delivery`, `test:whatsapp`, `vite build`), `apps/fraud-api` `tsc` PASS, static Linux `amd64` `fraud-worker` build PASS, **38/38 E2E packager checks PASS** (Delivery 85 SHA256 `f9d98a38990fa1cc9b18100897063e370855fb7bcea877d5a8287ee8ec052d93`).
 
-NEXT: (1) Owner runs live local Core + MonitorPortal preview on Mac to verify in browser, (2) deploy Delivery 42 on `app01` for live shadow observation, and/or (3) push `core/mariadb-paged35` to GitHub when owner instructs. `ALERT_ONLY`, `scoringEnabled=false`, `dispatchEnabled=false`, `blockingEnabled=false`, `productionReady=false`; original `6/147`, `0/49`, `0/12`, `CR 14/20`, `AF01 0/25` unchanged.
+**NEXT:** (1) Operator deploys Delivery 85 (`portal-live`-only restart) on `app01` to inspect the redesigned `#monitors-member` live, and (2) verify the first newly generated live alert's forensic 4-section Lao WhatsApp receipt on `app01`. `ALERT_ONLY`, `scoringEnabled=false`, `dispatchEnabled=false`, `blockingEnabled=false`, `productionReady=false`; original `6/147`, `0/49`, `0/12`, `CR 14/20`, `AF01 0/25` unchanged.

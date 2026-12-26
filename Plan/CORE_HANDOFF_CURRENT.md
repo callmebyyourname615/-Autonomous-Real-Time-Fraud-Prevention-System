@@ -1,4 +1,4 @@
-# LMPS Secure Core — AI & Engineering Handoff (Delivery 77 running)
+# LMPS Secure Core — AI & Engineering Handoff (Delivery 77 worker + Delivery 84 portal live on app01; Delivery 85 packaged)
 
 ## Current task and verified boundary — 26 December 2026
 - **Read first:** [WhatsApp 77 continuation handoff](WHATSAPP77_DEPLOY_HANDOFF.md). The owner wants the detailed Lao WhatsApp message deployed before resuming Windows SSH/VPN setup.
