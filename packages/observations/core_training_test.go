@@ -438,8 +438,8 @@ func TestPhase3IForestAndPhase4GraphRiskPropagation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("train iforest: %v", err)
 	}
-	if model.NumTrees != 128 || len(model.Trees) != 128 {
-		t.Fatalf("expected 128 trees, got %d", len(model.Trees))
+	if model.NumTrees != 256 || len(model.Trees) != 256 {
+		t.Fatalf("expected 256 trees, got %d", len(model.Trees))
 	}
 
 	// Save & reload model
@@ -728,5 +728,117 @@ func TestPhase5SharpSmurfingBridgeSupervisedAndPSI(t *testing.T) {
 	psiStable := ComputeAmountPSI(baseAmts, liveAmts)
 	if psiStable > 0.01 {
 		t.Fatalf("expected PSI ~ 0 on identical distributions, got %.4f", psiStable)
+	}
+}
+
+func TestFiveBrainEnsembleAndTacticalA005A006A007A008(t *testing.T) {
+	pol := testWave2Policy(t)
+	eval := NewWave2Evaluator(pol)
+	eval.EnableAllMembers(nil)
+	ol := eval.EnableOnlineLearning(0)
+	td := NewTacticalEnsembleDetector()
+
+	// 1. A006: Reversal Storm (4 reversals of 6M LAK each across 2 banks in 10m -> Score 100)
+	t0 := time.Date(2026, 12, 26, 13, 0, 0, 0, wave1LaoZone)
+	var dRev Wave1Decision
+	for i := 0; i < 4; i++ {
+		toM := "LDB"
+		if i%2 == 1 {
+			toM = "JDB"
+		}
+		ev := Wave1Event{
+			SourceID:     "rev",
+			TxTime:       t0.Add(time.Duration(i*2) * time.Minute),
+			FromMember:   "BCEL",
+			FromAccount:  "rev-abuser-1",
+			ToMember:     toM,
+			ToAccount:    "dst-x",
+			AmountMinor:  6_000_000 * 100,
+			Currency:     "LAK",
+			Result:       "OK",
+			ShouldRevert: true,
+		}
+		d := eval.Evaluate(Wave2Event{Wave1Event: ev}, false)
+		dRev, _ = eval.EvaluateTacticalAndFusion(td, nil, nil, ev, FeatureSnapshotRecord{}, 0, 0, d)
+	}
+	if !dRev.AlertEligible || dRev.Score != 100 {
+		t.Fatalf("expected A006 reversal storm Score=100, got %+v", dRev)
+	}
+
+	// 2. A007: 3-Min Synchronized Multi-Bank Strike (4 senders across 3 banks -> 1 receiver, 80M LAK in 90s)
+	tS := time.Date(2026, 12, 26, 14, 0, 0, 0, wave1LaoZone)
+	sBanks := []string{"LDB", "JDB", "APB", "Umoney.MB"}
+	var dSync Wave1Decision
+	for i := 0; i < 4; i++ {
+		ev := Wave1Event{
+			SourceID:    "sync",
+			TxTime:      tS.Add(time.Duration(i*25) * time.Second),
+			FromMember:  sBanks[i],
+			FromAccount: "bot-" + string(rune('A'+i)),
+			ToMember:    "BCEL",
+			ToAccount:   "sync-mule-9",
+			AmountMinor: 20_000_000 * 100,
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		d := eval.Evaluate(Wave2Event{Wave1Event: ev}, false)
+		dSync, _ = eval.EvaluateTacticalAndFusion(td, nil, nil, ev, FeatureSnapshotRecord{}, 0, 0, d)
+	}
+	if !dSync.AlertEligible || dSync.Score != 100 {
+		t.Fatalf("expected A007 3-min synchronized multi-bank strike Score=100, got %+v", dSync)
+	}
+
+	// 3. A008: Rapid 15-Min Account Drain (p95=1M LAK, suddenly sends 20M x 3 = 60M LAK to 3 recipients in 6m)
+	tBase := time.Date(2026, 12, 20, 10, 0, 0, 0, wave1LaoZone)
+	for i := 0; i < 5; i++ {
+		eval.LearnOnlineEvent(ol, Wave1Event{
+			SourceID:    "hist",
+			TxTime:      tBase.Add(time.Duration(i) * time.Hour),
+			FromMember:  "LDB",
+			FromAccount: "victim-ato-1",
+			ToMember:    "BCEL",
+			ToAccount:   "regular-dest",
+			AmountMinor: 1_000_000 * 100,
+			Currency:    "LAK",
+			Result:      "OK",
+		})
+	}
+	tD := time.Date(2026, 12, 26, 15, 0, 0, 0, wave1LaoZone)
+	var dDrain Wave1Decision
+	for i := 0; i < 3; i++ {
+		ev := Wave1Event{
+			SourceID:    "drain",
+			TxTime:      tD.Add(time.Duration(i*2) * time.Minute),
+			FromMember:  "LDB",
+			FromAccount: "victim-ato-1",
+			ToMember:    sBanks[i],
+			ToAccount:   "drain-dst-" + string(rune('1'+i)),
+			AmountMinor: 20_000_000 * 100,
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		d := eval.Evaluate(Wave2Event{Wave1Event: ev}, false)
+		dDrain, _ = eval.EvaluateTacticalAndFusion(td, nil, nil, ev, FeatureSnapshotRecord{}, 0, 0, d)
+	}
+	if dDrain.Score < 80 {
+		t.Fatalf("expected A008 rapid account drain >= 80, got %+v", dDrain)
+	}
+
+	// 4. A005: 5-Brain Multi-Signal Convergence (3 brains agree >= 55 & metaScore >= 72 -> Score 100!)
+	evF := Wave1Event{
+		SourceID:    "fuse",
+		TxTime:      time.Date(2026, 12, 26, 16, 0, 0, 0, wave1LaoZone),
+		FromMember:  "APB",
+		FromAccount: "subtle-fraud-1",
+		ToMember:    "JDB",
+		ToAccount:   "subtle-dest-1",
+		AmountMinor: 25_000_000 * 100,
+		Currency:    "LAK",
+		Result:      "OK",
+	}
+	dBase := Wave1Decision{Score: 60, MatchedRules: []string{"R029"}, ReasonCodes: []string{"R029_NIGHT_HIGH_LAK"}}
+	dFuse, _ := eval.EvaluateTacticalAndFusion(td, nil, nil, evF, FeatureSnapshotRecord{}, 80, 90, dBase)
+	if !dFuse.AlertEligible || dFuse.Score != 100 {
+		t.Fatalf("expected A005 5-brain convergence Score=100, got %+v", dFuse)
 	}
 }

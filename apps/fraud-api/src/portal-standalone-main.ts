@@ -465,7 +465,7 @@ function start() {
               restrictedCount: lastFeedbackDoc.restrictedTokens.length,
               allowlistCount: lastFeedbackDoc.allowlistTokens.length,
             },
-            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE", "AI_ISOLATION_FOREST_128", "GRAPH_RISK_PROPAGATION", "SMURFING_AND_PEER_CLUSTERING", "ACTIVE_LEARNING_QUALITY"],
+            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE", "AI_ISOLATION_FOREST_256", "GRAPH_RISK_PROPAGATION", "SMURFING_AND_PEER_CLUSTERING", "ACTIVE_LEARNING_QUALITY", "FIVE_BRAIN_ENSEMBLE"],
             staticPortalServed: Boolean(staticDir), ...SAFETY_ENVELOPE,
           }, requestId);
         }

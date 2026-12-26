@@ -18,7 +18,7 @@ import (
 const (
 	CoreIForestContract = "lmps-core-iforest-v1"
 	CoreMLSummaryContract = "lmps-core-ml-summary-v1"
-	iForestNumTrees     = 128
+	iForestNumTrees     = 256
 	iForestSampleSize   = 256
 	iForestMaxDepth     = 10
 	iForestNumFeatures  = 18
@@ -336,8 +336,8 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 	}
 
 	model := &CoreIForestModel{
-		Contract:      CoreIForestContract,
-		ModelVersion:  "IF128-" + time.Now().UTC().Format("20060102T150405Z"),
+		Contract:          CoreIForestContract,
+		ModelVersion:      "IF256-" + time.Now().UTC().Format("20060102T150405Z"),
 		TrainedAtUtc:  time.Now().UTC().Format(time.RFC3339),
 		TrainingRows:  len(vecs),
 		NumTrees:      iForestNumTrees,

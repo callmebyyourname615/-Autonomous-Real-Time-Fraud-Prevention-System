@@ -291,6 +291,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	evalW2 := NewWave2Evaluator(w2Pol)
 	evalW3 := NewWave3Evaluator(w3Pol)
 	sharpDet := NewAdvancedSharpDetector()
+	tacticalDet := NewTacticalEnsembleDetector()
 
 	allMembers := strings.ToLower(strings.TrimSpace(os.Getenv("LMPS_SHADOW_ALL_MEMBERS"))) != "false"
 	if allMembers {
@@ -314,6 +315,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	featureDir := strings.TrimSpace(os.Getenv("LMPS_SHADOW_FEATURES_DIR"))
 	mlModelPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_ML_MODEL_FILE"))
 	graphModelPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_GRAPH_RISK_FILE"))
+	supModelPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_SUPERVISED_FILE"))
 	featWriter := NewFeatureSnapshotWriter(featureDir)
 	var liveFeatureSnaps int64 = 0
 
@@ -396,6 +398,25 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	}
 	reloadGraphRisk()
 
+	var supModel *CoreSupervisedModel
+	var lastSupMtime time.Time
+	reloadSupModel := func() {
+		if supModelPath == "" {
+			return
+		}
+		info, serr := os.Stat(supModelPath)
+		if serr != nil || !info.ModTime().After(lastSupMtime) {
+			return
+		}
+		if sm, lerr := LoadSupervisedModel(supModelPath); lerr == nil && sm.Promoted {
+			supModel = sm
+			lastSupMtime = info.ModTime()
+			log.Printf("core supervised model hot-reloaded: version=%s auc=%.4f fp=%.4f pos=%d",
+				sm.ModelVersion, sm.ValidationAUC, sm.NormalFPRate, sm.PositiveRows)
+		}
+	}
+	reloadSupModel()
+
 	checkpointBaseline := func() {
 		if ol == nil {
 			return
@@ -457,6 +478,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			reloadFeedback()
 			reloadMLModel()
 			reloadGraphRisk()
+			reloadSupModel()
 			if baselinePath != "" {
 				if info, serr := os.Stat(baselinePath); serr == nil && info.ModTime().After(lastBaselineMtime) {
 					if snap, lerr := evalW2.LoadBaselineSnapshot(baselinePath); lerr == nil {
@@ -574,6 +596,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				evalW2.Prune(lastEpoch - 3600)
 				evalW3.Prune(lastEpoch - 3600)
 				sharpDet.Prune(lastEpoch - 3600)
+				tacticalDet.Prune(lastEpoch - 3600)
 			}
 			lastDayLao = txDay
 			lastEpoch = txTime.Unix()
@@ -621,6 +644,10 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}
 			d2 = evalW2.ApplyGraphRiskOverlay(graphRisk, w1Ev, d2)
 			d2 = evalW2.EvaluateAdvancedSharp(sharpDet, mlModel, w1Ev, behav.Snapshot, d2)
+			d2, supScore := evalW2.EvaluateTacticalAndFusion(tacticalDet, supModel, graphRisk, w1Ev, behav.Snapshot, behav.AnomalyScore, aiScore, d2)
+			if supScore > behav.Snapshot.AnomalyScore {
+				behav.Snapshot.AnomalyScore = supScore
+			}
 			d2 = evalW2.AppendAlertFactCodes(w1Ev, d2, graphRisk)
 			behav.Snapshot.RuleScore = d2.Score
 			behav.Snapshot.MatchedRules = d2.MatchedRules

@@ -133,6 +133,10 @@ const LAO_PLAIN_RULE_EXPLANATIONS: Record<string, { title: string; why: string }
   A002: { title: "ຮູບແບບທຸລະກຳຜິດປົກກະຕິລະດັບສູງ", why: "ທຸລະກຳນີ້ມີລັກສະນະຜິດແຜກຈາກຮູບແບບການໂອນປົກກະຕິໃນເສັ້ນທາງທະນາຄານນີ້ຢ່າງຊັດເຈນ" },
   A003: { title: "ບັນຊີໃໝ່ໂອນຍອດສູງຜິດປົກກະຕິໃນເສັ້ນທາງນີ້", why: "ບັນຊີທີ່ຍັງບໍ່ມີປະຫວັດເດີມ ສັ່ງໂອນຍອດສູງເກີນຄ່າປົກກະຕິຂອງເສັ້ນທາງທະນາຄານນີ້ຫຼາຍເທົ່າ" },
   A004: { title: "ຊອຍຍອດໂອນຫຼົບເພດານ ຫຼື ຜ່ານເງິນໄວຂ້າມທະນາຄານ", why: "ຊອຍໂອນຍອດຕ່ຳກວ່າເພດານຫຼາຍຄັ້ງຕິດຕໍ່ກັນ ຫຼື ຮັບຈາກຫຼາຍທະນາຄານແລ້ວໂອນອອກທັນທີພາຍໃນ 10 ນາທີ" },
+  A005: { title: "ສັນຍານຄວາມສ່ຽງສູງຫຼາຍມິຕິພ້ອມກັນ", why: "ພົບສັນຍານຜິດປົກກະຕິສອດຄ່ອງກັນຫຼາຍດ້ານພ້ອມກັນທັງພຶດຕິກຳ, ຍອດເງິນ ແລະ ເສັ້ນທາງທະນາຄານ" },
+  A006: { title: "ລາຍການຍົກເລີກ/ຕີກັບຖີ່ຜິດປົກກະຕິ", why: "ເກີດລາຍການຍົກເລີກ/ຕີກັບຍອດໃຫຍ່ຫຼາຍຄັ້ງພາຍໃນ 30 ນາທີ (ໂດຍທະນາຄານປາຍທາງບໍ່ໄດ້ຂັດຂ້ອງ)" },
+  A007: { title: "ຫຼາຍບັນຊີຫຼາຍທະນາຄານໂອນເຂົ້າພ້ອມກັນໃນ 3 ນາທີ", why: "ຜູ້ໂອນຫຼາຍຄົນຈາກຫຼາຍທະນາຄານໂອນກ້ອນໃຫຍ່ເຂົ້າບັນຊີດຽວກັນພ້ອມໆກັນພາຍໃນ 3 ນາທີ" },
+  A008: { title: "ຖອນໂອນເງິນອອກໄວຫຼາຍຜູ້ຮັບໃນ 15 ນາທີ", why: "ຍອດໂອນອອກລວມໃນ 15 ນາທີສູງກວ່າປະຫວັດເດີມຫຼາຍເທົ່າ ແລະ ກະຈາຍໄປຫຼາຍຜູ້ຮັບພ້ອມກັນ" },
 };
 
 const LAO_ML_DRIVER_LABELS: Record<string, string> = {
@@ -235,6 +239,10 @@ const LAO_SHORT_RULE_TITLES: Record<string, string> = {
   A002: "ຮູບແບບທຸລະກຳຜິດປົກກະຕິ",
   A003: "ບັນຊີໃໝ່ໂອນຍອດສູງຜິດປົກກະຕິ",
   A004: "ຊອຍຍອດຫຼົບເພດານ/ຜ່ານເງິນໄວ",
+  A005: "ສັນຍານສ່ຽງສູງຫຼາຍດ້ານພ້ອມກັນ",
+  A006: "ຍົກເລີກ/ຕີກັບຖີ່ຜິດປົກກະຕິ",
+  A007: "ຫຼາຍທະນາຄານໂອນເຂົ້າພ້ອມກັນໃນ 3 ນາທີ",
+  A008: "ໂອນເງິນອອກໄວຫຼາຍຜູ້ຮັບໃນ 15 ນາທີ",
 };
 
 function buildConciseRuleDetail(
@@ -410,6 +418,39 @@ function buildConciseRuleDetail(
         return `ຊອຍໂອນ ${num("SMURF_CNT")} ຄັ້ງ${ceilTxt} · ລວມ ${fmtLak(num("SMURF_LAK"))} ໃນ 30 ນາທີ${b ? ` · ປາຍທາງ: ${b}` : ""}`;
       }
       return "";
+    }
+    case "A005": {
+      const parts: string[] = [];
+      if (num("FUSION_BRAINS") > 0) parts.push(`ສອດຄ່ອງ ${num("FUSION_BRAINS")} ມິຕິ (ຄະແນນ ${num("FUSION_SCORE")}/100)`);
+      else if (num("SUP_CONF") > 0) parts.push(`ຄວາມໝັ້ນໃຈ ${num("SUP_CONF")}% ຕາມຮູບແບບຄວາມສ່ຽງ`);
+      if (num("RATIO_MED") >= 3) parts.push(`ສູງກວ່າເດີມ ${num("RATIO_MED")} ເທົ່າ`);
+      if (outBanks15) parts.push(`ປາຍທາງ: ${outBanks15}`);
+      return parts.join(" · ");
+    }
+    case "A006": {
+      const parts: string[] = [];
+      if (num("REV_CNT") > 0) parts.push(`${num("REV_CNT")} ຄັ້ງ ໃນ 30 ນາທີ`);
+      if (num("REV_LAK") > 0) parts.push(`ລວມ ${fmtLak(num("REV_LAK"))}`);
+      const b = fmtBankList(f.REV_BANKS);
+      if (b) parts.push(`ປາຍທາງ: ${b}`);
+      return parts.join(" · ");
+    }
+    case "A007": {
+      const parts: string[] = [];
+      if (num("SYNC_SEND") > 0) parts.push(`${num("SYNC_SEND")} ຜູ້ໂອນ (${num("SYNC_TX")} ລາຍການ) ໃນ 3 ນາທີ`);
+      if (num("SYNC_LAK") > 0) parts.push(`ລວມ ${fmtLak(num("SYNC_LAK"))}`);
+      const b = fmtBankList(f.SYNC_BANKS);
+      if (b) parts.push(`ຈາກ: ${b}`);
+      return parts.join(" · ");
+    }
+    case "A008": {
+      const parts: string[] = [];
+      if (num("DRAIN_LAK") > 0) parts.push(`ໂອນອອກ ${fmtLak(num("DRAIN_LAK"))} ໃນ 15 ນາທີ`);
+      if (num("DRAIN_RECV") > 0) parts.push(`${num("DRAIN_RECV")} ຜູ້ຮັບ`);
+      if (num("DRAIN_RATIO") > 0) parts.push(`ສູງກວ່າເດີມ ${num("DRAIN_RATIO")} ເທົ່າ`);
+      const b = fmtBankList(f.DRAIN_BANKS);
+      if (b) parts.push(`ປາຍທາງ: ${b}`);
+      return parts.join(" · ");
     }
     default:
       return "";
