@@ -255,7 +255,7 @@ func Execute(path, action string) error {
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
 		"migrate-evaluation", "configure-evaluation", "recover-evaluation", "check-evaluation", "inspect-evaluations", "run-evaluation", "review-core",
 		"migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case",
-		"migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "run-shadow-rules", "train-shadow-baseline", "list-shadow-alerts", "list-shadow-observations", "review-shadow-alert":
+		"migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "run-shadow-rules", "train-shadow-baseline", "train-ai-model", "train-graph-risk", "list-shadow-alerts", "list-shadow-observations", "review-shadow-alert":
 	default:
 		return failure("INVALID_OBSERVATION_ACTION")
 	}
@@ -273,6 +273,68 @@ func Execute(path, action string) error {
 		return err
 	}
 	defer c.Clear()
+	if action == "train-ai-model" {
+		featDir := os.Getenv("LMPS_SHADOW_FEATURES_DIR")
+		if featDir == "" {
+			featDir = "/home/admin/lmps_portal_state/features"
+		}
+		modelPath := os.Getenv("LMPS_SHADOW_ML_MODEL_FILE")
+		if modelPath == "" {
+			modelPath = "/home/admin/lmps_portal_state/core-iforest-model-v1.json.gz"
+		}
+		sumPath := os.Getenv("LMPS_SHADOW_ML_SUMMARY_FILE")
+		if sumPath == "" {
+			sumPath = "/home/admin/lmps_portal_state/core-ml-summary.json"
+		}
+		sum, terr := RunTrainAIModel(featDir, modelPath, sumPath)
+		rep := map[string]any{
+			"action": action, "configuration": c.id, "mlContract": CoreMLSummaryContract,
+			"readOnly": true, "sourceWrites": false, "blockingEnabled": false, "productionReady": false,
+		}
+		if terr != nil {
+			rep["code"] = terr.Error()
+			_ = json.NewEncoder(os.Stdout).Encode(rep)
+			return terr
+		}
+		rep["code"] = "CHECKS_PASSED"
+		rep["ml"] = sum
+		return json.NewEncoder(os.Stdout).Encode(rep)
+	}
+	if action == "train-graph-risk" {
+		basePath := os.Getenv("LMPS_SHADOW_BASELINE_FILE")
+		if basePath == "" {
+			basePath = "/home/admin/lmps_portal_state/shadow-baseline-v1.json.gz"
+		}
+		fbPath := os.Getenv("LMPS_SHADOW_FEEDBACK_FILE")
+		if fbPath == "" {
+			fbPath = "/home/admin/lmps_portal_state/core-feedback.json"
+		}
+		featDir := os.Getenv("LMPS_SHADOW_FEATURES_DIR")
+		if featDir == "" {
+			featDir = "/home/admin/lmps_portal_state/features"
+		}
+		outPath := os.Getenv("LMPS_SHADOW_GRAPH_RISK_FILE")
+		if outPath == "" {
+			outPath = "/home/admin/lmps_portal_state/core-graph-risk-v1.json.gz"
+		}
+		sumPath := os.Getenv("LMPS_SHADOW_GRAPH_SUMMARY_FILE")
+		if sumPath == "" {
+			sumPath = "/home/admin/lmps_portal_state/core-graph-summary.json"
+		}
+		sum, gerr := RunTrainGraphRisk(basePath, fbPath, featDir, outPath, sumPath)
+		rep := map[string]any{
+			"action": action, "configuration": c.id, "graphContract": CoreGraphSummaryContract,
+			"readOnly": true, "sourceWrites": false, "blockingEnabled": false, "productionReady": false,
+		}
+		if gerr != nil {
+			rep["code"] = gerr.Error()
+			_ = json.NewEncoder(os.Stdout).Encode(rep)
+			return gerr
+		}
+		rep["code"] = "CHECKS_PASSED"
+		rep["graph"] = sum
+		return json.NewEncoder(os.Stdout).Encode(rep)
+	}
 	if action == "prepare-sender-policy" {
 		return prepareSenderPolicyFile(c)
 	}

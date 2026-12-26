@@ -311,6 +311,8 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	feedbackPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_FEEDBACK_FILE"))
 	merchantsPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_MERCHANTS_FILE"))
 	featureDir := strings.TrimSpace(os.Getenv("LMPS_SHADOW_FEATURES_DIR"))
+	mlModelPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_ML_MODEL_FILE"))
+	graphModelPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_GRAPH_RISK_FILE"))
 	featWriter := NewFeatureSnapshotWriter(featureDir)
 	var liveFeatureSnaps int64 = 0
 
@@ -354,6 +356,44 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 	}
 	reloadFeedback()
+
+	var mlModel *CoreIForestModel
+	var lastMLMtime time.Time
+	reloadMLModel := func() {
+		if mlModelPath == "" {
+			return
+		}
+		info, serr := os.Stat(mlModelPath)
+		if serr != nil || !info.ModTime().After(lastMLMtime) {
+			return
+		}
+		if m, lerr := LoadIForestModel(mlModelPath); lerr == nil {
+			mlModel = m
+			lastMLMtime = info.ModTime()
+			log.Printf("core AI model hot-reloaded: version=%s trees=%d rows=%d corridors=%d",
+				m.ModelVersion, m.NumTrees, m.TrainingRows, len(m.CorridorStats))
+		}
+	}
+	reloadMLModel()
+
+	var graphRisk *CoreGraphRiskModel
+	var lastGraphMtime time.Time
+	reloadGraphRisk := func() {
+		if graphModelPath == "" {
+			return
+		}
+		info, serr := os.Stat(graphModelPath)
+		if serr != nil || !info.ModTime().After(lastGraphMtime) {
+			return
+		}
+		if g, lerr := LoadGraphRiskModel(graphModelPath); lerr == nil {
+			graphRisk = g
+			lastGraphMtime = info.ModTime()
+			log.Printf("core graph risk hot-reloaded: edges=%d seeds=%d risky_nodes=%d",
+				g.EdgesIndexed, g.SeedCount, len(g.RiskyNodes))
+		}
+	}
+	reloadGraphRisk()
 
 	checkpointBaseline := func() {
 		if ol == nil {
@@ -414,6 +454,8 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		if time.Since(lastReloadCheck) >= 60*time.Second {
 			lastReloadCheck = time.Now()
 			reloadFeedback()
+			reloadMLModel()
+			reloadGraphRisk()
 			if baselinePath != "" {
 				if info, serr := os.Stat(baselinePath); serr == nil && info.ModTime().After(lastBaselineMtime) {
 					if snap, lerr := evalW2.LoadBaselineSnapshot(baselinePath); lerr == nil {
@@ -562,7 +604,8 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}
 
 			// Evaluate Wave 1+2 (33 transfer rules) + Portal feedback overlay (R001/R009/R010/C003 + FP allowlist)
-			// + Phase 1 Behavioral Fingerprint v2 (24h clock, p95, corridor, Smart Bot Entropy, A001 AI anomaly)
+			// + Phase 1 Behavioral Fingerprint v2 (24h clock, p95, corridor, Smart Bot Entropy, A001)
+			// + Phase 3 Isolation Forest AI (A002) + Phase 4 Multi-Bank Graph Risk Propagation (R008/R043/R045/C004)
 			d2 := evalW2.Evaluate(Wave2Event{
 				Wave1Event:         w1Ev,
 				RequestTimeParsed:  reqTime,
@@ -570,6 +613,16 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}, recordBaseline)
 			d2 = evalW2.ApplyCoreFeedback(feedbackState, w1Ev, d2)
 			d2, behav := evalW2.EvaluateBehavioralV2(evalW2.fpV2, w1Ev, d2, r.SourceID, r.SourceTxtime)
+			d2, aiScore := evalW2.ApplyIForestOverlay(mlModel, w1Ev, behav.Snapshot, d2)
+			if aiScore > behav.Snapshot.AnomalyScore {
+				behav.Snapshot.AnomalyScore = aiScore
+			}
+			d2 = evalW2.ApplyGraphRiskOverlay(graphRisk, w1Ev, d2)
+			behav.Snapshot.RuleScore = d2.Score
+			behav.Snapshot.MatchedRules = d2.MatchedRules
+			if d2.AlertEligible {
+				behav.Snapshot.AlertEligible = 1
+			}
 			if featWriter != nil {
 				if d2.AlertEligible {
 					behav.Snapshot.SampleReason = "ALERT"

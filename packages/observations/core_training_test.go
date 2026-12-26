@@ -405,3 +405,141 @@ func TestPhase1FingerprintV2SmartBotAnomalyAndMerchantDiscovery(t *testing.T) {
 		t.Fatalf("expected non-empty feature snapshot JSONL")
 	}
 }
+
+func TestPhase3IForestAndPhase4GraphRiskPropagation(t *testing.T) {
+	// 1. Train 128-tree Isolation Forest on 300 normal transactions + verify extreme outlier gets >= 95 calibrated score
+	recs := make([]FeatureSnapshotRecord, 0, 300)
+	for i := 0; i < 300; i++ {
+		recs = append(recs, FeatureSnapshotRecord{
+			Contract:         CoreFeatureSnapContract,
+			SourceID:         int64(i + 1),
+			FromMember:       "BCEL",
+			ToMember:         "LDB",
+			Currency:         "LAK",
+			AmountMinor:      int64(200_000+(i%50)*10_000) * 100,
+			LogAmountLak:     5.5,
+			IsP2P:            1,
+			IsSuccess:        1,
+			HourLao:          9 + (i % 9),
+			TxCnt60s:         1,
+			TxCnt300s:        1,
+			TxCnt3600s:       2,
+			AmtSum300sLak:    250_000,
+			DistinctRecv5m:   1,
+			DistinctSend60m:  1,
+			DistinctBanks60m: 1,
+			AmtVsP50Ratio:    1.0,
+			AmtVsP95Ratio:    0.8,
+		})
+	}
+	model, err := TrainIForestModel(recs)
+	if err != nil {
+		t.Fatalf("train iforest: %v", err)
+	}
+	if model.NumTrees != 128 || len(model.Trees) != 128 {
+		t.Fatalf("expected 128 trees, got %d", len(model.Trees))
+	}
+
+	// Save & reload model
+	modelPath := filepath.Join(t.TempDir(), "core-iforest-model-v1.json.gz")
+	if _, err := SaveIForestModel(modelPath, model); err != nil {
+		t.Fatalf("save iforest: %v", err)
+	}
+	loaded, err := LoadIForestModel(modelPath)
+	if err != nil {
+		t.Fatalf("load iforest: %v", err)
+	}
+
+	normalScore, _, _, _ := loaded.ScoreSnapshot(recs[10])
+	outlier := FeatureSnapshotRecord{
+		Contract:         CoreFeatureSnapContract,
+		FromMember:       "BCEL",
+		ToMember:         "LDB",
+		AmountMinor:      300_000_000 * 100,
+		LogAmountLak:     8.48,
+		IsP2P:            1,
+		IsSuccess:        1,
+		HourLao:          2,
+		IsNightHour:      1,
+		TxCnt60s:         12,
+		TxCnt300s:        25,
+		TxCnt3600s:       40,
+		AmtSum300sLak:    800_000_000,
+		DistinctRecv5m:   9,
+		DistinctSend60m:  18,
+		DistinctBanks60m: 5,
+		Inflow60mLak:     500_000_000,
+		Outflow60mLak:    490_000_000,
+		OutflowRatio60m:  0.98,
+		AbuseFails5m:     4,
+		AmtVsP50Ratio:    80.0,
+		AmtVsP95Ratio:    40.0,
+		IsNewRecipient:   1,
+		IsNewCorridor:    1,
+		IsUnusualHour:    1,
+	}
+	outlierScore, _, corrZ, drivers := loaded.ScoreSnapshot(outlier)
+	if outlierScore < 95 || normalScore >= outlierScore {
+		t.Fatalf("expected extreme outlier >= 95 > normal (%d), got outlier=%d corrZ=%.2f drivers=%v", normalScore, outlierScore, corrZ, drivers)
+	}
+
+	// 2. Test Phase 4 Graph Risk Propagation unlocking R008, R043, R045
+	seed1 := EntityHash("BCEL", "confirmed-fraud-seed-1")
+	seed2 := EntityHash("LDB", "confirmed-fraud-seed-2")
+	sharedMule := EntityHash("JDB", "shared-mule-collector")
+	snap := &Wave2BaselineSnapshot{
+		Contract: CoreBaselineContract,
+		SenderKnownPairs: map[string][]string{
+			seed1: {sharedMule},
+			seed2: {sharedMule},
+		},
+	}
+	fb := &CoreFeedbackState{
+		Loaded:     true,
+		restricted: map[string]bool{seed1[:12]: true, seed2[:12]: true},
+		watchlist:  map[string]bool{},
+		allowlist:  map[string]bool{},
+	}
+	gModel := BuildGraphRiskModel(snap, fb, nil)
+	gPath := filepath.Join(t.TempDir(), "core-graph-risk-v1.json.gz")
+	if err := SaveGraphRiskModel(gPath, gModel); err != nil {
+		t.Fatalf("save graph risk: %v", err)
+	}
+	gLoaded, err := LoadGraphRiskModel(gPath)
+	if err != nil {
+		t.Fatalf("load graph risk: %v", err)
+	}
+	node, ok := gLoaded.Lookup(sharedMule)
+	if !ok || !node.SharedFraudReceiver || node.LinkedSeeds != 2 || node.MinHop != 1 {
+		t.Fatalf("expected sharedMule to have SharedFraudReceiver=true, LinkedSeeds=2, MinHop=1; got ok=%v node=%+v", ok, node)
+	}
+
+	pol := testWave2Policy(t)
+	eval := NewWave2Evaluator(pol)
+	eval.EnableAllMembers(nil)
+	evToMule := Wave1Event{
+		SourceID:    "g1",
+		TxTime:      time.Date(2026, 12, 26, 14, 0, 0, 0, wave1LaoZone),
+		FromMember:  "APB",
+		FromAccount: "victim-user-1",
+		ToMember:    "JDB",
+		ToAccount:   "shared-mule-collector",
+		AmountMinor: 10_000_000 * 100,
+		Currency:    "LAK",
+		Result:      "OK",
+	}
+	d := eval.Evaluate(Wave2Event{Wave1Event: evToMule}, false)
+	d = eval.ApplyGraphRiskOverlay(gLoaded, evToMule, d)
+	if !d.AlertEligible || d.Score != 100 || d.BlockingEnabled {
+		t.Fatalf("expected Score=100 ALERT_ONLY for R008+R043+R045 shared mule transfer, got %+v", d)
+	}
+	has := map[string]bool{}
+	for _, r := range d.MatchedRules {
+		has[r] = true
+	}
+	for _, want := range []string{"R008", "R043", "R045"} {
+		if !has[want] {
+			t.Fatalf("expected %s in matched rules %v", want, d.MatchedRules)
+		}
+	}
+}

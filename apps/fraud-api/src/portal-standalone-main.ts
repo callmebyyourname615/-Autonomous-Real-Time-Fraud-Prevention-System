@@ -199,6 +199,9 @@ function start() {
   const feedbackFile = stateDir ? join(stateDir, "core-feedback.json") : undefined;
   const trainingSummaryFile = stateDir ? join(stateDir, "core-training-summary.json") : undefined;
   const merchantCandidatesFile = stateDir ? join(stateDir, "merchant-candidates.json") : undefined;
+  const mlSummaryFile = stateDir ? join(stateDir, "core-ml-summary.json") : undefined;
+  const graphSummaryFile = stateDir ? join(stateDir, "core-graph-summary.json") : undefined;
+  const trainingHistoryFile = stateDir ? join(stateDir, "training-history.jsonl") : undefined;
 
   type CoreFeedbackDoc = {
     contract: "lmps-core-feedback-v1";
@@ -271,12 +274,31 @@ function start() {
   };
   syncCoreFeedback();
 
-  const readCoreTrainingSummary = () => {
-    if (!trainingSummaryFile || !existsSync(trainingSummaryFile)) return null;
+  const readJsonOpt = (filePath?: string) => {
+    if (!filePath || !existsSync(filePath)) return null;
     try {
-      return JSON.parse(readFileSync(trainingSummaryFile, "utf8"));
+      return JSON.parse(readFileSync(filePath, "utf8"));
     } catch {
       return null;
+    }
+  };
+  const readCoreTrainingSummary = () => readJsonOpt(trainingSummaryFile);
+  const readCoreMLSummary = () => readJsonOpt(mlSummaryFile);
+  const readCoreGraphSummary = () => readJsonOpt(graphSummaryFile);
+  const readTrainingHistory = () => {
+    if (!trainingHistoryFile || !existsSync(trainingHistoryFile)) return [];
+    try {
+      return readFileSync(trainingHistoryFile, "utf8")
+        .split("\n")
+        .filter((l) => l.trim().length > 0)
+        .slice(-50)
+        .reverse()
+        .map((l) => {
+          try { return JSON.parse(l); } catch { return null; }
+        })
+        .filter(Boolean);
+    } catch {
+      return [];
     }
   };
   const readMerchantCandidates = () => {
@@ -432,19 +454,26 @@ function start() {
             shadowEngine: await shadowService.getShadowStatus(), whatsappContract: "lmps-portal-whatsapp-v1",
             whatsappAutoDispatch: waService.getAutoDispatchStats(),
             coreTraining: readCoreTrainingSummary(),
+            coreML: readCoreMLSummary(),
+            coreGraph: readCoreGraphSummary(),
             coreFeedback: {
               updatedAtUtc: lastFeedbackDoc.updatedAtUtc,
               watchlistCount: lastFeedbackDoc.watchlistTokens.length,
               restrictedCount: lastFeedbackDoc.restrictedTokens.length,
               allowlistCount: lastFeedbackDoc.allowlistTokens.length,
             },
-            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE"],
+            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE", "AI_ISOLATION_FOREST_128", "GRAPH_RISK_PROPAGATION"],
             staticPortalServed: Boolean(staticDir), ...SAFETY_ENVELOPE,
           }, requestId);
         }
         if (method === "GET" && sub === "/training/candidates") {
           getOrDefaultSession(req, res);
           return sendJson(res, 200, { ...readMerchantCandidates(), ...SAFETY_ENVELOPE }, requestId);
+        }
+        if (method === "GET" && sub === "/training/history") {
+          getOrDefaultSession(req, res);
+          const runs = readTrainingHistory();
+          return sendJson(res, 200, { contract: "lmps-training-history-v1", count: runs.length, runs, ...SAFETY_ENVELOPE }, requestId);
         }
         if (method === "GET" && sub === "/shadow/status") {
           getOrDefaultSession(req, res);
