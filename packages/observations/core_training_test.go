@@ -407,7 +407,9 @@ func TestPhase1FingerprintV2SmartBotAnomalyAndMerchantDiscovery(t *testing.T) {
 }
 
 func TestPhase3IForestAndPhase4GraphRiskPropagation(t *testing.T) {
-	// 1. Train 128-tree Isolation Forest on 300 normal transactions + verify extreme outlier gets >= 95 calibrated score
+	// 1. Train 128-tree Isolation Forest on 300 realistic varied normal transactions + verify:
+	//    (a) extreme multi-dimensional outlier gets >= 95 calibrated score
+	//    (b) inactive zero-variance training features never cause false-positive skew on live data!
 	recs := make([]FeatureSnapshotRecord, 0, 300)
 	for i := 0; i < 300; i++ {
 		recs = append(recs, FeatureSnapshotRecord{
@@ -417,19 +419,19 @@ func TestPhase3IForestAndPhase4GraphRiskPropagation(t *testing.T) {
 			ToMember:         "LDB",
 			Currency:         "LAK",
 			AmountMinor:      int64(200_000+(i%50)*10_000) * 100,
-			LogAmountLak:     5.5,
+			LogAmountLak:     5.3 + float64(i%10)*0.05,
 			IsP2P:            1,
 			IsSuccess:        1,
 			HourLao:          9 + (i % 9),
-			TxCnt60s:         1,
-			TxCnt300s:        1,
-			TxCnt3600s:       2,
-			AmtSum300sLak:    250_000,
+			TxCnt60s:         1 + (i % 2),
+			TxCnt300s:        1 + (i % 3),
+			TxCnt3600s:       1 + (i % 4),
+			AmtSum300sLak:    int64(200_000 + (i%5)*50_000),
 			DistinctRecv5m:   1,
 			DistinctSend60m:  1,
 			DistinctBanks60m: 1,
-			AmtVsP50Ratio:    1.0,
-			AmtVsP95Ratio:    0.8,
+			AmtVsP50Ratio:    0.8 + float64(i%5)*0.15,
+			AmtVsP95Ratio:    0.5 + float64(i%5)*0.12,
 		})
 	}
 	model, err := TrainIForestModel(recs)

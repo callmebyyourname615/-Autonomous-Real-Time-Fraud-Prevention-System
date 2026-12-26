@@ -71,6 +71,7 @@ type CoreIForestModel struct {
 	SampleSize     int                      `json:"sampleSize"`
 	FeatureMeans   [iForestNumFeatures]float64 `json:"featureMeans"`
 	FeatureStds    [iForestNumFeatures]float64 `json:"featureStds"`
+	FeatureActive  [iForestNumFeatures]bool    `json:"featureActive"`
 	CalibP90       float64                  `json:"calibP90"`
 	CalibP95       float64                  `json:"calibP95"`
 	CalibP99       float64                  `json:"calibP99"`
@@ -243,6 +244,7 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 	vecs := make([][iForestNumFeatures]float64, len(used))
 	corridorAmts := map[string][]float64{}
 	var means, stds [iForestNumFeatures]float64
+	var active [iForestNumFeatures]bool
 
 	for i, r := range used {
 		v := extractIForestVector(r)
@@ -268,8 +270,12 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 		}
 	}
 	for f := 0; f < iForestNumFeatures; f++ {
-		stds[f] = math.Sqrt(stds[f] / n)
-		if stds[f] < 1e-6 {
+		rawStd := math.Sqrt(stds[f] / n)
+		if rawStd > 0.05 {
+			active[f] = true
+			stds[f] = rawStd
+		} else {
+			active[f] = false
 			stds[f] = 1.0
 		}
 	}
@@ -323,6 +329,7 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 		SampleSize:    sampleSz,
 		FeatureMeans:  means,
 		FeatureStds:   stds,
+		FeatureActive: active,
 		CorridorStats: cStats,
 		Trees:         trees,
 	}
@@ -403,15 +410,15 @@ func (m *CoreIForestModel) ScoreSnapshot(s FeatureSnapshotRecord) (calibrated in
 	zSumSq := 0.0
 	over3 := 0
 	for f := 0; f < iForestNumFeatures; f++ {
-		if f == 2 { // skip raw hourLao (use isNightHour / noveltyIndex)
+		if f == 2 || !m.FeatureActive[f] { // skip raw hourLao and inactive features (prevents training-serving skew)
 			continue
 		}
 		z := (vec[f] - m.FeatureMeans[f]) / m.FeatureStds[f]
-		if z >= 2.0 {
+		if z >= 2.5 {
 			drivers = append(drivers, driver{idx: f, z: z})
-			capped := math.Min(z, 12.0)
+			capped := math.Min(z, 10.0)
 			zSumSq += capped * capped
-			if z >= 3.0 {
+			if z >= 3.5 {
 				over3++
 			}
 		}
@@ -497,51 +504,77 @@ func LoadIForestModel(path string) (*CoreIForestModel, error) {
 	return &m, nil
 }
 
-// LoadFeatureSnapshotsFromDir scans all Zero-PII JSONL files in featureDir (newest + historical) up to maxRows.
+// LoadFeatureSnapshotsFromDir scans Zero-PII JSONL files in featureDir.
+// Once >= 2,000 live-parity daily snapshots exist, trains purely on live snapshots to eliminate any historical feature skew.
 func LoadFeatureSnapshotsFromDir(featureDir string, maxRows int) ([]FeatureSnapshotRecord, error) {
 	entries, err := os.ReadDir(featureDir)
 	if err != nil {
 		return nil, err
 	}
-	files := make([]string, 0, len(entries))
+	liveFiles := make([]string, 0, len(entries))
+	histFiles := make([]string, 0, len(entries))
 	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".jsonl") {
-			files = append(files, filepath.Join(featureDir, e.Name()))
-		}
-	}
-	sort.Strings(files)
-	out := make([]FeatureSnapshotRecord, 0, 8192)
-	for _, full := range files {
-		f, err := os.Open(full)
-		if err != nil {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".jsonl") {
 			continue
 		}
-		sc := bufio.NewScanner(f)
-		sc.Buffer(make([]byte, 64*1024), 1024*1024)
-		for sc.Scan() {
-			var rec FeatureSnapshotRecord
-			if json.Unmarshal(sc.Bytes(), &rec) == nil && rec.Contract == CoreFeatureSnapContract {
-				out = append(out, rec)
-				if maxRows > 0 && len(out) >= maxRows {
-					break
-				}
-			}
-		}
-		f.Close()
-		if maxRows > 0 && len(out) >= maxRows {
-			break
+		full := filepath.Join(featureDir, e.Name())
+		if e.Name() == "features-historical.jsonl" {
+			histFiles = append(histFiles, full)
+		} else {
+			liveFiles = append(liveFiles, full)
 		}
 	}
-	return out, nil
+	sort.Strings(liveFiles)
+
+	readFiles := func(paths []string, limit int) []FeatureSnapshotRecord {
+		out := make([]FeatureSnapshotRecord, 0, 8192)
+		for _, full := range paths {
+			f, err := os.Open(full)
+			if err != nil {
+				continue
+			}
+			sc := bufio.NewScanner(f)
+			sc.Buffer(make([]byte, 64*1024), 1024*1024)
+			for sc.Scan() {
+				var rec FeatureSnapshotRecord
+				if json.Unmarshal(sc.Bytes(), &rec) == nil && rec.Contract == CoreFeatureSnapContract {
+					out = append(out, rec)
+					if limit > 0 && len(out) >= limit {
+						break
+					}
+				}
+			}
+			f.Close()
+			if limit > 0 && len(out) >= limit {
+				break
+			}
+		}
+		return out
+	}
+
+	liveRecs := readFiles(liveFiles, maxRows)
+	if len(liveRecs) >= 2000 {
+		return liveRecs, nil
+	}
+	rem := maxRows
+	if rem > 0 {
+		rem -= len(liveRecs)
+	}
+	if rem <= 0 && maxRows > 0 {
+		return liveRecs, nil
+	}
+	histRecs := readFiles(histFiles, rem)
+	return append(liveRecs, histRecs...), nil
 }
 
-// ApplyIForestOverlay overlays calibrated Isolation Forest score (A002) onto Wave2Decision safely.
+// ApplyIForestOverlay overlays calibrated Isolation Forest score (A002) onto Wave2Decision safely
+// with strict precision gates so normal high-value transfers never cause false-positive bursts.
 func (e *Wave2Evaluator) ApplyIForestOverlay(m *CoreIForestModel, ev Wave1Event, snap FeatureSnapshotRecord, dec Wave1Decision) (Wave1Decision, int) {
 	if m == nil {
 		return dec, 0
 	}
-	aiScore, _, _, drivers := m.ScoreSnapshot(snap)
-	if aiScore < 92 {
+	aiScore, _, corrZ, drivers := m.ScoreSnapshot(snap)
+	if aiScore < 95 {
 		return dec, aiScore
 	}
 	var sHash string
@@ -551,8 +584,10 @@ func (e *Wave2Evaluator) ApplyIForestOverlay(m *CoreIForestModel, ev Wave1Event,
 	if sHash != "" && e.w1.allowSenders[sHash] {
 		return dec, aiScore
 	}
-	// Require either an existing deterministic risk signal (>= 50) OR extreme p99.9+ anomaly (>= 97 & >= 5M LAK)
-	if dec.Score < 50 && !(aiScore >= 97 && ev.AmountMinor >= 5_000_000*100) {
+	novelty := snap.IsNewRecipient + snap.IsNewCorridor + snap.IsUnusualHour
+	extremeSolo := aiScore >= 99 && ev.AmountMinor >= 100_000_000*100 && corrZ >= 4.0 && novelty >= 2
+	// Require either an existing deterministic risk signal (>= 50) OR extreme multi-factor 100M+ LAK outlier
+	if dec.Score < 50 && !extremeSolo {
 		return dec, aiScore
 	}
 
@@ -564,7 +599,7 @@ func (e *Wave2Evaluator) ApplyIForestOverlay(m *CoreIForestModel, ev Wave1Event,
 	score := dec.Score
 	if !matchedSet["A002"] {
 		matchedSet["A002"] = true
-		if aiScore >= 97 && ev.AmountMinor >= 5_000_000*100 {
+		if extremeSolo {
 			score += 100
 		} else {
 			score += 50
