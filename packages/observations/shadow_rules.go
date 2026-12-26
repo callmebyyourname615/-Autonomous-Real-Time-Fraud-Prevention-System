@@ -316,6 +316,15 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	mlModelPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_ML_MODEL_FILE"))
 	graphModelPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_GRAPH_RISK_FILE"))
 	supModelPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_SUPERVISED_FILE"))
+	signalsPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_SIGNALS_FILE"))
+	signalStore := NewMemberSignalStore(signalsPath)
+	redisState := NewRedisHotStateFromEnv()
+	if redisState != nil {
+		if redisState.Ping() {
+			log.Printf("core redis hot-state connected: addr=%s", redisState.addr)
+		}
+		defer redisState.Close()
+	}
 	featWriter := NewFeatureSnapshotWriter(featureDir)
 	var liveFeatureSnaps int64 = 0
 
@@ -501,6 +510,29 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			lastCheckpointAt = time.Now()
 			checkpointBaseline()
 		}
+		// Poll Zero-PII Member Bank Intelligence & live Inquiry stream (Phase 1.1 + Phase 6.2)
+		var pendingInqAlerts []shadowAlertPayload
+		if signalStore != nil {
+			for _, inq := range signalStore.PollNewSignals(time.Now().Unix()) {
+				inqDec := evalW3.EvaluateInquiry(inq)
+				if inqDec.AlertEligible {
+					pendingInqAlerts = append(pendingInqAlerts, shadowAlertPayload{
+						ObservedAt:      inq.TxTime.UTC(),
+						EventID:         0,
+						SourceID:        0,
+						SourceTxtime:    inq.TxTime.In(wave1LaoZone).Format("2006-01-02 15:04:05.000000"),
+						FromMember:      inq.FromMember,
+						ToMember:        inq.ToMember,
+						Currency:        "LAK",
+						AmountMinor:     0,
+						AlertEntityHash: inqDec.AlertEntityHash,
+						MatchedRules:    inqDec.MatchedRules,
+						ReasonCodes:     inqDec.ReasonCodes,
+						EngineWave:      "WAVE3_INQUIRY",
+					})
+				}
+			}
+		}
 		batchCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		rows, err := pool.Query(batchCtx, "SELECT * FROM fraud_processing.shadow_claim_batch($1,200)", c.id)
 		if err != nil {
@@ -556,6 +588,14 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 
 		var alerts []shadowAlertPayload
+		if len(pendingInqAlerts) > 0 && len(batch) > 0 {
+			for _, ia := range pendingInqAlerts {
+				ia.ObservedAt = batch[0].ObservedAt
+				ia.EventID = batch[0].EventID
+				ia.SourceID = batch[0].SourceID
+				alerts = append(alerts, ia)
+			}
+		}
 		var batchFeats []FeatureSnapshotRecord
 		suppressed := 0
 		var lastObs shadowObsRow
@@ -637,6 +677,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				ResponseTimeParsed: respTime,
 			}, recordBaseline)
 			d2 = evalW2.ApplyCoreFeedback(feedbackState, w1Ev, d2)
+			d2 = evalW2.ApplyMemberSignals(signalStore, w1Ev, d2)
 			d2, behav := evalW2.EvaluateBehavioralV2(evalW2.fpV2, w1Ev, d2, r.SourceID, r.SourceTxtime)
 			d2, aiScore := evalW2.ApplyIForestOverlay(mlModel, w1Ev, behav.Snapshot, d2)
 			if aiScore > behav.Snapshot.AnomalyScore {
@@ -665,6 +706,19 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 					behav.Snapshot.SampleReason = "NORMAL_1PCT"
 					batchFeats = append(batchFeats, behav.Snapshot)
 				}
+			}
+			if d2.AlertEligible && redisState != nil && d2.AlertEntityHash != "" {
+				cdSec := int64(evalW2.policy.Wave1.EpisodeCooldownSeconds)
+				if redisState.HasActiveCooldown("W2|"+d2.AlertEntityHash, txTime.In(wave1LaoZone).Unix(), cdSec) {
+					d2.AlertEligible = false
+					d2.AlertAction = wave1NoAlertAction
+					d2.CooldownSuppressed = true
+				} else {
+					redisState.RecordCooldown("W2|"+d2.AlertEntityHash, txTime.In(wave1LaoZone).Unix(), cdSec)
+					redisState.SetEntityRisk(d2.AlertEntityHash, d2.Score, behav.Snapshot.AnomalyScore, d2.MatchedRules)
+				}
+			} else if redisState != nil && (d2.Score >= 50 || behav.Snapshot.AnomalyScore >= 65) && behav.Snapshot.SenderPrefix12 != "" {
+				redisState.SetEntityRisk(behav.Snapshot.SenderPrefix12, d2.Score, behav.Snapshot.AnomalyScore, d2.MatchedRules)
 			}
 			if d2.CooldownSuppressed {
 				suppressed++

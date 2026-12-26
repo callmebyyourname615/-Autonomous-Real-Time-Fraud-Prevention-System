@@ -13,8 +13,9 @@ import (
 )
 
 const (
-	CoreSupervisedContract = "lmps-core-supervised-v1"
-	CoreQualityContract    = "lmps-core-quality-v1"
+	CoreSupervisedContract  = "lmps-core-supervised-v1"
+	CoreQualityContract     = "lmps-core-quality-v1"
+	CoreUncertaintyContract = "lmps-uncertainty-queue-v1"
 )
 
 // CoreSupervisedModel is a Phase 5 time-ordered Walk-Forward Active-Learning classifier
@@ -35,22 +36,52 @@ type CoreSupervisedModel struct {
 	Bias           float64                     `json:"bias"`
 }
 
-// CoreQualityReport tracks live drift (PSI), per-rule volume, top risky corridors, and supervised challenger status.
+// CoreQualityReport tracks live drift (PSI), per-rule volume, top risky corridors, supervised challenger status,
+// Phase 5.1 Uncertainty Sampling queue count, and Phase 6.1 Auto-Rollback Safety Guard telemetry.
 type CoreQualityReport struct {
-	Contract          string         `json:"contract"`
-	GeneratedAtUtc    string         `json:"generatedAtUtc"`
-	LiveRows          int            `json:"liveRows"`
-	HistoricalRows    int            `json:"historicalRows"`
-	AmountPSI         float64        `json:"amountPsi"`
-	DriftStatus       string         `json:"driftStatus"` // STABLE | MODERATE_DRIFT | SIGNIFICANT_DRIFT | INSUFFICIENT_LIVE_DATA
-	AlertRowsInStore  int            `json:"alertRowsInStore"`
-	RuleHitCounts     map[string]int `json:"ruleHitCounts"`
-	TopCorridors      []CorridorRank `json:"topCorridors"`
-	SupervisedReady   bool           `json:"supervisedReady"`
-	SupervisedPosRows int            `json:"supervisedPosRows"`
-	SupervisedAUC     float64        `json:"supervisedAuc"`
-	SupervisedFPRate  float64        `json:"supervisedFpRate"`
-	SupervisedStatus  string         `json:"supervisedStatus"` // PROMOTED | SHADOW_GATED | AWAITING_LABELS
+	Contract              string         `json:"contract"`
+	GeneratedAtUtc        string         `json:"generatedAtUtc"`
+	LiveRows              int            `json:"liveRows"`
+	HistoricalRows        int            `json:"historicalRows"`
+	AmountPSI             float64        `json:"amountPsi"`
+	DriftStatus           string         `json:"driftStatus"` // STABLE | MODERATE_DRIFT | SIGNIFICANT_DRIFT | INSUFFICIENT_LIVE_DATA
+	LiveAlertRatePct      float64        `json:"liveAlertRatePct"`
+	AutoRollbackTriggered bool           `json:"autoRollbackTriggered"`
+	RollbackReason        string         `json:"rollbackReason,omitempty"`
+	UncertaintyQueueCount int            `json:"uncertaintyQueueCount"`
+	AlertRowsInStore      int            `json:"alertRowsInStore"`
+	RuleHitCounts         map[string]int `json:"ruleHitCounts"`
+	TopCorridors          []CorridorRank `json:"topCorridors"`
+	SupervisedReady       bool           `json:"supervisedReady"`
+	SupervisedPosRows     int            `json:"supervisedPosRows"`
+	SupervisedAUC         float64        `json:"supervisedAuc"`
+	SupervisedFPRate      float64        `json:"supervisedFpRate"`
+	SupervisedStatus      string         `json:"supervisedStatus"` // PROMOTED | SHADOW_GATED | ROLLBACK_PROTECTED | AWAITING_LABELS
+}
+
+// UncertaintyReviewItem is a Zero-PII Phase 5.1 Active-Learning review candidate (most uncertain predictions).
+type UncertaintyReviewItem struct {
+	SourceID         int64    `json:"sourceId"`
+	TxTimeLao        string   `json:"txTimeLao"`
+	FromMember       string   `json:"fromMember"`
+	ToMember         string   `json:"toMember"`
+	SenderPrefix12   string   `json:"senderPrefix12"`
+	ReceiverPrefix12 string   `json:"receiverPrefix12"`
+	AmountLak        int64    `json:"amountLak"`
+	Currency         string   `json:"currency"`
+	SupervisedProb   float64  `json:"supervisedProb"`
+	UncertaintyScore float64  `json:"uncertaintyScore"`
+	AnomalyScore     int      `json:"anomalyScore"`
+	RuleScore        int      `json:"ruleScore"`
+	MatchedRules     []string `json:"matchedRules,omitempty"`
+	ReviewReason     string   `json:"reviewReason"`
+}
+
+type UncertaintyQueueReport struct {
+	Contract       string                  `json:"contract"`
+	GeneratedAtUtc string                  `json:"generatedAtUtc"`
+	Count          int                     `json:"count"`
+	Items          []UncertaintyReviewItem `json:"items"`
 }
 
 type CorridorRank struct {
@@ -160,12 +191,20 @@ func TrainSupervisedActiveModel(records []FeatureSnapshotRecord, fb *CoreFeedbac
 	for _, r := range records {
 		sPref := strings.ToLower(strings.TrimSpace(r.SenderPrefix12))
 		rPref := strings.ToLower(strings.TrimSpace(r.ReceiverPrefix12))
+		isFraudLbl := fb != nil && fb.Loaded && (fb.confirmedFraud[sPref] || fb.confirmedFraud[rPref])
 		isRestr := fb != nil && fb.Loaded && (fb.restricted[sPref] || fb.restricted[rPref])
+		isLegitLbl := fb != nil && fb.Loaded && (fb.confirmedLegit[sPref] || fb.confirmedLegit[rPref])
 		isAllow := fb != nil && fb.Loaded && (fb.allowlist[sPref] || fb.allowlist[rPref])
 
-		if isRestr {
+		if isFraudLbl {
+			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 1, weight: 4.0, ts: r.CapturedAtUtc})
+			posCnt++
+		} else if isRestr {
 			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 1, weight: 3.0, ts: r.CapturedAtUtc})
 			posCnt++
+		} else if isLegitLbl {
+			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 0, weight: 3.0, ts: r.CapturedAtUtc})
+			negCnt++
 		} else if isAllow {
 			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 0, weight: 2.5, ts: r.CapturedAtUtc})
 			negCnt++
@@ -372,11 +411,90 @@ func SaveSupervisedModel(path string, m *CoreSupervisedModel) error {
 		}
 		return ferr
 	}
+	backupModelFile(path)
 	return os.Rename(tmp, path)
 }
 
+// BuildUncertaintyQueue selects up to 20 highest-uncertainty live non-alerted transactions
+// (Phase 5.1 Active-Learning Uncertainty Sampling) so analysts label the most informative cases first.
+func BuildUncertaintyQueue(records []FeatureSnapshotRecord, sup *CoreSupervisedModel, maxItems int) UncertaintyQueueReport {
+	if maxItems <= 0 {
+		maxItems = 20
+	}
+	rep := UncertaintyQueueReport{
+		Contract:       CoreUncertaintyContract,
+		GeneratedAtUtc: time.Now().UTC().Format(time.RFC3339),
+		Items:          []UncertaintyReviewItem{},
+	}
+	seenEntity := map[string]bool{}
+	cands := make([]UncertaintyReviewItem, 0, 64)
+	for i := len(records) - 1; i >= 0; i-- {
+		r := records[i]
+		if r.SampleReason == "HISTORICAL_1PCT" || r.AlertEligible == 1 {
+			continue
+		}
+		if r.SenderPrefix12 == "" || seenEntity[r.SenderPrefix12] {
+			continue
+		}
+		prob := 0.0
+		uncert := 0.0
+		reason := ""
+		if sup != nil && sup.Promoted {
+			prob = math.Round(sup.predictRaw(extractIForestVector(r))*10000) / 10000
+			if prob >= 0.25 && prob <= 0.80 {
+				uncert = math.Round((1.0-math.Abs(prob-0.5)*2.0)*1000) / 1000
+				reason = "BORDERLINE_CLASSIFIER_BAND"
+			}
+		}
+		if reason == "" && (r.AnomalyScore >= 55 && r.AnomalyScore <= 92 || r.RuleScore >= 40 && r.RuleScore <= 90) {
+			mid := float64(r.AnomalyScore)
+			if float64(r.RuleScore) > mid {
+				mid = float64(r.RuleScore)
+			}
+			uncert = math.Round((1.0-math.Abs(mid-70.0)/45.0)*1000) / 1000
+			if uncert < 0.1 {
+				uncert = 0.1
+			}
+			reason = "ELEVATED_NON_ALERT_REVIEW"
+		}
+		if reason == "" {
+			continue
+		}
+		seenEntity[r.SenderPrefix12] = true
+		cands = append(cands, UncertaintyReviewItem{
+			SourceID:         r.SourceID,
+			TxTimeLao:        r.TxTimeLao,
+			FromMember:       r.FromMember,
+			ToMember:         r.ToMember,
+			SenderPrefix12:   r.SenderPrefix12,
+			ReceiverPrefix12: r.ReceiverPrefix12,
+			AmountLak:        r.AmountMinor / 100,
+			Currency:         r.Currency,
+			SupervisedProb:   prob,
+			UncertaintyScore: uncert,
+			AnomalyScore:     r.AnomalyScore,
+			RuleScore:        r.RuleScore,
+			MatchedRules:     r.MatchedRules,
+			ReviewReason:     reason,
+		})
+	}
+	sort.Slice(cands, func(i, j int) bool {
+		if cands[i].UncertaintyScore != cands[j].UncertaintyScore {
+			return cands[i].UncertaintyScore > cands[j].UncertaintyScore
+		}
+		return cands[i].AmountLak > cands[j].AmountLak
+	})
+	if len(cands) > maxItems {
+		cands = cands[:maxItems]
+	}
+	rep.Items = cands
+	rep.Count = len(cands)
+	return rep
+}
+
 // RunQualityAndSupervisedCycle computes PSI drift, rule hit telemetry, corridor risk rankings,
-// and trains/validates the Phase 5 Active-Learning Supervised Challenger (Zero-PII, offline).
+// Phase 5.1 Uncertainty Sampling queue, Phase 5 Supervised Active-Learning Challenger, and
+// Phase 6.1 Drift/Alert-Spike Auto-Rollback Safety Guard (Zero-PII, offline).
 func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualityPath string) (CoreQualityReport, error) {
 	rep := CoreQualityReport{
 		Contract:         CoreQualityContract,
@@ -397,6 +515,7 @@ func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualit
 	rep.HistoricalRows = len(histAmts)
 	rep.LiveRows = len(liveAmts)
 
+	liveAlerts := 0
 	for _, r := range allRecs {
 		ck := r.FromMember + "->" + r.ToMember
 		cr := corrMap[ck]
@@ -408,10 +527,16 @@ func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualit
 		if r.AlertEligible == 1 {
 			rep.AlertRowsInStore++
 			cr.Alerts++
+			if r.SampleReason != "HISTORICAL_1PCT" {
+				liveAlerts++
+			}
 			for _, id := range r.MatchedRules {
 				rep.RuleHitCounts[id]++
 			}
 		}
+	}
+	if rep.LiveRows > 0 {
+		rep.LiveAlertRatePct = math.Round((float64(liveAlerts)/float64(rep.LiveRows))*10000) / 100
 	}
 
 	if len(histAmts) >= 100 && len(liveAmts) >= 100 {
@@ -449,14 +574,46 @@ func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualit
 	rep.SupervisedPosRows = sup.PositiveRows
 	rep.SupervisedAUC = sup.ValidationAUC
 	rep.SupervisedFPRate = sup.NormalFPRate
-	rep.SupervisedReady = sup.Promoted
-	if sup.Promoted {
-		rep.SupervisedStatus = "PROMOTED"
-		if supModelPath != "" {
-			_ = SaveSupervisedModel(supModelPath, sup)
+
+	// Phase 6.1 Automated Drift & Alert-Spike Safety Gate (Auto-Rollback Guard)
+	rollbackReason := ""
+	if rep.DriftStatus == "SIGNIFICANT_DRIFT" {
+		rollbackReason = "PSI_SIGNIFICANT_DRIFT_GE_0.25"
+	} else if rep.LiveRows >= 200 && rep.LiveAlertRatePct > 15.0 {
+		rollbackReason = "LIVE_ALERT_RATE_SPIKE_GT_15PCT"
+	}
+	if rollbackReason != "" {
+		rep.AutoRollbackTriggered = true
+		rep.RollbackReason = rollbackReason
+		rep.SupervisedStatus = "ROLLBACK_PROTECTED"
+		rep.SupervisedReady = false
+		_ = restoreModelBackup(supModelPath)
+		if iforestPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_ML_MODEL_FILE")); iforestPath != "" {
+			_ = restoreModelBackup(iforestPath)
 		}
-	} else if sup.PositiveRows >= 8 {
-		rep.SupervisedStatus = "SHADOW_GATED"
+	} else {
+		rep.SupervisedReady = sup.Promoted
+		if sup.Promoted {
+			rep.SupervisedStatus = "PROMOTED"
+			if supModelPath != "" {
+				_ = SaveSupervisedModel(supModelPath, sup)
+			}
+		} else if sup.PositiveRows >= 8 {
+			rep.SupervisedStatus = "SHADOW_GATED"
+		}
+	}
+
+	// Phase 5.1 Uncertainty Sampling Queue (top 20 highest-leverage cases for analyst labeling)
+	uq := BuildUncertaintyQueue(allRecs, sup, 20)
+	rep.UncertaintyQueueCount = uq.Count
+	uqPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_UNCERTAINTY_FILE"))
+	if uqPath == "" && qualityPath != "" {
+		uqPath = filepath.Join(filepath.Dir(qualityPath), "uncertainty-queue.json")
+	}
+	if uqPath != "" {
+		if raw, merr := json.MarshalIndent(uq, "", "  "); merr == nil {
+			_ = writeFileAtomic(uqPath, raw, 0o600)
+		}
 	}
 
 	if qualityPath != "" {

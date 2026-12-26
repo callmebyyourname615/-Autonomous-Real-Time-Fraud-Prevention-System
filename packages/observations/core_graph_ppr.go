@@ -141,6 +141,9 @@ func BuildGraphRiskModel(snap *Wave2BaselineSnapshot, fb *CoreFeedbackState, ale
 	}
 
 	if fb != nil && fb.Loaded {
+		for tok := range fb.confirmedFraud {
+			addSeedToken(tok, 1.0)
+		}
 		for tok := range fb.restricted {
 			addSeedToken(tok, 1.0)
 		}

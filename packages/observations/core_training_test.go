@@ -1,9 +1,13 @@
 package observations
 
 import (
+	"bufio"
 	"encoding/json"
+	"fmt"
+	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -840,5 +844,240 @@ func TestFiveBrainEnsembleAndTacticalA005A006A007A008(t *testing.T) {
 	dFuse, _ := eval.EvaluateTacticalAndFusion(td, nil, nil, evF, FeatureSnapshotRecord{}, 80, 90, dBase)
 	if !dFuse.AlertEligible || dFuse.Score != 100 {
 		t.Fatalf("expected A005 5-brain convergence Score=100, got %+v", dFuse)
+	}
+}
+
+func TestRoadmapActiveLearningUncertaintyAndAutoRollback(t *testing.T) {
+	dir := t.TempDir()
+	featDir := filepath.Join(dir, "features")
+	if err := os.MkdirAll(featDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	// Write historical normal snapshots around 5.0 (100k LAK) and drastically shifted live snapshots around 7.6 (40M LAK) to trigger PSI >= 0.25!
+	histPath := filepath.Join(featDir, "features-historical.jsonl")
+	livePath := filepath.Join(featDir, "features-2026-12-26.jsonl")
+	hf, _ := os.Create(histPath)
+	lf, _ := os.Create(livePath)
+	for i := 0; i < 150; i++ {
+		hRec := FeatureSnapshotRecord{
+			Contract: CoreFeatureSnapContract, CapturedAtUtc: "2026-12-20T10:00:00Z",
+			SourceID: int64(i + 1), FromMember: "BCEL", ToMember: "LDB",
+			SenderPrefix12: fmt.Sprintf("%012x", i+1), LogAmountLak: 4.8, AmountMinor: 63000 * 100,
+			Currency: "LAK", SampleReason: "HISTORICAL_1PCT",
+		}
+		hb, _ := json.Marshal(hRec)
+		hf.Write(append(hb, '\n'))
+
+		lRec := FeatureSnapshotRecord{
+			Contract: CoreFeatureSnapContract, CapturedAtUtc: "2026-12-26T10:00:00Z",
+			SourceID: int64(1000 + i), FromMember: "BCEL", ToMember: "LDB",
+			SenderPrefix12: fmt.Sprintf("%012x", 1000+i), LogAmountLak: 7.7, AmountMinor: 50_000_000 * 100,
+			Currency: "LAK", AnomalyScore: 72, RuleScore: 60, SampleReason: "ELEVATED",
+		}
+		lb, _ := json.Marshal(lRec)
+		lf.Write(append(lb, '\n'))
+	}
+	hf.Close()
+	lf.Close()
+
+	// Seed a previously promoted supervised model + its .prev backup
+	supPath := filepath.Join(dir, "core-supervised-model-v1.json.gz")
+	prevModel := &CoreSupervisedModel{Contract: CoreSupervisedContract, ModelVersion: "SUP-PREV-GOOD", Promoted: true}
+	if err := SaveSupervisedModel(supPath, prevModel); err != nil {
+		t.Fatal(err)
+	}
+	// Save a second time so .prev holds SUP-PREV-GOOD
+	currModel := &CoreSupervisedModel{Contract: CoreSupervisedContract, ModelVersion: "SUP-BAD-DRIFT", Promoted: true}
+	if err := SaveSupervisedModel(supPath, currModel); err != nil {
+		t.Fatal(err)
+	}
+
+	// Write feedback with ConfirmedFraudTokens + ApprovedMerchants
+	fbPath := filepath.Join(dir, "core-feedback.json")
+	fbRaw, _ := json.Marshal(CoreFeedbackSnapshot{
+		Contract:             CoreFeedbackContract,
+		UpdatedAtUtc:         "2026-12-26T10:00:00Z",
+		ConfirmedFraudTokens: []string{"0000000003e8"},
+		ApprovedMerchants:    []string{"0000000003e9"},
+	})
+	_ = os.WriteFile(fbPath, fbRaw, 0o600)
+	fb, err := LoadCoreFeedback(fbPath)
+	if err != nil || !fb.confirmedFraud["0000000003e8"] || !fb.allowlist["0000000003e9"] {
+		t.Fatalf("expected confirmedFraud & approvedMerchants loaded, got err=%v fb=%+v", err, fb)
+	}
+
+	qualPath := filepath.Join(dir, "core-quality-report.json")
+	rep, err := RunQualityAndSupervisedCycle(featDir, fbPath, supPath, qualPath)
+	if err != nil {
+		t.Fatalf("RunQualityAndSupervisedCycle: %v", err)
+	}
+	if !rep.AutoRollbackTriggered || rep.DriftStatus != "SIGNIFICANT_DRIFT" || rep.SupervisedStatus != "ROLLBACK_PROTECTED" {
+		t.Fatalf("expected PSI auto-rollback triggered, got %+v", rep)
+	}
+	if rep.UncertaintyQueueCount == 0 {
+		t.Fatalf("expected uncertainty review queue populated, got count=0")
+	}
+	restored, err := LoadSupervisedModel(supPath)
+	if err != nil || restored.ModelVersion != "SUP-PREV-GOOD" {
+		t.Fatalf("expected SUP-PREV-GOOD restored on rollback, got err=%v model=%+v", err, restored)
+	}
+}
+
+func TestRedisHotStateRespRoundTrip(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+
+	store := map[string]string{}
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				r := bufio.NewReader(c)
+				for {
+					hdr, err := r.ReadString('\n')
+					if err != nil {
+						return
+					}
+					if !strings.HasPrefix(hdr, "*") {
+						return
+					}
+					var n int
+					fmt.Sscanf(hdr, "*%d", &n)
+					args := make([]string, 0, n)
+					for i := 0; i < n; i++ {
+						lHdr, _ := r.ReadString('\n')
+						var sz int
+						fmt.Sscanf(lHdr, "$%d", &sz)
+						buf := make([]byte, sz+2)
+						for rd := 0; rd < len(buf); {
+							k, _ := r.Read(buf[rd:])
+							rd += k
+						}
+						args = append(args, string(buf[:sz]))
+					}
+					cmd := strings.ToUpper(args[0])
+					switch cmd {
+					case "PING":
+						c.Write([]byte("+PONG\r\n"))
+					case "SET":
+						store[args[1]] = args[2]
+						c.Write([]byte("+OK\r\n"))
+					case "GET":
+						if v, ok := store[args[1]]; ok {
+							c.Write([]byte(fmt.Sprintf("$%d\r\n%s\r\n", len(v), v)))
+						} else {
+							c.Write([]byte("$-1\r\n"))
+						}
+					default:
+						c.Write([]byte("+OK\r\n"))
+					}
+				}
+			}(conn)
+		}
+	}()
+
+	rc := NewRedisHotState(ln.Addr().String(), "")
+	defer rc.Close()
+	if !rc.Ping() {
+		t.Fatal("expected Redis Ping=true")
+	}
+	h := EntityHash("BCEL", "acct-redis-1")
+	rc.SetEntityRisk(h, 95, 88, []string{"A005", "R004"})
+	got, ok := rc.GetEntityRisk(h)
+	if !ok || got.Score != 95 || len(got.MatchedRules) != 2 {
+		t.Fatalf("unexpected RedisEntityRisk: ok=%v got=%+v", ok, got)
+	}
+	now := time.Now().Unix()
+	if rc.HasActiveCooldown("W2|"+h, now, 900) {
+		t.Fatal("expected no active cooldown before recording")
+	}
+	rc.RecordCooldown("W2|"+h, now, 900)
+	if !rc.HasActiveCooldown("W2|"+h, now+60, 900) {
+		t.Fatal("expected active cooldown in Redis after recording")
+	}
+}
+
+func TestMemberSignalsAndLiveInquiryRules(t *testing.T) {
+	pol := testWave2Policy(t)
+	eval := NewWave2Evaluator(pol)
+	eval.EnableAllMembers(nil)
+
+	w3Raw, err := os.ReadFile(filepath.Join("..", "..", "infra", "wave3-bcel-policy.candidate.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w3Pol, _, err := ParseWave3Policy(w3Raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	evalW3 := NewWave3Evaluator(w3Pol)
+	evalW3.EnableAllMembers(nil)
+
+	dir := t.TempDir()
+	sigFile := filepath.Join(dir, "member-signals.jsonl")
+	sHash := EntityHash("BCEL", "ato-victim-88")
+	rHash := EntityHash("LDB", "reported-mule-99")
+	now := time.Date(2026, 12, 26, 17, 0, 0, 0, wave1LaoZone)
+	obsUtc := now.UTC().Format(time.RFC3339)
+
+	lines := []MemberSignalRecord{
+		{Contract: CoreSignalIngestContract, Kind: "MEMBER_SIGNAL", ObservedAtUtc: obsUtc, SourceBank: "BCEL", EntityToken: sHash[:12], SignalType: "NEW_DEVICE"},
+		{Contract: CoreSignalIngestContract, Kind: "MEMBER_SIGNAL", ObservedAtUtc: obsUtc, SourceBank: "BCEL", EntityToken: sHash[:12], SignalType: "AUTH_CHANGE"},
+		{Contract: CoreSignalIngestContract, Kind: "MEMBER_SIGNAL", ObservedAtUtc: obsUtc, SourceBank: "LDB", EntityToken: rHash[:12], SignalType: "FRAUD_REPORT"},
+		{Contract: CoreSignalIngestContract, Kind: "MEMBER_SIGNAL", ObservedAtUtc: obsUtc, SourceBank: "JDB", EntityToken: rHash[:12], SignalType: "FRAUD_REPORT"},
+		{Contract: CoreSignalIngestContract, Kind: "INQUIRY", ObservedAtUtc: obsUtc, SourceBank: "BCEL", FromMember: "BCEL", FromAccountKey: "inq-sender-1", ToMember: "LDB", ToAccountKey: "inq-dst-A", Result: "OK", Reference: "REF-TAMPER-1", AccountCurrency: "LAK"},
+	}
+	f, _ := os.Create(sigFile)
+	for _, rec := range lines {
+		b, _ := json.Marshal(rec)
+		f.Write(append(b, '\n'))
+	}
+	f.Close()
+
+	store := NewMemberSignalStore(sigFile)
+	inqs := store.PollNewSignals(now.Unix())
+	if len(inqs) != 1 {
+		t.Fatalf("expected 1 inquiry polled, got %d", len(inqs))
+	}
+	_ = evalW3.EvaluateInquiry(inqs[0])
+	// Transfer using same Reference to a DIFFERENT account -> R047 Inquiry-Transfer Mismatch!
+	d3 := evalW3.EvaluateTransfer(Wave3TransferEvent{
+		Wave1Event: Wave1Event{
+			SourceID: "tx-tamper", TxTime: now.Add(20 * time.Second),
+			FromMember: "BCEL", FromAccount: "inq-sender-1",
+			ToMember: "LDB", ToAccount: "inq-dst-DIFFERENT",
+			AmountMinor: 5_000_000 * 100, Currency: "LAK", Result: "OK",
+		},
+		Reference: "REF-TAMPER-1",
+	})
+	if !d3.AlertEligible || d3.Score != 100 {
+		t.Fatalf("expected R047 inquiry mismatch alert, got %+v", d3)
+	}
+
+	// Transfer from sHash (NEW_DEVICE + AUTH_CHANGE) to rHash (2x FRAUD_REPORT) -> R049+R050+C008+R011 Score=100!
+	evATO := Wave1Event{
+		SourceID: "tx-ato-88", TxTime: now.Add(30 * time.Second),
+		FromMember: "BCEL", FromAccount: "ato-victim-88",
+		ToMember: "LDB", ToAccount: "reported-mule-99",
+		AmountMinor: 25_000_000 * 100, Currency: "LAK", Result: "OK",
+	}
+	dBase := eval.Evaluate(Wave2Event{Wave1Event: evATO}, false)
+	dSig := eval.ApplyMemberSignals(store, evATO, dBase)
+	if !dSig.AlertEligible || dSig.Score != 100 {
+		t.Fatalf("expected C008 + R011 Score=100, got %+v", dSig)
+	}
+	joined := strings.Join(dSig.MatchedRules, ",")
+	for _, want := range []string{"C008", "R011", "R049", "R050"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("expected rule %s in %v", want, dSig.MatchedRules)
+		}
 	}
 }

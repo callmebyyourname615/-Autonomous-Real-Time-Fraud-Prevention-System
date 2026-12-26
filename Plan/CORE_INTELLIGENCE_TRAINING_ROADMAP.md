@@ -3,6 +3,18 @@
 > [!NOTE]
 > แผนนี้ถูกออกแบบบนโครงสร้างจริงที่รันอยู่แล้วบน `app01` (`PostgreSQL`, `ClickHouse`, `Redis`, `Kafka`, `Grafana`, `shadow-worker`, `MonitorPortal`, `WAHA WhatsApp`) โดยยึดหลัก **Zero-PII**, **Zero-Leakage**, และ **Safety-First (`ALERT_ONLY` → Champion/Challenger → Maker-Checker)** ในทุกขั้นตอน
 
+## สถานะการดำเนินการตามแผน (อัปเดต Delivery 72 — 2026-12-26)
+
+| เฟส | รายการหลักตามแผน | สถานะ | โมดูล / Delivery ที่สร้างจริง |
+|---|---|---|---|
+| **Phase 0** | 41 กฎ + 27 ธนาคาร + 21-day Historical & Live Online Self-Training + `EASYTAX` Excluded | ✅ เสร็จสมบูรณ์ (Live) | `core_training.go` (Delivery 62–63) |
+| **Phase 1** | Behavioral Fingerprint v2 (24h clock, p95, Corridor, Bot CV) + Merchant Auto-Discovery + Maker-Checker Approve + Live Inquiry Ingest (`R016, R046–R048`) | ✅ เสร็จสมบูรณ์ | `core_fingerprint_v2.go`, `core_member_signals.go`, `POST /training/candidates/:prefix/approve` (Delivery 64, 72) |
+| **Phase 2** | ClickHouse Feature Store + Auto-Auth + Materialized Views (`mv_corridor_hourly`, `mv_rule_daily`) + 35-Feature Snapshots + Redis Hot State (`:6379`) | ✅ เสร็จสมบูรณ์ | `core_redis_state.go`, `sync-features-clickhouse.sh` (Delivery 64, 72) |
+| **Phase 3** | Unsupervised 256-Tree Isolation Forest (`A002`) + Per-Corridor Robust MAD Z-Score + Cold-Start Peer Ceiling (`A003`) + Zero-Skew Guard | ✅ เสร็จสมบูรณ์ (Live) | `core_ml_iforest.go`, `core_sharp_detector.go` (Delivery 65–66, 70–71) |
+| **Phase 4** | 2-Hop Decaying Graph Risk Propagation (`R008, R043, R045, C004`) + Smurfing & 10m Cross-Bank Bridge (`A004`) + Tactical Detectors (`A006–A008`) | ✅ เสร็จสมบูรณ์ (Live) | `core_graph_ppr.go`, `core_sharp_detector.go`, `core_tactical_ensemble.go` (Delivery 65, 70–71) |
+| **Phase 5** | Supervised Active-Learning (`75/25` Walk-Forward + Champion/Challenger) + 5-Brain Meta-Ensemble (`A005`) + `#labels` Live Sync + Uncertainty Sampling Top-20 Queue + Concise Lao Fact Explanations | ✅ เสร็จสมบูรณ์ | `core_ml_supervised.go`, `core_tactical_ensemble.go`, `core_alert_facts.go`, `GET /training/review-queue` (Delivery 67–72) |
+| **Phase 6** | 24/7 `ai-trainer` Daemon + PSI Drift & Alert-Spike Auto-Rollback Guard + Grafana (`:3001`) Live AI Dashboard + Member Bank Intelligence Feed (`R011–R013, R031, R035, R049–R050, C008` — ครบ `58/58` กฎ) | ✅ เสร็จสมบูรณ์ | `start-ai-trainer-24x7.sh`, `setup-grafana-dashboard.sh`, `POST /ingest/signals`, `core_member_signals.go` (Delivery 65, 70, 72) |
+
 ---
 
 ## 1. สถานะปัจจุบัน (Phase 0 — Live บน `app01` แล้ววันนี้)

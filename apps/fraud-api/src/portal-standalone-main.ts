@@ -1,5 +1,5 @@
-import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { checkCsrf, IdempotencyLedger, PortalActor, PortalApiError, PortalAuditStore, SAFETY_ENVELOPE } from "./portal/audit-store";
@@ -202,6 +202,8 @@ function start() {
   const mlSummaryFile = stateDir ? join(stateDir, "core-ml-summary.json") : undefined;
   const graphSummaryFile = stateDir ? join(stateDir, "core-graph-summary.json") : undefined;
   const qualityReportFile = stateDir ? join(stateDir, "core-quality-report.json") : undefined;
+  const uncertaintyQueueFile = stateDir ? join(stateDir, "uncertainty-queue.json") : undefined;
+  const signalsFile = stateDir ? join(stateDir, "member-signals.jsonl") : undefined;
   const trainingHistoryFile = stateDir ? join(stateDir, "training-history.jsonl") : undefined;
 
   type CoreFeedbackDoc = {
@@ -210,15 +212,25 @@ function start() {
     watchlistTokens: string[];
     restrictedTokens: string[];
     allowlistTokens: string[];
+    confirmedFraudTokens: string[];
+    confirmedLegitTokens: string[];
+    approvedMerchants: string[];
     falsePositiveCount: Record<string, number>;
   };
 
   let fpCounts: Record<string, number> = {};
+  const approvedMerchantsSet = new Set<string>();
   if (feedbackFile && existsSync(feedbackFile)) {
     try {
       const prev = JSON.parse(readFileSync(feedbackFile, "utf8")) as Partial<CoreFeedbackDoc>;
       if (prev && prev.falsePositiveCount && typeof prev.falsePositiveCount === "object") {
         fpCounts = { ...prev.falsePositiveCount };
+      }
+      if (prev && Array.isArray(prev.approvedMerchants)) {
+        for (const mTok of prev.approvedMerchants) {
+          const norm = String(mTok || "").toLowerCase().trim();
+          if (/^[0-9a-f]{12}$/.test(norm)) approvedMerchantsSet.add(norm);
+        }
       }
     } catch {
       fpCounts = {};
@@ -231,6 +243,9 @@ function start() {
     watchlistTokens: [],
     restrictedTokens: [],
     allowlistTokens: [],
+    confirmedFraudTokens: [],
+    confirmedLegitTokens: [],
+    approvedMerchants: [...approvedMerchantsSet].sort(),
     falsePositiveCount: fpCounts,
   };
 
@@ -248,9 +263,27 @@ function start() {
       if (e.kind === "RESTRICTION") restrSet.add(tok);
       else watchSet.add(tok);
     }
+    const fraudSet = new Set<string>();
+    const legitSet = new Set<string>();
+    const labels = govService.listLabels(sysActor).labels;
+    for (const lbl of labels) {
+      if (lbl.status !== "VERIFIED") continue;
+      const refClean = String(lbl.sourceTxRef || "").toLowerCase().trim();
+      const hexMatch = refClean.match(/\b([0-9a-f]{12}|[0-9a-f]{64})\b/);
+      if (!hexMatch) continue;
+      const tok = hexMatch[1].slice(0, 12);
+      if (lbl.classification === "CONFIRMED_FRAUD") fraudSet.add(tok);
+      else if (lbl.classification === "CONFIRMED_LEGITIMATE") legitSet.add(tok);
+    }
     const allowSet = new Set<string>();
+    for (const tok of approvedMerchantsSet) {
+      if (!watchSet.has(tok) && !restrSet.has(tok) && !fraudSet.has(tok)) allowSet.add(tok);
+    }
+    for (const tok of legitSet) {
+      if (!watchSet.has(tok) && !restrSet.has(tok) && !fraudSet.has(tok)) allowSet.add(tok);
+    }
     for (const [tok, cnt] of Object.entries(fpCounts)) {
-      if (cnt >= 2 && /^[0-9a-f]{12}$/.test(tok) && !watchSet.has(tok) && !restrSet.has(tok)) {
+      if (cnt >= 2 && /^[0-9a-f]{12}$/.test(tok) && !watchSet.has(tok) && !restrSet.has(tok) && !fraudSet.has(tok)) {
         allowSet.add(tok);
       }
     }
@@ -260,6 +293,9 @@ function start() {
       watchlistTokens: [...watchSet].sort(),
       restrictedTokens: [...restrSet].sort(),
       allowlistTokens: [...allowSet].sort(),
+      confirmedFraudTokens: [...fraudSet].sort(),
+      confirmedLegitTokens: [...legitSet].sort(),
+      approvedMerchants: [...approvedMerchantsSet].sort(),
       falsePositiveCount: { ...fpCounts },
     };
     if (feedbackFile && stateDir) {
@@ -287,6 +323,8 @@ function start() {
   const readCoreMLSummary = () => readJsonOpt(mlSummaryFile);
   const readCoreGraphSummary = () => readJsonOpt(graphSummaryFile);
   const readCoreQualityReport = () => readJsonOpt(qualityReportFile);
+  const readUncertaintyQueue = () =>
+    readJsonOpt(uncertaintyQueueFile) ?? { contract: "lmps-uncertainty-queue-v1", generatedAtUtc: null, count: 0, items: [] };
   const readTrainingHistory = () => {
     if (!trainingHistoryFile || !existsSync(trainingHistoryFile)) return [];
     try {
@@ -464,14 +502,43 @@ function start() {
               watchlistCount: lastFeedbackDoc.watchlistTokens.length,
               restrictedCount: lastFeedbackDoc.restrictedTokens.length,
               allowlistCount: lastFeedbackDoc.allowlistTokens.length,
+              confirmedFraudCount: lastFeedbackDoc.confirmedFraudTokens.length,
+              confirmedLegitCount: lastFeedbackDoc.confirmedLegitTokens.length,
+              approvedMerchantsCount: lastFeedbackDoc.approvedMerchants.length,
             },
-            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE", "AI_ISOLATION_FOREST_256", "GRAPH_RISK_PROPAGATION", "SMURFING_AND_PEER_CLUSTERING", "ACTIVE_LEARNING_QUALITY", "FIVE_BRAIN_ENSEMBLE"],
+            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING", "BEHAVIORAL_FINGERPRINT_V2", "FEATURE_SNAPSHOT_STORE", "AI_ISOLATION_FOREST_256", "GRAPH_RISK_PROPAGATION", "SMURFING_AND_PEER_CLUSTERING", "ACTIVE_LEARNING_QUALITY", "FIVE_BRAIN_ENSEMBLE", "REDIS_HOT_STATE", "UNCERTAINTY_SAMPLING", "DRIFT_AUTO_ROLLBACK", "MEMBER_SIGNALS_58_RULES"],
             staticPortalServed: Boolean(staticDir), ...SAFETY_ENVELOPE,
           }, requestId);
         }
         if (method === "GET" && sub === "/training/candidates") {
           getOrDefaultSession(req, res);
-          return sendJson(res, 200, { ...readMerchantCandidates(), ...SAFETY_ENVELOPE }, requestId);
+          return sendJson(res, 200, { ...readMerchantCandidates(), approvedMerchants: lastFeedbackDoc.approvedMerchants, ...SAFETY_ENVELOPE }, requestId);
+        }
+        if (method === "POST" && (m = sub.match(/^\/training\/candidates\/([0-9a-fA-F]{12})\/approve$/))) {
+          const actor = toActor(requireSession(req));
+          if (!actor.canApprove && !actor.isAdmin) throw new PortalApiError(403, "PORTAL_CAPABILITY_DENIED");
+          checkCsrf(actor, csrf);
+          const body = await readJsonBody(req);
+          const reason = typeof body?.reason === "string" && body.reason.trim().length >= 3 ? body.reason.trim() : "";
+          if (!reason) throw new PortalApiError(422, "PORTAL_REASON_REQUIRED");
+          const prefix = m[1].toLowerCase();
+          approvedMerchantsSet.add(prefix);
+          syncCoreFeedback();
+          auditStore.record({
+            requestId, actor: actor.subject, role: actor.role, organization: actor.organization,
+            action: "merchant_candidate.approve", entityType: "merchant_candidate", entityId: prefix,
+            member: "ALL", result: "OK", code: "200", reason,
+          });
+          return sendJson(res, 200, {
+            contract: "lmps-merchant-candidates-v1",
+            approvedPrefix12: prefix,
+            approvedMerchantsCount: lastFeedbackDoc.approvedMerchants.length,
+            ...SAFETY_ENVELOPE,
+          }, requestId);
+        }
+        if (method === "GET" && sub === "/training/review-queue") {
+          getOrDefaultSession(req, res);
+          return sendJson(res, 200, { ...readUncertaintyQueue(), ...SAFETY_ENVELOPE }, requestId);
         }
         if (method === "GET" && sub === "/training/quality") {
           getOrDefaultSession(req, res);
@@ -481,6 +548,71 @@ function start() {
           getOrDefaultSession(req, res);
           const runs = readTrainingHistory();
           return sendJson(res, 200, { contract: "lmps-training-history-v1", count: runs.length, runs, ...SAFETY_ENVELOPE }, requestId);
+        }
+        // Phase 6.2 + Phase 1.1: Zero-PII Member Bank Intelligence & Inquiry Signal Ingest Webhook
+        if (method === "POST" && sub === "/ingest/signals") {
+          const configuredKey = (process.env.LMPS_SIGNAL_API_KEY || "").trim();
+          const hdrKey = typeof req.headers["x-lmps-signal-key"] === "string" ? req.headers["x-lmps-signal-key"].trim() : "";
+          let actorLabel = "SIGNAL_KEY";
+          if (configuredKey && hdrKey && hdrKey.length === configuredKey.length && timingSafeEqual(Buffer.from(hdrKey), Buffer.from(configuredKey))) {
+            actorLabel = "BANK_FEED_API_KEY";
+          } else {
+            const actor = toActor(requireSession(req));
+            if (!actor.canManageLists && !actor.isAdmin) throw new PortalApiError(403, "PORTAL_CAPABILITY_DENIED");
+            checkCsrf(actor, csrf);
+            actorLabel = actor.subject;
+          }
+          const body = await readJsonBody(req);
+          const items = Array.isArray(body?.signals) ? body.signals : [body];
+          if (items.length === 0 || items.length > 200) throw new PortalApiError(422, "PORTAL_SIGNALS_BATCH_INVALID");
+          const allowedSigTypes = new Set(["NEW_DEVICE", "AUTH_CHANGE", "FRAUD_REPORT", "OPEN_CASE", "PRIOR_SUSPENSION", "CROSS_BORDER_FIRST", "NEAR_TIER_LIMIT"]);
+          const lines: string[] = [];
+          const nowUtc = new Date().toISOString();
+          for (const rawItem of items) {
+            const kind = String(rawItem?.kind || "MEMBER_SIGNAL").toUpperCase().trim();
+            const sourceBank = String(rawItem?.sourceBank || "").trim().slice(0, 24);
+            if (kind === "INQUIRY") {
+              const fromM = String(rawItem?.fromMember || "").trim().slice(0, 24);
+              const toM = String(rawItem?.toMember || "").trim().slice(0, 24);
+              const fromKey = String(rawItem?.fromAccountKey || "").trim().slice(0, 64);
+              const toKey = String(rawItem?.toAccountKey || "").trim().slice(0, 64);
+              if (!fromM || !toM || !fromKey || !toKey) throw new PortalApiError(422, "PORTAL_INQUIRY_SIGNAL_INVALID");
+              lines.push(JSON.stringify({
+                contract: "lmps-member-signal-v1", kind: "INQUIRY",
+                observedAtUtc: typeof rawItem?.observedAtUtc === "string" && rawItem.observedAtUtc ? rawItem.observedAtUtc : nowUtc,
+                sourceBank: sourceBank || fromM,
+                fromMember: fromM, fromAccountKey: fromKey, toMember: toM, toAccountKey: toKey,
+                result: String(rawItem?.result || "OK").trim().slice(0, 32),
+                qrType: String(rawItem?.qrType || "").trim().slice(0, 16),
+                reference: String(rawItem?.reference || "").trim().slice(0, 64),
+                accountCurrency: String(rawItem?.accountCurrency || "LAK").trim().slice(0, 8),
+              }));
+            } else if (kind === "MEMBER_SIGNAL") {
+              const tok = String(rawItem?.entityToken || "").toLowerCase().trim();
+              const sigType = String(rawItem?.signalType || "").toUpperCase().trim();
+              if (!/^[0-9a-f]{12}([0-9a-f]{52})?$/.test(tok) || !allowedSigTypes.has(sigType)) {
+                throw new PortalApiError(422, "PORTAL_MEMBER_SIGNAL_INVALID");
+              }
+              lines.push(JSON.stringify({
+                contract: "lmps-member-signal-v1", kind: "MEMBER_SIGNAL",
+                observedAtUtc: typeof rawItem?.observedAtUtc === "string" && rawItem.observedAtUtc ? rawItem.observedAtUtc : nowUtc,
+                sourceBank: sourceBank || "MEMBER",
+                entityToken: tok, signalType: sigType,
+              }));
+            } else {
+              throw new PortalApiError(422, "PORTAL_SIGNAL_KIND_INVALID");
+            }
+          }
+          if (signalsFile && stateDir) {
+            mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+            appendFileSync(signalsFile, lines.join("\n") + "\n", { mode: 0o600 });
+          }
+          auditStore.record({
+            requestId, actor: actorLabel, role: "SIGNAL_INGEST", organization: "LAPNET",
+            action: "signals.ingest", entityType: "member_signal", entityId: `batch:${lines.length}`,
+            member: "ALL", result: "OK", code: "202", reason: `Ingested ${lines.length} Zero-PII signal(s)`,
+          });
+          return sendJson(res, 202, { contract: "lmps-member-signal-v1", accepted: lines.length, ...SAFETY_ENVELOPE }, requestId);
         }
         if (method === "GET" && sub === "/shadow/status") {
           getOrDefaultSession(req, res);
@@ -733,12 +865,16 @@ function start() {
         if (method === "POST" && sub === "/labels") {
           const actor = toActor(requireSession(req));
           checkCsrf(actor, csrf);
-          return sendJson(res, 201, govService.createLabel(actor, requestId, await readJsonBody(req)), requestId);
+          const created = govService.createLabel(actor, requestId, await readJsonBody(req));
+          syncCoreFeedback();
+          return sendJson(res, 201, created, requestId);
         }
         if (method === "POST" && (m = sub.match(/^\/labels\/([^/]+)\/commands$/))) {
           const actor = toActor(requireSession(req));
           checkCsrf(actor, csrf);
-          return sendJson(res, 200, govService.commandLabel(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+          const updated = govService.commandLabel(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req));
+          syncCoreFeedback();
+          return sendJson(res, 200, updated, requestId);
         }
         if (method === "GET" && sub === "/users") return sendJson(res, 200, govService.listUsers(toActor(getOrDefaultSession(req, res))), requestId);
         if (method === "POST" && sub === "/users") {

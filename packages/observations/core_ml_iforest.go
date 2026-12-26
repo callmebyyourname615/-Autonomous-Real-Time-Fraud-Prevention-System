@@ -492,11 +492,37 @@ func SaveIForestModel(path string, m *CoreIForestModel) (string, error) {
 		}
 		return "", ferr
 	}
+	backupModelFile(path)
 	if err := os.Rename(tmp, path); err != nil {
 		_ = os.Remove(tmp)
 		return "", err
 	}
 	return digest, nil
+}
+
+// backupModelFile preserves the last promoted model artifact as <path>.prev (mode 0600) for Phase 6.1 Auto-Rollback.
+func backupModelFile(path string) {
+	if path == "" {
+		return
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil || len(raw) == 0 {
+		return
+	}
+	_ = writeFileAtomic(path+".prev", raw, 0o600)
+}
+
+// restoreModelBackup restores <path>.prev onto <path> atomically when Drift/Spike Safety Gate trips.
+func restoreModelBackup(path string) bool {
+	if path == "" {
+		return false
+	}
+	prev := path + ".prev"
+	raw, err := os.ReadFile(prev)
+	if err != nil || len(raw) == 0 {
+		return false
+	}
+	return writeFileAtomic(path, raw, 0o600) == nil
 }
 
 func LoadIForestModel(path string) (*CoreIForestModel, error) {

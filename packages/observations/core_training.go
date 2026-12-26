@@ -81,12 +81,15 @@ type CoreTrainingSummary struct {
 // CoreFeedbackSnapshot is written atomically by the Web Portal BFF and hot-reloaded by shadow-worker.
 // Contains strictly Zero-PII 12-char entity hash prefixes or full 64-char SHA-256 hex hashes.
 type CoreFeedbackSnapshot struct {
-	Contract           string         `json:"contract"`
-	UpdatedAtUtc       string         `json:"updatedAtUtc"`
-	WatchlistTokens    []string       `json:"watchlistTokens"`
-	RestrictedTokens   []string       `json:"restrictedTokens"`
-	AllowlistTokens    []string       `json:"allowlistTokens"`
-	FalsePositiveCount map[string]int `json:"falsePositiveCount,omitempty"`
+	Contract             string         `json:"contract"`
+	UpdatedAtUtc         string         `json:"updatedAtUtc"`
+	WatchlistTokens      []string       `json:"watchlistTokens"`
+	RestrictedTokens     []string       `json:"restrictedTokens"`
+	AllowlistTokens      []string       `json:"allowlistTokens"`
+	ConfirmedFraudTokens []string       `json:"confirmedFraudTokens,omitempty"`
+	ConfirmedLegitTokens []string       `json:"confirmedLegitTokens,omitempty"`
+	ApprovedMerchants    []string       `json:"approvedMerchants,omitempty"`
+	FalsePositiveCount   map[string]int `json:"falsePositiveCount,omitempty"`
 }
 
 // CoreFeedbackState holds compiled O(1) lookup tables for dynamic feedback enforcement in shadow-worker.
@@ -96,6 +99,8 @@ type CoreFeedbackState struct {
 	watchlist       map[string]bool
 	restricted      map[string]bool
 	allowlist       map[string]bool
+	confirmedFraud  map[string]bool
+	confirmedLegit  map[string]bool
 	watchlistCount  int
 	restrictedCount int
 	allowlistCount  int
@@ -660,11 +665,13 @@ func LoadCoreFeedback(path string) (*CoreFeedbackState, error) {
 		return nil, failure("CORE_FEEDBACK_CONTRACT_INVALID")
 	}
 	st := &CoreFeedbackState{
-		Loaded:       true,
-		UpdatedAtUtc: snap.UpdatedAtUtc,
-		watchlist:    map[string]bool{},
-		restricted:   map[string]bool{},
-		allowlist:    map[string]bool{},
+		Loaded:         true,
+		UpdatedAtUtc:   snap.UpdatedAtUtc,
+		watchlist:      map[string]bool{},
+		restricted:     map[string]bool{},
+		allowlist:      map[string]bool{},
+		confirmedFraud: map[string]bool{},
+		confirmedLegit: map[string]bool{},
 	}
 	for _, t := range snap.WatchlistTokens {
 		if norm := normalizeHexToken(t); norm != "" {
@@ -676,9 +683,33 @@ func LoadCoreFeedback(path string) (*CoreFeedbackState, error) {
 			st.restricted[norm] = true
 		}
 	}
+	for _, t := range snap.ConfirmedFraudTokens {
+		if norm := normalizeHexToken(t); norm != "" {
+			st.confirmedFraud[norm] = true
+			st.watchlist[norm] = true
+		}
+	}
+	for _, t := range snap.ConfirmedLegitTokens {
+		if norm := normalizeHexToken(t); norm != "" {
+			st.confirmedLegit[norm] = true
+			if !st.restricted[norm] && !st.confirmedFraud[norm] {
+				st.allowlist[norm] = true
+			}
+		}
+	}
+	for _, t := range snap.ApprovedMerchants {
+		if norm := normalizeHexToken(t); norm != "" {
+			st.confirmedLegit[norm] = true
+			if !st.restricted[norm] && !st.confirmedFraud[norm] {
+				st.allowlist[norm] = true
+			}
+		}
+	}
 	for _, t := range snap.AllowlistTokens {
 		if norm := normalizeHexToken(t); norm != "" {
-			st.allowlist[norm] = true
+			if !st.restricted[norm] && !st.confirmedFraud[norm] {
+				st.allowlist[norm] = true
+			}
 		}
 	}
 	st.watchlistCount = len(st.watchlist)
