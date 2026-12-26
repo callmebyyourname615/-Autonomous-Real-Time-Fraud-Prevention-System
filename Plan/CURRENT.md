@@ -1,11 +1,11 @@
-# Current Status — Live Shadow Core (6/6 Intelligence Phases) + MonitorPortal Live Integration (Delivery 86 — 26 December 2026)
+# Current Status — Live Shadow Core (6/6 Intelligence Phases) + MonitorPortal Live Integration (Delivery 87 — 26 December 2026)
 
 ## Runtime & Packaging Matrix
 | Layer | Current Repo / Package | `app01` Runtime Status |
 | --- | --- | --- |
 | **Shadow Worker (`fraud-worker`)** | `core/mariadb-paged35` (`5f6a3e0`+), 41 calibrated locked rules + 6/6 AI/Graph/Ensemble training phases + `FACT:*` forensic per-round tags | **LIVE on `app01`** (Delivery 77 via helper 79: `/home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1`, `ALERT_ONLY`, `blockingEnabled=false`) |
 | **24/7 AI Trainer (`ai-trainer`)** | Pure-Go 256-tree Isolation Forest (`A002`), 2-Hop Graph PPR, Walk-Forward Supervised Active Learning, PSI Drift Auto-Rollback, ClickHouse sync | **LIVE on `app01`** (preserve running session) |
-| **Portal + WAHA BFF (`portal-live`)** | `MonitorPortal` `main` @ `dae5db8` + standalone zero-dep `portal-standalone-main.js` (4-section forensic Lao WhatsApp alerts) | **Delivery 85 live on `app01`**; **Delivery 86** packaged in `/Users/macbookpro/Downloads/2/86/lmps-portal-core-app01-f3027c9ee447.tar.gz` (38/38 E2E PASS; portal-only rollout pending) |
+| **Portal + WAHA BFF (`portal-live`)** | `MonitorPortal` `main` @ `8c6db79` + standalone zero-dep `portal-standalone-main.js` (4-section forensic Lao WhatsApp alerts) | **Delivery 85/86 live on `app01`**; **Delivery 87** packaged in `/Users/macbookpro/Downloads/2/87/lmps-portal-core-app01-290157c5c2de.tar.gz` (38/38 E2E PASS; portal-only rollout pending) |
 | **Cloudflare Tunnel (`cf-tunnel`)** | Quick tunnel to `175.3.1.35:8887` | **LIVE on `app01`** (preserve running session) |
 
 ## Completed Capabilities
