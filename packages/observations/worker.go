@@ -352,7 +352,7 @@ func Execute(path, action string) error {
 	case "train-shadow-baseline":
 		report["trainingContract"], report["readOnly"], report["sourceWrites"] = CoreTrainingContract, true, false
 		report["dispatchEnabled"], report["blockingEnabled"], report["alertMode"] = false, false, "HIGH_RISK_ALERT_ONLY"
-		trainCtx, trainCancel := context.WithTimeout(ctx, 15*time.Minute)
+		trainCtx, trainCancel := context.WithTimeout(ctx, 60*time.Minute)
 		defer trainCancel()
 		var summary CoreTrainingSummary
 		summary, err = trainShadowBaseline(trainCtx, pool, c)

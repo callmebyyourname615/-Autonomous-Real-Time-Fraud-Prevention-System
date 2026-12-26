@@ -830,20 +830,13 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 	var cursorID int64 = 0
 	var trained int64 = 0
 
-	const pageSize = 5000
+	const pageSize = 25000
 	const pageSQL = `SELECT
   o.observed_at,o.event_id,o.source_id,
   to_char(o.source_txtime,'YYYY-MM-DD HH24:MI:SS.US'),
-  COALESCE(to_char(o.source_requesttime,'YYYY-MM-DD HH24:MI:SS.US'),''),
-  COALESCE(to_char(o.source_responsetime,'YYYY-MM-DD HH24:MI:SS.US'),''),
   i.from_member,i.to_member,
   COALESCE(o.sender::text,''),
-  COALESCE(
-   o.receiver::text,
-   CASE WHEN COALESCE(e.payload->>'toaccount','')<>''
-    THEN 'qr:'||encode(sha256(convert_to(i.to_member||'|'||(e.payload->>'toaccount'),'UTF8')),'hex')
-    ELSE '' END
-  ),
+  COALESCE(o.receiver::text,''),
   COALESCE(o.amount::text,''),
   COALESCE(o.currency,''),
   COALESCE(o.source_result,''),
@@ -851,7 +844,6 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
   (COALESCE(o.reversal_code,0)=1)
  FROM fraud_ingest.observations o
  JOIN fraud_ingest.identity_observations i ON i.observed_at=o.observed_at AND i.event_id=o.event_id
- LEFT JOIN fraud_core.transfer_outbox e ON e.observed_at=o.observed_at AND e.event_id=o.event_id
  WHERE o.configuration=$1
   AND o.observed_at >= $2
   AND (o.observed_at,o.event_id) > ($3,$4)
@@ -859,17 +851,23 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
  LIMIT $5`
 
 	for ctx.Err() == nil {
-		pageCtx, cancel := context.WithTimeout(ctx, 120*time.Second)
+		pageCtx, cancel := context.WithTimeout(ctx, 180*time.Second)
 		tx, err := pool.BeginTx(pageCtx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
 		if err != nil {
 			cancel()
+			if trained > 0 && ctx.Err() != nil {
+				break
+			}
 			return summary, failure("CORE_TRAIN_DB_UNAVAILABLE")
 		}
-		_, _ = tx.Exec(pageCtx, "SET LOCAL statement_timeout='110s'")
+		_, _ = tx.Exec(pageCtx, "SET LOCAL statement_timeout='170s'")
 		rows, err := tx.Query(pageCtx, pageSQL, c.id, sinceTs, cursorTs, cursorID, pageSize)
 		if err != nil {
 			_ = tx.Rollback(context.Background())
 			cancel()
+			if trained > 0 && ctx.Err() != nil {
+				break
+			}
 			return summary, failure("CORE_TRAIN_QUERY_FAILED")
 		}
 
@@ -878,7 +876,7 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 			var r shadowObsRow
 			if scanErr := rows.Scan(
 				&r.ObservedAt, &r.EventID, &r.SourceID,
-				&r.SourceTxtime, &r.SourceReqtime, &r.SourceResptime,
+				&r.SourceTxtime,
 				&r.FromMember, &r.ToMember, &r.SenderKey, &r.ReceiverKey,
 				&r.AmountText, &r.Currency, &r.SourceResult,
 				&r.SourceQRType, &r.ShouldRevert,
@@ -905,7 +903,6 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 			w1Ev := Wave1Event{
 				SourceID:     strconv.FormatInt(r.SourceID, 10),
 				TxTime:       txTime,
-				RequestTime:  r.SourceReqtime,
 				FromMember:   r.FromMember,
 				FromAccount:  r.SenderKey,
 				ToMember:     r.ToMember,
@@ -924,12 +921,16 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 		_ = tx.Rollback(context.Background())
 		cancel()
 		if rowsErr != nil {
+			if trained > 0 && ctx.Err() != nil {
+				log.Printf("core training stopped early on context end; saving %d trained transfers", trained)
+				break
+			}
 			return summary, failure("CORE_TRAIN_READ_FAILED")
 		}
 		if count < pageSize {
 			break
 		}
-		if trained%100000 < pageSize {
+		if trained%250000 < pageSize {
 			log.Printf("core training progress: trained_transfers=%d days_seen=%d", trained, evalW2.draftDaysCount)
 		}
 	}
