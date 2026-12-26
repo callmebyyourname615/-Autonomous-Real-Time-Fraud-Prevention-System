@@ -255,7 +255,7 @@ func Execute(path, action string) error {
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
 		"migrate-evaluation", "configure-evaluation", "recover-evaluation", "check-evaluation", "inspect-evaluations", "run-evaluation", "review-core",
 		"migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case",
-		"migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "run-shadow-rules", "list-shadow-alerts", "list-shadow-observations", "review-shadow-alert":
+		"migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "run-shadow-rules", "train-shadow-baseline", "list-shadow-alerts", "list-shadow-observations", "review-shadow-alert":
 	default:
 		return failure("INVALID_OBSERVATION_ACTION")
 	}
@@ -320,7 +320,7 @@ func Execute(path, action string) error {
 	}
 	startup, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	admin := action == "migrate" || action == "configure" || action == "inspect-identifiers" || action == "inspect-mapping" || action == "inspect-current" || action == "inspect-source-readiness" || action == "migrate-processing" || action == "configure-processing" || action == "migrate-normalization" || action == "configure-normalization" || action == "migrate-activity" || action == "configure-activity" || action == "migrate-evaluation" || action == "configure-evaluation" || action == "recover-evaluation" || action == "review-core" || action == "migrate-signal-cases" || action == "configure-signal-cases" || action == "list-signal-cases" || action == "inspect-signal-case" || action == "ack-signal-case" || action == "resolve-signal-case" || action == "migrate-shadow-rules" || action == "configure-shadow-rules" || action == "review-shadow-alert" || ((action == "list-shadow-alerts" || action == "list-shadow-observations") && os.Getenv("LMPS_OBSERVATION_ADMIN_DATABASE_URL") != "")
+	admin := action == "migrate" || action == "configure" || action == "inspect-identifiers" || action == "inspect-mapping" || action == "inspect-current" || action == "inspect-source-readiness" || action == "migrate-processing" || action == "configure-processing" || action == "migrate-normalization" || action == "configure-normalization" || action == "migrate-activity" || action == "configure-activity" || action == "migrate-evaluation" || action == "configure-evaluation" || action == "recover-evaluation" || action == "review-core" || action == "migrate-signal-cases" || action == "configure-signal-cases" || action == "list-signal-cases" || action == "inspect-signal-case" || action == "ack-signal-case" || action == "resolve-signal-case" || action == "migrate-shadow-rules" || action == "configure-shadow-rules" || action == "review-shadow-alert" || action == "train-shadow-baseline" || ((action == "list-shadow-alerts" || action == "list-shadow-observations") && os.Getenv("LMPS_OBSERVATION_ADMIN_DATABASE_URL") != "")
 	pool, err := openPool(startup, c, admin)
 	if err != nil {
 		return err
@@ -348,6 +348,16 @@ func Execute(path, action string) error {
 				report["result"] = result
 			}
 			report["readOnly"] = action == "list-shadow-alerts" || action == "list-shadow-observations"
+		}
+	case "train-shadow-baseline":
+		report["trainingContract"], report["readOnly"], report["sourceWrites"] = CoreTrainingContract, true, false
+		report["dispatchEnabled"], report["blockingEnabled"], report["alertMode"] = false, false, "HIGH_RISK_ALERT_ONLY"
+		trainCtx, trainCancel := context.WithTimeout(ctx, 15*time.Minute)
+		defer trainCancel()
+		var summary CoreTrainingSummary
+		summary, err = trainShadowBaseline(trainCtx, pool, c)
+		if err == nil {
+			report["training"] = summary
 		}
 	case "run-shadow-rules":
 		cancel()

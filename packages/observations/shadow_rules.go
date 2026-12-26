@@ -291,6 +291,12 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	evalW2 := NewWave2Evaluator(w2Pol)
 	evalW3 := NewWave3Evaluator(w3Pol)
 
+	allMembers := strings.ToLower(strings.TrimSpace(os.Getenv("LMPS_SHADOW_ALL_MEMBERS"))) != "false"
+	if allMembers {
+		evalW2.EnableAllMembers(c.Members)
+		evalW3.EnableAllMembers(c.Members)
+	}
+
 	freezeAfter := 0
 	if raw := strings.TrimSpace(os.Getenv("LMPS_SHADOW_WARMUP_EVENTS")); raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
@@ -298,15 +304,71 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 	}
 	once := os.Getenv("LMPS_SHADOW_ONCE") == "true"
+	excludedMembers := parseExcludedMembers()
 
-	excludedMembers := map[string]bool{"EASYTAX": true}
-	if rawExcl := strings.TrimSpace(os.Getenv("LMPS_SHADOW_EXCLUDED_MEMBERS")); rawExcl != "" {
-		excludedMembers = map[string]bool{}
-		for _, tok := range strings.Split(rawExcl, ",") {
-			if m := strings.ToUpper(strings.TrimSpace(tok)); m != "" {
-				excludedMembers[m] = true
+	baselinePath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_BASELINE_FILE"))
+	summaryPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_SUMMARY_FILE"))
+	feedbackPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_FEEDBACK_FILE"))
+
+	baselineSource := "LIVE_ONLINE_CONTINUOUS"
+	var seedTransfers int64
+	var lastBaselineMtime time.Time
+	var lastSavedTrained int64
+	if baselinePath != "" {
+		if info, serr := os.Stat(baselinePath); serr == nil {
+			if snap, lerr := evalW2.LoadBaselineSnapshot(baselinePath); lerr == nil {
+				baselineSource = "HYBRID_21D_PLUS_LIVE"
+				seedTransfers = snap.TrainedTransfers
+				lastSavedTrained = snap.TrainedTransfers
+				lastBaselineMtime = info.ModTime()
+				log.Printf("core baseline loaded: source=%s trained=%d senders=%d receivers=%d",
+					snap.Source, snap.TrainedTransfers, len(snap.SenderMedians), len(snap.RecvMedians))
 			}
 		}
+	}
+
+	var ol *onlineLearner
+	if freezeAfter == 0 {
+		ol = evalW2.EnableOnlineLearning(seedTransfers)
+	}
+
+	var feedbackState *CoreFeedbackState
+	var lastFeedbackMtime time.Time
+	reloadFeedback := func() {
+		if feedbackPath == "" {
+			return
+		}
+		info, serr := os.Stat(feedbackPath)
+		if serr != nil || !info.ModTime().After(lastFeedbackMtime) {
+			return
+		}
+		if fb, lerr := LoadCoreFeedback(feedbackPath); lerr == nil {
+			feedbackState = fb
+			lastFeedbackMtime = info.ModTime()
+			log.Printf("core feedback reloaded: watchlist=%d restricted=%d allowlist=%d",
+				fb.watchlistCount, fb.restrictedCount, fb.allowlistCount)
+		}
+	}
+	reloadFeedback()
+
+	checkpointBaseline := func() {
+		if ol == nil {
+			return
+		}
+		if baselinePath != "" && ol.trainedCount > lastSavedTrained {
+			if _, serr := evalW2.SaveBaselineSnapshot(baselinePath, baselineSource, ol.trainedCount); serr == nil {
+				lastSavedTrained = ol.trainedCount
+				if info, sterr := os.Stat(baselinePath); sterr == nil {
+					lastBaselineMtime = info.ModTime()
+				}
+			}
+		}
+		if summaryPath != "" {
+			_ = saveTrainingSummary(summaryPath, evalW2.BuildTrainingSummary(baselineSource, ol.trainedCount, allMembers, feedbackState))
+		}
+	}
+	if summaryPath != "" && ol != nil {
+		_ = saveTrainingSummary(summaryPath, evalW2.BuildTrainingSummary(baselineSource, ol.trainedCount, allMembers, feedbackState))
 	}
 
 	instance, err := leaseToken()
@@ -314,6 +376,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		return err
 	}
 	defer func() {
+		checkpointBaseline()
 		cleanup, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		_, _ = pool.Exec(cleanup, "SELECT fraud_processing.heartbeat_shadow($1,$2::uuid,'STOPPED',0,0)", c.id, instance)
@@ -322,11 +385,38 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	var seenCount int
 	var lastDayLao string
 	var lastEpoch int64
+	lastReloadCheck := time.Now()
+	lastCheckpointAt := time.Now()
 	delay := time.Second
 
 	for ctx.Err() == nil {
 		if !c.ExpiresAt.After(time.Now()) {
 			return failure("SHADOW_RULES_SCOPE_EXPIRED")
+		}
+		if time.Since(lastReloadCheck) >= 60*time.Second {
+			lastReloadCheck = time.Now()
+			reloadFeedback()
+			if baselinePath != "" {
+				if info, serr := os.Stat(baselinePath); serr == nil && info.ModTime().After(lastBaselineMtime) {
+					if snap, lerr := evalW2.LoadBaselineSnapshot(baselinePath); lerr == nil {
+						baselineSource = "HYBRID_21D_PLUS_LIVE"
+						lastBaselineMtime = info.ModTime()
+						lastSavedTrained = snap.TrainedTransfers
+						if ol != nil {
+							ol.trainedCount = snap.TrainedTransfers
+						}
+						log.Printf("core baseline hot-reloaded: source=%s trained=%d senders=%d receivers=%d",
+							snap.Source, snap.TrainedTransfers, len(snap.SenderMedians), len(snap.RecvMedians))
+						if summaryPath != "" {
+							_ = saveTrainingSummary(summaryPath, evalW2.BuildTrainingSummary(baselineSource, snap.TrainedTransfers, allMembers, feedbackState))
+						}
+					}
+				}
+			}
+		}
+		if time.Since(lastCheckpointAt) >= 10*time.Minute {
+			lastCheckpointAt = time.Now()
+			checkpointBaseline()
 		}
 		batchCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		rows, err := pool.Query(batchCtx, "SELECT * FROM fraud_processing.shadow_claim_batch($1,200)", c.id)
@@ -432,7 +522,8 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			seenCount++
 
 			if excludedMembers[strings.ToUpper(strings.TrimSpace(r.FromMember))] ||
-				excludedMembers[strings.ToUpper(strings.TrimSpace(r.ToMember))] {
+				excludedMembers[strings.ToUpper(strings.TrimSpace(r.ToMember))] ||
+				strings.EqualFold(strings.TrimSpace(r.FromMember), strings.TrimSpace(r.ToMember)) {
 				continue
 			}
 
@@ -451,12 +542,13 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				ShouldRevert: r.ShouldRevert,
 			}
 
-			// Evaluate Wave 1+2 (33 transfer rules)
+			// Evaluate Wave 1+2 (33 transfer rules) + Portal feedback overlay (R001/R009/R010/C003 + FP allowlist)
 			d2 := evalW2.Evaluate(Wave2Event{
 				Wave1Event:         w1Ev,
 				RequestTimeParsed:  reqTime,
 				ResponseTimeParsed: respTime,
 			}, recordBaseline)
+			d2 = evalW2.ApplyCoreFeedback(feedbackState, w1Ev, d2)
 			if d2.CooldownSuppressed {
 				suppressed++
 			}
@@ -476,6 +568,9 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 					EngineWave:      "WAVE1_2",
 				})
 			}
+
+			// Update online behavioral baseline strictly AFTER evaluation (zero self-leakage).
+			evalW2.LearnOnlineEvent(ol, w1Ev)
 
 			// Evaluate Wave 3 transfer graph & correlation (R041, R042, C006, R044 accumulator, R047)
 			origRef := ""

@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { checkCsrf, IdempotencyLedger, PortalActor, PortalApiError, PortalAuditStore, SAFETY_ENVELOPE } from "./portal/audit-store";
@@ -196,6 +196,88 @@ function start() {
   const opsService = new PortalOperationsService(auditStore, idemLedger, stateDir ? join(stateDir, "ops.json") : undefined);
   const invService = new PortalInvestigationsService(auditStore, idemLedger, stateDir ? join(stateDir, "inv.json") : undefined);
   const govService = new PortalGovAdminService(auditStore, idemLedger, stateDir ? join(stateDir, "gov.json") : undefined);
+  const feedbackFile = stateDir ? join(stateDir, "core-feedback.json") : undefined;
+  const trainingSummaryFile = stateDir ? join(stateDir, "core-training-summary.json") : undefined;
+
+  type CoreFeedbackDoc = {
+    contract: "lmps-core-feedback-v1";
+    updatedAtUtc: string;
+    watchlistTokens: string[];
+    restrictedTokens: string[];
+    allowlistTokens: string[];
+    falsePositiveCount: Record<string, number>;
+  };
+
+  let fpCounts: Record<string, number> = {};
+  if (feedbackFile && existsSync(feedbackFile)) {
+    try {
+      const prev = JSON.parse(readFileSync(feedbackFile, "utf8")) as Partial<CoreFeedbackDoc>;
+      if (prev && prev.falsePositiveCount && typeof prev.falsePositiveCount === "object") {
+        fpCounts = { ...prev.falsePositiveCount };
+      }
+    } catch {
+      fpCounts = {};
+    }
+  }
+
+  let lastFeedbackDoc: CoreFeedbackDoc = {
+    contract: "lmps-core-feedback-v1",
+    updatedAtUtc: new Date().toISOString(),
+    watchlistTokens: [],
+    restrictedTokens: [],
+    allowlistTokens: [],
+    falsePositiveCount: fpCounts,
+  };
+
+  const syncCoreFeedback = () => {
+    const sysActor: PortalActor = { ...DEV_PERSONAS[0], csrfToken: "" };
+    const entries = govService.listLists(sysActor).entries;
+    const nowMs = Date.now();
+    const watchSet = new Set<string>();
+    const restrSet = new Set<string>();
+    for (const e of entries) {
+      if (e.status !== "ACTIVE") continue;
+      if (e.expiresAt && Date.parse(e.expiresAt) <= nowMs) continue;
+      const tok = String(e.entityHashPrefix12 || "").toLowerCase().trim();
+      if (!/^[0-9a-f]{12}$/.test(tok)) continue;
+      if (e.kind === "RESTRICTION") restrSet.add(tok);
+      else watchSet.add(tok);
+    }
+    const allowSet = new Set<string>();
+    for (const [tok, cnt] of Object.entries(fpCounts)) {
+      if (cnt >= 2 && /^[0-9a-f]{12}$/.test(tok) && !watchSet.has(tok) && !restrSet.has(tok)) {
+        allowSet.add(tok);
+      }
+    }
+    lastFeedbackDoc = {
+      contract: "lmps-core-feedback-v1",
+      updatedAtUtc: new Date().toISOString(),
+      watchlistTokens: [...watchSet].sort(),
+      restrictedTokens: [...restrSet].sort(),
+      allowlistTokens: [...allowSet].sort(),
+      falsePositiveCount: { ...fpCounts },
+    };
+    if (feedbackFile && stateDir) {
+      try {
+        mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+        const tmp = `${feedbackFile}.tmp`;
+        writeFileSync(tmp, JSON.stringify(lastFeedbackDoc, null, 2), { mode: 0o600 });
+        renameSync(tmp, feedbackFile);
+      } catch {
+        // Fail-safe: never break portal API if disk write fails transiently
+      }
+    }
+  };
+  syncCoreFeedback();
+
+  const readCoreTrainingSummary = () => {
+    if (!trainingSummaryFile || !existsSync(trainingSummaryFile)) return null;
+    try {
+      return JSON.parse(readFileSync(trainingSummaryFile, "utf8"));
+    } catch {
+      return null;
+    }
+  };
   const shadowService = new ShadowRulesPortalService({
     repoRoot,
     workerBin: process.env.LMPS_SHADOW_WORKER_BIN,
@@ -338,7 +420,14 @@ function start() {
             contract: "lmps-portal-health-v1", state: "AVAILABLE", identityMode: "LOCAL_DEV_BROWSER_SESSION",
             shadowEngine: await shadowService.getShadowStatus(), whatsappContract: "lmps-portal-whatsapp-v1",
             whatsappAutoDispatch: waService.getAutoDispatchStats(),
-            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT"],
+            coreTraining: readCoreTrainingSummary(),
+            coreFeedback: {
+              updatedAtUtc: lastFeedbackDoc.updatedAtUtc,
+              watchlistCount: lastFeedbackDoc.watchlistTokens.length,
+              restrictedCount: lastFeedbackDoc.restrictedTokens.length,
+              allowlistCount: lastFeedbackDoc.allowlistTokens.length,
+            },
+            stagesAvailable: ["PC03", "PC04", "PC05", "PC06", "PC07", "PC08", "SHADOW_41_RULES", "WAHA_AUTO_ALERT", "CORE_SELF_TRAINING"],
             staticPortalServed: Boolean(staticDir), ...SAFETY_ENVELOPE,
           }, requestId);
         }
@@ -508,7 +597,21 @@ function start() {
           const nextState = mapCmd[String(body?.command ?? "")];
           const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
           if (!nextState || !reason) throw new PortalApiError(422, "PORTAL_INPUT_INVALID");
-          const result = await shadowService.reviewShadowAlert(decodeURIComponent(m[1]), nextState, reason);
+          const alertId = decodeURIComponent(m[1]);
+          const result = await shadowService.reviewShadowAlert(alertId, nextState, reason);
+          if (nextState === "FALSE_POSITIVE") {
+            try {
+              const allAlerts = await shadowService.listShadowAlerts(ALL_LAPNET_MEMBERS, "ALL", 200);
+              const matched = allAlerts.alerts.find((a: any) => String(a.id) === alertId);
+              const prefix = String(matched?.entity_hash_prefix12 ?? "").toLowerCase().trim();
+              if (/^[0-9a-f]{12}$/.test(prefix)) {
+                fpCounts[prefix] = (fpCounts[prefix] ?? 0) + 1;
+                syncCoreFeedback();
+              }
+            } catch {
+              // Never fail review response if alert lookup is unavailable
+            }
+          }
           return sendJson(res, 200, { contract: "lmps-portal-alerts-v1", result, ...SAFETY_ENVELOPE }, requestId);
         }
         if (method === "GET" && sub === "/deliveries") return sendJson(res, 200, await shadowService.listDeliveries(toActor(getOrDefaultSession(req, res)).members), requestId);
@@ -543,12 +646,16 @@ function start() {
         if (method === "POST" && sub === "/lists") {
           const actor = toActor(requireSession(req));
           checkCsrf(actor, csrf);
-          return sendJson(res, 201, govService.createListEntry(actor, requestId, await readJsonBody(req)), requestId);
+          const created = govService.createListEntry(actor, requestId, await readJsonBody(req));
+          syncCoreFeedback();
+          return sendJson(res, 201, created, requestId);
         }
         if (method === "POST" && (m = sub.match(/^\/lists\/([^/]+)\/commands$/))) {
           const actor = toActor(requireSession(req));
           checkCsrf(actor, csrf);
-          return sendJson(res, 200, govService.commandListEntry(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req)), requestId);
+          const updated = govService.commandListEntry(actor, requestId, decodeURIComponent(m[1]), await readJsonBody(req));
+          syncCoreFeedback();
+          return sendJson(res, 200, updated, requestId);
         }
         if (method === "GET" && sub === "/rules") {
           getOrDefaultSession(req, res);
