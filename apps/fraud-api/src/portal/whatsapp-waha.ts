@@ -130,8 +130,35 @@ const LAO_PLAIN_RULE_EXPLANATIONS: Record<string, { title: string; why: string }
   C006: { title: "ໂອນເງິນຍອດເທົ່າໆກັນວົນເປັນວົງກົມໃນ 60 ນາທີ", why: "ໂອນຍອດໃກ້ຄຽງກັນວົນກັບຄືນບັນຊີເດີມພາຍໃນ 60 ນາທີ" },
   C007: { title: "ບັນຊີງຽບດົນຮັບເງິນກ້ອນໃຫຍ່ແລ້ວແຕກຍ່ອຍກະຈາຍຕໍ່ທັນທີ", why: "ບັນຊີບໍ່ເຄື່ອນໄຫວດົນ ກັບມາຮັບເງິນພຸ່ງສູງແລ້ວແຍກໂອນອອກຫຼາຍບັນຊີທັນທີ" },
   A001: { title: "AI ກວດພົບພຶດຕິກຳຜິດປົກກະຕິຫຼາຍມິຕິຮ່ວມກັນ", why: "ຍອດໂອນສູງກວ່າປະຫວັດເດີມ (p95) ຫຼາຍເທົ່າ + ໂອນຂ້າມໄປທະນາຄານໃໝ່/ຜູ້ຮັບໃໝ່ ຫຼື ໂອນນອກຊ່ວງເວລາໃຊ້ງານປົກກະຕິຂອງບັນຊີນີ້" },
-  A002: { title: "AI Isolation Forest ກວດພົບທຸລະກຳຜິດປົກກະຕິລະດັບສູງສຸດ (Top 0.1%)", why: "ໂມເດວ AI 128 ຕົ້ນໄມ້ທີ່ເທຣນຈາກຂໍ້ມູນຈິງທຸກທະນາຄານ ປະເມີນວ່າຮູບແບບທຸລະກຳນີ້ຜິດແຜກຈາກທຸລະກຳປົກກະຕິໃນເສັ້ນທາງທະນາຄານນີ້ຢ່າງຮຸນແຮງ" },
+  A002: { title: "AI ກວດພົບທຸລະກຳຜິດປົກກະຕິລະດັບສູງສຸດ (Top 0.1%)", why: "ໂມເດວ AI 128 ຕົ້ນໄມ້ປະເມີນວ່າທຸລະກຳນີ້ຜິດແຜກຈາກຮູບແບບປົກກະຕິຢ່າງຮຸນແຮງ" },
 };
+
+const LAO_ML_DRIVER_LABELS: Record<string, string> = {
+  ML_DRIVER_LOGAMOUNTLAK: "ຈຳນວນເງິນໂອນສູງຜິດປົກກະຕິ",
+  ML_DRIVER_ISNIGHTHOUR: "ທຳລາຍການໃນຊ່ວງເວລາເດິກ",
+  ML_DRIVER_TXCNT60S: "ຄວາມຖີ່ການໂອນໃນ 1 ນາທີສູງ",
+  ML_DRIVER_TXCNT300S: "ຄວາມຖີ່ການໂອນໃນ 5 ນາທີສູງ",
+  ML_DRIVER_TXCNT3600S: "ຄວາມຖີ່ການໂອນໃນ 60 ນາທີສູງ",
+  ML_DRIVER_LOGAMTSUM300S: "ຍອດສະສົມ 5 ນາທີສູງຜິດປົກກະຕິ",
+  ML_DRIVER_DISTINCTRECV5M: "ໂອນກະຈາຍຫາຫຼາຍຜູ້ຮັບໃນ 5 ນາທີ",
+  ML_DRIVER_DISTINCTSEND60M: "ຮັບເງິນຈາກຫຼາຍຜູ້ໂອນໃນ 60 ນາທີ",
+  ML_DRIVER_DISTINCTBANKS60M: "ກ່ຽວຂ້ອງກັບຫຼາຍທະນາຄານໃນ 60 ນາທີ",
+  ML_DRIVER_LOGINFLOW60M: "ຍອດເງິນເຂົ້າ 60 ນາທີສູງຜິດປົກກະຕິ",
+  ML_DRIVER_LOGOUTFLOW60M: "ຍອດໂອນອອກ 60 ນາທີສູງຜິດປົກກະຕິ",
+  ML_DRIVER_OUTFLOWRATIO60M: "ອັດຕາໂອນອອກຕໍ່ເງິນເຂົ້າສູງຫຼາຍ",
+  ML_DRIVER_ABUSEFAILS5M: "ມີຂໍ້ຜິດພາດດ້ານຄວາມປອດໄພຊ້ຳໆ",
+  ML_DRIVER_LOGAMTVSP50: "ຍອດໂອນສູງກວ່າປະຫວັດປົກກະຕິຂອງບັນຊີ",
+  ML_DRIVER_LOGAMTVSP95: "ຍອດໂອນທະລຸເພດານປະຫວັດເດີມ (p95)",
+  ML_DRIVER_NOVELTYINDEX: "ຜູ້ຮັບໃໝ່/ທະນາຄານໃໝ່ ຫຼື ນອກເວລາປົກກະຕິ",
+  ML_CORRIDOR_AMOUNT_Z_EXTREME: "ຍອດເງິນສູງຜິດປົກກະຕິສຳລັບເສັ້ນທາງທະນາຄານນີ້",
+};
+
+function formatLaoDateTime(raw: string): string {
+  const clean = raw.replace("T", " ").replace(/\.\d+Z?$/, "").replace(/Z$/, "").trim();
+  const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2}:\d{2})$/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]} ${m[4]} (ICT)`;
+  return `${clean} (ICT)`;
+}
 
 const safeEqual = (a: string, b: string) =>
   a.length > 0 && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -686,12 +713,14 @@ export class WahaWhatsAppPortalService {
     }
 
     let okCount = 0;
-    const nowLao = new Date(Date.now() + 7 * 3600_000).toISOString().replace("T", " ").slice(0, 19);
+    const nowLao = formatLaoDateTime(new Date(Date.now() + 7 * 3600_000).toISOString());
     const text = [
-      "✅ *[LMPS Secure] ທົດສອບການເຊື່ອມຕໍ່ WhatsApp ສຳເລັດ*",
-      `• *ສະມາຊິກ:* ${conn.bankId}`,
-      `• *ເວລາ:* ${nowLao} (ICT)`,
-      "• *ສະຖານະ:* ພ້ອມຮັບແຈ້ງເຕືອນທຸລະກຳທີ່ມີຄວາມສ່ຽງສູງ",
+      "🟢 *LAPNet | LMPS Secure — ທົດສອບການເຊື່ອມຕໍ່ສຳເລັດ*",
+      "`ສະຖານະ: ພ້ອມໃຊ້ງານ` · `ໂໝດ: ແຈ້ງເຕືອນອັດຕະໂນມັດ 24/7`",
+      "",
+      `• *ຂອບເຂດສະມາຊິກ:* ${conn.bankId}`,
+      `• *ວັນ-ເວລາທົດສອບ:* ${nowLao}`,
+      "• *ລາຍລະອຽດ:* ກຸ່ມນີ້ພ້ອມຮັບການແຈ້ງເຕືອນທຸລະກຳທີ່ມີຄວາມສ່ຽງສູງແລ້ວ (ຂໍ້ຄວາມທົດສອບ ບໍ່ມີຂໍ້ມູນລູກຄ້າ)",
     ].join("\n");
     for (const chatId of ids) {
       const sent = await this.wahaJson("POST", "/api/sendText", {
@@ -765,14 +794,17 @@ export class WahaWhatsAppPortalService {
       maximumFractionDigits: 2,
     });
     const amountLabel = ccy === "LAK" ? `${amountNum} ກີບ (LAK)` : `${amountNum} ${ccy}`;
-    const rawTime = String(alert.source_txtime || alert.created_at || new Date().toISOString())
-      .replace("T", " ")
-      .replace(/\.\d+Z?$/, "")
-      .replace(/Z$/, "");
+    const formattedTime = formatLaoDateTime(String(alert.source_txtime || alert.created_at || new Date().toISOString()));
     const score = Number(alert.score ?? 100);
     const rules = Array.isArray(alert.matched_rules) ? alert.matched_rules : [];
     const reasons = Array.isArray(alert.reason_codes) ? alert.reason_codes : [];
+    const entityHash = String(alert.entity_hash_prefix12 ?? "").trim();
     const ruleMap = new Map(ruleCatalog.map((r) => [r.id, r]));
+
+    const mlDrivers = reasons
+      .map((rc) => LAO_ML_DRIVER_LABELS[rc])
+      .filter((v): v is string => Boolean(v));
+    const uniqueDrivers = [...new Set(mlDrivers)].slice(0, 3);
 
     const criteriaLines: string[] = [];
     if (rules.length > 0) {
@@ -780,46 +812,57 @@ export class WahaWhatsAppPortalService {
         const lao = LAO_PLAIN_RULE_EXPLANATIONS[rId];
         const info = ruleMap.get(rId);
         const title = lao ? lao.title : (info?.name ?? "ກວດພົບພຶດຕິກຳຜິດປົກກະຕິ");
-        const why = lao?.why || info?.summary || "";
-        if (idx > 0) criteriaLines.push("");
-        criteriaLines.push(`${idx + 1}. *${title} (${rId})*`);
+        let why = lao?.why || info?.summary || "";
+        if ((rId === "A002" || rId === "A001") && uniqueDrivers.length > 0) {
+          why = `${why} — ປັດໄຈຫຼັກ: ${uniqueDrivers.join(", ")}`;
+        }
+        criteriaLines.push(`${idx + 1}. *${title}* (\`${rId}\`)`);
         if (why) {
-          criteriaLines.push(`   ↳ ${why}`);
+          criteriaLines.push(`   ${why}`);
         }
       });
     } else if (reasons.length > 0) {
       reasons.forEach((rc, idx) => {
         const rId = rc.split("_")[0];
         const lao = LAO_PLAIN_RULE_EXPLANATIONS[rId];
-        if (idx > 0) criteriaLines.push("");
         if (lao) {
-          criteriaLines.push(`${idx + 1}. *${lao.title} (${rId})*`);
-          criteriaLines.push(`   ↳ ${lao.why}`);
+          criteriaLines.push(`${idx + 1}. *${lao.title}* (\`${rId}\`)`);
+          criteriaLines.push(`   ${lao.why}`);
         } else {
-          criteriaLines.push(`${idx + 1}. *ກວດພົບເງື່ອນໄຂຄວາມສ່ຽງ (${rId})*`);
+          criteriaLines.push(`${idx + 1}. *ກວດພົບເງື່ອນໄຂຄວາມສ່ຽງ* (\`${rId}\`)`);
         }
       });
     } else {
       criteriaLines.push("1. *ກວດພົບຮູບແບບທຸລະກຳທີ່ມີຄວາມສ່ຽງສູງ*");
     }
 
+    const condCount = Math.max(1, rules.length || reasons.length);
     const lines = [
-      "🚨 *ແຈ້ງເຕືອນທຸລະກຳທີ່ມີຄວາມສ່ຽງສູງ (LMPS Secure)*",
-      "━━━━━━━━━━━━━━",
-      `🏦 *ໂອນຈາກ → ຫາ:* ${from} → ${to}`,
-      `💰 *ຈຳນວນເງິນ:* ${amountLabel}`,
-      `🕒 *ເວລາ:* ${rawTime}`,
-      `🧾 *ເລກທີລາຍການ:* ${reqId}`,
-      `⚠️ *ຄວາມສ່ຽງ:* ສູງ (${score}/100) · ແຈ້ງເຕືອນເທົ່ານັ້ນ (ບໍ່ໄດ້ບລັອກ)`,
-      "━━━━━━━━━━━━━━",
+      "🔴 *LAPNet | LMPS Secure — ແຈ້ງເຕືອນຄວາມສ່ຽງສູງ*",
+      `\`ລະດັບຄວາມສ່ຽງ: ສູງ (${score}/100)\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ (ບໍ່ໄດ້ບລັອກ)\``,
       "",
-      "📌 *ເປັນຫຍັງຈຶ່ງແຈ້ງເຕືອນ:*",
-      ...criteriaLines,
+      "*ລາຍລະອຽດທຸລະກຳ*",
+      `• *ເສັ້ນທາງໂອນ:* ${from} ➔ ${to}`,
+      `• *ຈຳນວນເງິນ:* *${amountLabel}*`,
+      `• *ວັນ-ເວລາ:* ${formattedTime}`,
+      `• *ເລກທີອ້າງອີງ:* \`${reqId}\``,
     ];
+    if (entityHash) {
+      lines.push(`• *ລະຫັດບັນຊີ (Hash):* \`${entityHash}\``);
+    }
+    lines.push(
+      "",
+      `*ສາເຫດທີ່ລະບົບກວດພົບ (${condCount} ເງື່ອນໄຂ)*`,
+      ...criteriaLines,
+      "",
+      "*ຂັ້ນຕອນແນະນຳ*",
+      `• ກວດສອບລາຍການນີ້ຮ່ວມກັບທະນາຄານສະມາຊິກ (${from} / ${to})`,
+      "• ອັບເດດສະຖານະ (`ຢືນຢັນ` ຫຼື `False Positive`) ໃນ Web Portal ເພື່ອໃຫ້ລະບົບ AI ຮຽນຮູ້",
+    );
     if (portalBaseUrl) {
       lines.push(
         "",
-        "🔗 *ກົດເບິ່ງລາຍລະອຽດ:*",
+        "*ເປີດເບິ່ງລາຍລະອຽດໃນ Web Portal:*",
         `${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`,
       );
     }
