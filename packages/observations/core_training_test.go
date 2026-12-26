@@ -1081,3 +1081,50 @@ func TestMemberSignalsAndLiveInquiryRules(t *testing.T) {
 		}
 	}
 }
+
+func TestForensicRoundBreakdownAndBotCadenceFacts(t *testing.T) {
+	pol := testWave2Policy(t)
+	eval := NewWave2Evaluator(pol)
+	eval.EnableAllMembers(nil)
+
+	t0 := time.Date(2026, 12, 26, 19, 39, 16, 0, wave1LaoZone)
+	amounts := []int64{2_000_000, 1_800_000, 2_200_000, 1_900_000, 2_100_000, 1_750_000, 2_050_000, 1_930_000, 2_000_000, 430_000}
+	var lastEv Wave1Event
+	var lastDec Wave1Decision
+	for i, lak := range amounts {
+		lastEv = Wave1Event{
+			SourceID:    fmt.Sprintf("15277194%02d", i+1),
+			TxTime:      t0.Add(time.Duration(i*55) * time.Second),
+			FromMember:  "LDB",
+			FromAccount: "bot-sender-8d65",
+			ToMember:    "BCEL",
+			ToAccount:   fmt.Sprintf("dst-%d", i+1),
+			AmountMinor: lak * 100,
+			Currency:    "LAK",
+			Result:      "OK",
+		}
+		lastDec = eval.Evaluate(Wave2Event{Wave1Event: lastEv}, false)
+	}
+	// Force AlertEligible (simulating A002+R018 reaching Score=100) to verify AppendAlertFactCodes
+	lastDec.Score = 100
+	lastDec.AlertEligible = true
+	if len(lastDec.MatchedRules) == 0 {
+		lastDec.MatchedRules = []string{"A002", "R018"}
+	}
+	enriched := eval.AppendAlertFactCodes(lastEv, lastDec, nil)
+	joined := strings.Join(enriched.ReasonCodes, "\n")
+	for _, want := range []string{
+		"FACT:S_OUT_CNT60M=10",
+		"FACT:S_OUT60M_LAK=18160000",
+		"FACT:OUT_BANKS60M=BCEL(10)",
+		"FACT:BOT_CNT=10",
+		"FACT:BOT_SPAN_SEC=495",
+		"FACT:BOT_AVG_GAP=55",
+		"FACT:S_ROUNDS=",
+		"+55s>LDB->BCEL:430000",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("missing expected forensic fact %q in:\n%s", want, joined)
+		}
+	}
+}

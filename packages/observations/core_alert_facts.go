@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 // AppendAlertFactCodes enriches an eligible Wave1Decision's ReasonCodes with compact,
@@ -108,6 +109,96 @@ func (e *Wave2Evaluator) AppendAlertFactCodes(ev Wave1Event, dec Wave1Decision, 
 			add("S_INBANKS", joinSortedCountMap(e.accInflowMembers[sHash], 6))
 		}
 
+		// Outgoing 60m per-round forensics, exact window span, destination bank counts & R018 bot cadence stats
+		if rq := e.sOutRounds60m[sHash]; len(rq) > 0 {
+			addInt("S_OUT_CNT60M", len(rq))
+			outBankCnt := map[string]int{}
+			for _, item := range rq {
+				if item.member != "" {
+					outBankCnt[item.member]++
+				}
+			}
+			if len(outBankCnt) > 0 {
+				add("OUT_BANKS60M", joinSortedCountMap(outBankCnt, 6))
+			}
+			firstTs := rq[0].ts
+			lastTs := rq[len(rq)-1].ts
+			add("S_WIN_START", time.Unix(firstTs, 0).In(wave1LaoZone).Format("15:04:05"))
+			add("S_WIN_END", time.Unix(lastTs, 0).In(wave1LaoZone).Format("15:04:05"))
+			if lastTs >= firstTs {
+				addInt64("S_WIN_SPAN_SEC", lastTs-firstTs)
+			}
+
+			// Encode up to latest 10 sender rounds: roundNo@HH:MM:SS+gapSec>FROM->TO:lak
+			startIdx := 0
+			if len(rq) > 10 {
+				startIdx = len(rq) - 10
+			}
+			rTokens := make([]string, 0, len(rq)-startIdx)
+			for idx := startIdx; idx < len(rq); idx++ {
+				gap := int64(0)
+				if idx > 0 && rq[idx].ts >= rq[idx-1].ts {
+					gap = rq[idx].ts - rq[idx-1].ts
+				}
+				clk := time.Unix(rq[idx].ts, 0).In(wave1LaoZone).Format("15:04:05")
+				toM := rq[idx].member
+				if toM == "" {
+					toM = ev.ToMember
+				}
+				rTokens = append(rTokens, fmt.Sprintf("%d@%s+%ds>%s->%s:%d",
+					idx+1, clk, gap, ev.FromMember, toM, rq[idx].minor/100))
+			}
+			if len(rTokens) > 0 {
+				add("S_ROUNDS", strings.Join(rTokens, "|"))
+			}
+		}
+
+		// R018 Bot / regular cadence 10-minute forensic breakdown (exact count, duration, avg/min/max gap in seconds)
+		if bts := e.sRecentTs10m[sHash]; len(bts) >= 2 {
+			cut10 := ts - 600
+			var active10 []int64
+			for _, tVal := range bts {
+				if tVal >= cut10 {
+					active10 = append(active10, tVal)
+				}
+			}
+			if len(active10) >= 2 {
+				span := active10[len(active10)-1] - active10[0]
+				minGap := int64(1 << 60)
+				maxGap := int64(0)
+				var sumGap int64
+				gaps := 0
+				for i := 1; i < len(active10); i++ {
+					g := active10[i] - active10[i-1]
+					if g < 0 {
+						g = 0
+					}
+					if g < minGap {
+						minGap = g
+					}
+					if g > maxGap {
+						maxGap = g
+					}
+					sumGap += g
+					gaps++
+				}
+				addInt("BOT_CNT", len(active10))
+				add("BOT_START", time.Unix(active10[0], 0).In(wave1LaoZone).Format("15:04:05"))
+				add("BOT_END", time.Unix(active10[len(active10)-1], 0).In(wave1LaoZone).Format("15:04:05"))
+				if span >= 0 {
+					addInt64("BOT_SPAN_SEC", span)
+				}
+				if gaps > 0 {
+					avgGap := int((sumGap + int64(gaps)/2) / int64(gaps))
+					facts = append(facts,
+						fmt.Sprintf("FACT:BOT_AVG_GAP=%d", avgGap),
+						fmt.Sprintf("FACT:BOT_MIN_GAP=%d", minGap),
+						fmt.Sprintf("FACT:BOT_MAX_GAP=%d", maxGap),
+					)
+				}
+			}
+		}
+
 		// Baseline ratios (R005, C002, A001, A002)
 		if med := e.w1.frozenMedians[sHash]; med > 0 && ev.AmountMinor > 0 {
 			addInt64("MEDIAN_LAK", med/100)
@@ -141,6 +232,37 @@ func (e *Wave2Evaluator) AppendAlertFactCodes(ev Wave1Event, dec Wave1Decision, 
 		if med := e.frozenRecvMedians[rHash]; med > 0 && e.accInflowSum60m[rHash] > 0 {
 			if ratio := int(e.accInflowSum60m[rHash] / med); ratio >= 2 {
 				addInt("R_RATIO_MED", ratio)
+			}
+		}
+		// Receiver 60m incoming per-round forensics & exact time span (for R004, R022, R025, R028, R037, A007)
+		if iq := e.accInflow60m[rHash]; len(iq) > 0 {
+			firstTs := iq[0].ts
+			lastTs := iq[len(iq)-1].ts
+			add("R_WIN_START", time.Unix(firstTs, 0).In(wave1LaoZone).Format("15:04:05"))
+			add("R_WIN_END", time.Unix(lastTs, 0).In(wave1LaoZone).Format("15:04:05"))
+			if lastTs >= firstTs {
+				addInt64("R_WIN_SPAN_SEC", lastTs-firstTs)
+			}
+			startIdx := 0
+			if len(iq) > 10 {
+				startIdx = len(iq) - 10
+			}
+			rTokens := make([]string, 0, len(iq)-startIdx)
+			for idx := startIdx; idx < len(iq); idx++ {
+				gap := int64(0)
+				if idx > 0 && iq[idx].ts >= iq[idx-1].ts {
+					gap = iq[idx].ts - iq[idx-1].ts
+				}
+				clk := time.Unix(iq[idx].ts, 0).In(wave1LaoZone).Format("15:04:05")
+				fromM := iq[idx].member
+				if fromM == "" {
+					fromM = ev.FromMember
+				}
+				rTokens = append(rTokens, fmt.Sprintf("%d@%s+%ds>%s->%s:%d",
+					idx+1, clk, gap, fromM, ev.ToMember, iq[idx].minor/100))
+			}
+			if len(rTokens) > 0 {
+				add("R_ROUNDS", strings.Join(rTokens, "|"))
 			}
 		}
 	}

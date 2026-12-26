@@ -1,8 +1,8 @@
-# LMPS Secure Core — AI & Engineering Handoff (Synced with Delivery 76)
+# LMPS Secure Core — AI & Engineering Handoff (Synced with Delivery 77)
 
 ## Branch & Deployment Parity
-- **Active Production Branch:** `core/mariadb-paged35` (synced identically with `app01` Delivery 76).
-- **Companion Portal Repo:** `monitoring_fraud_realtime_webportal` (`main`, synced identically with Delivery 76).
+- **Active Production Branch:** `core/mariadb-paged35` & `main` (synced identically with `app01` Delivery 77: `lmps-portal-core-app01-5c5fd690459b.tar.gz`).
+- **Companion Portal Repo:** `monitoring_fraud_realtime_webportal` (`main`, synced identically with Delivery 77).
 
 ## Live Architecture (All 6 Roadmap Phases Complete — See `Plan/CORE_INTELLIGENCE_TRAINING_ROADMAP.md`)
 1. **Shadow Rule Engine & 24/7 Self-Training (`packages/observations/`):**
@@ -16,9 +16,9 @@
    - `core_tactical_ensemble.go`: 5-Brain Meta-Ensemble Fusion (`A005`) + Tactical detectors (`A006` reversal storm w/ outage guard, `A007` 3-min multi-bank strike, `A008` 15-min account drain).
    - `core_redis_state.go`: Zero-dep fail-open (`40ms`) RESP2 client for Redis hot entity risk & restart-safe cooldown persistence.
    - `core_member_signals.go`: Zero-PII Member Bank Intelligence & Inquiry tailer unlocking `R011–R013, R016, R031, R035, R046–R050, C008` (all 58/58 official Plan rules).
-   - `core_alert_facts.go`: Attaches structured Zero-PII `FACT:*` incident evidence tags inside `reason_codes` (zero DB schema change).
+   - `core_alert_facts.go`: Attaches structured Zero-PII `FACT:*` incident evidence tags inside `reason_codes` (including `S_ROUNDS` / `R_ROUNDS` per-round breakdown, `S_WIN_*` / `R_WIN_*` exact duration, and `BOT_*` cadence interval stats — zero DB schema change).
 2. **Zero-Dependency Standalone Core Portal BFF (`apps/fraud-api/src/`):**
-   - `portal-standalone-main.ts` + `portal/*.ts`: Serves built `MonitorPortal` static bundle + `PC03–PC08` APIs + live observation stream (`1.5s` cache TTL, `no-store`) + real zero-mock WAHA WhatsApp gateway (`whatsapp-waha.ts`, concise natural Lao alert templates) + Active-Learning / Signal Ingest endpoints.
+   - `portal-standalone-main.ts` + `portal/*.ts`: Serves built `MonitorPortal` static bundle + `PC03–PC08` APIs + live observation stream (`1.5s` cache TTL, `no-store`) + real zero-mock WAHA WhatsApp gateway (`whatsapp-waha.ts`, 4-section forensic Lao alert format separating single-tx amount vs 60m cumulative total, per-round `ຮອບ 1..N` breakdown, exact hours/minutes/seconds cadence, and bank special-review guidance) + Active-Learning / Signal Ingest endpoints.
 
 ## Critical Immutability & Safety Invariants
 - **NEVER edit `packages/observations/shadow_rules.sql`** or applied SQL migrations `001–018` (`checkShadowRules` verifies SHA-256 against `immutable_shadow_migration` trigger).

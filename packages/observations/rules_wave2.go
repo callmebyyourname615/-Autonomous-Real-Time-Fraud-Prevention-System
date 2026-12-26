@@ -177,6 +177,7 @@ type Wave2Evaluator struct {
 	rSimilar60m      map[string][]timedSenderAmt // bucketed by 5% band on query
 	pairSmallTest30m map[string]int64            // "sHash|rHash" -> last small OK test epoch
 	sSplit15m        map[string][]timedMemberAmt
+	sOutRounds60m    map[string][]timedMemberAmt
 	sSplitDays7d     map[string]map[string]int64 // sHash -> dayStr -> epoch
 	lastAlertEpoch   map[string]int64            // Unified 15m cooldown across Wave 1 + Wave 2
 	fpV2             *BehavioralFingerprintV2    // Phase 1 rich 24h clock + p95 + corridor fingerprint
@@ -217,6 +218,7 @@ func NewWave2Evaluator(policy *Wave2Policy) *Wave2Evaluator {
 		rSimilar60m:      map[string][]timedSenderAmt{},
 		pairSmallTest30m: map[string]int64{},
 		sSplit15m:        map[string][]timedMemberAmt{},
+		sOutRounds60m:    map[string][]timedMemberAmt{},
 		sSplitDays7d:     map[string]map[string]int64{},
 		lastAlertEpoch:   map[string]int64{},
 	}
@@ -351,6 +353,11 @@ func (e *Wave2Evaluator) Prune(cutoffEpoch int64) {
 	for k, q := range e.sSplit15m {
 		if len(q) == 0 || q[len(q)-1].ts < cutoffEpoch {
 			delete(e.sSplit15m, k)
+		}
+	}
+	for k, q := range e.sOutRounds60m {
+		if len(q) == 0 || q[len(q)-1].ts < cutoffEpoch {
+			delete(e.sOutRounds60m, k)
 		}
 	}
 	for k, dm := range e.sSplitDays7d {
@@ -592,6 +599,18 @@ func (e *Wave2Evaluator) Evaluate(ev Wave2Event, recordDraftBaseline bool) Wave1
 		// Pass-through / Flow rules on sender (comparing sender's outflows against sender's recent inflows as receiver!)
 		if isSuccess && ccy == "LAK" && ev.AmountMinor > 0 {
 			e.accOutflow60m[sHash], e.accOutflowSum60m[sHash] = appendTimedAmt(e.accOutflow60m[sHash], e.accOutflowSum60m[sHash], ts, ev.AmountMinor, 3600)
+			{
+				rq := append(e.sOutRounds60m[sHash], timedMemberAmt{ts: ts, member: ev.ToMember, minor: ev.AmountMinor})
+				cut60 := ts - 3600
+				ri := 0
+				for ri < len(rq) && rq[ri].ts < cut60 {
+					ri++
+				}
+				if ri > 0 {
+					rq = rq[ri:]
+				}
+				e.sOutRounds60m[sHash] = rq
+			}
 			e.accOutflow15m[sHash], e.accOutflowSum15m[sHash] = appendTimedAmt(e.accOutflow15m[sHash], e.accOutflowSum15m[sHash], ts, ev.AmountMinor, int64(e.policy.R006RapidOutflowSeconds))
 			if rHash != "" {
 				e.accOutflowRcv60m[sHash], e.accOutflowRcvCnt[sHash] = appendWindowKey(e.accOutflowRcv60m[sHash], e.accOutflowRcvCnt[sHash], ts, rHash, 3600)

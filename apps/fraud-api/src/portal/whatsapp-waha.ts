@@ -193,6 +193,124 @@ function fmtBankList(raw?: string): string {
   return raw.split(",").map((s) => s.trim()).filter(Boolean).join(", ");
 }
 
+function fmtLaoDurationSec(totalSec: number): string {
+  const s = Math.max(0, Math.round(totalSec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const parts: string[] = [];
+  if (h > 0) parts.push(`${h} ຊົ່ວໂມງ`);
+  if (m > 0) parts.push(`${m} ນາທີ`);
+  if (sec > 0 || parts.length === 0) parts.push(`${sec} ວິນາທີ`);
+  return parts.join(" ");
+}
+
+type ForensicRoundItem = {
+  roundNo: number;
+  clock: string;
+  gapSec: number;
+  from: string;
+  to: string;
+  lak: number;
+};
+
+function parseForensicRounds(raw?: string): ForensicRoundItem[] {
+  if (!raw) return [];
+  const out: ForensicRoundItem[] = [];
+  for (const tok of raw.split("|")) {
+    const m = tok.match(/^\s*(\d+)@(\d{2}:\d{2}:\d{2})\+(\d+)s>(.+?)->(.+?):(-?\d+)\s*$/);
+    if (!m) continue;
+    out.push({
+      roundNo: Number(m[1]),
+      clock: m[2],
+      gapSec: Number(m[3]),
+      from: m[4].trim(),
+      to: m[5].trim(),
+      lak: Number(m[6]),
+    });
+  }
+  return out;
+}
+
+const RECEIVER_CENTRIC_RULES = new Set([
+  "R001",
+  "R004",
+  "R022",
+  "R025",
+  "R028",
+  "R037",
+  "R043",
+  "A007",
+]);
+
+const LAO_BANK_REVIEW_GUIDANCE: Record<string, string> = {
+  R001: "ບັນຊີຜູ້ຮັບຢູ່ໃນລາຍຊື່ຈຳກັດສິດ — ກະລຸນາກວດສອບກໍລະນີອ້າງອີງ ແລະ ພິຈາລະນາລະງັບ/ຕິດຕາມປາຍທາງທັນທີ",
+  R002: "ໂອນຖີ່ຜິດປົກກະຕິໃນໄລຍະສັ້ນ — ກະລຸນາກວດສອບ Device/IP/Session ຂອງຜູ້ໂອນວ່າຖືກສວມຮອຍ ຫຼື ໃຊ້ຄຳສັ່ງໂອນອັດຕະໂນມັດ",
+  R003: "ໂອນຍອດສູງຫາຜູ້ຮັບໃໝ່ຄັ້ງທຳອິດ — ຄວນຢືນຢັນເຈດຕະນາຂອງລູກຄ້າຕົ້ນທາງ ເພື່ອປ້ອງກັນການຖືກຫຼອກໂອນເງິນ",
+  R004: "ບັນຊີປາຍທາງຮັບເງິນຈາກຫຼາຍຜູ້ໂອນຜິດປົກກະຕິ — ກະລຸນາກວດສອບວ່າເປັນຮ້ານຄ້າທີ່ຈົດທະບຽນຖືກຕ້ອງ ຫຼື ບັນຊີມ້າຮັບລວມເງິນ",
+  R005: "ຍອດໂອນສູງເກີນພຶດຕິກຳປົກກະຕິຫຼາຍເທົ່າ — ກະລຸນາກວດສອບຂໍ້ມູນ KYC, ແຫຼ່ງລາຍຮັບ ແລະ ຄວາມສຳພັນກັບບັນຊີປາຍທາງ",
+  R006: "ເງິນເຂົ້າແລ້ວຖືກໂອນອອກຕໍ່ທັນທີ — ພຶດຕິກຳຄ້າຍບັນຊີມ້າທາງຜ່ານ ຄວນກວດສອບຕົ້ນທາງເງິນເຂົ້າ ແລະ ປາຍທາງທີ່ຮັບເງິນຕໍ່",
+  R007: "ຄວາມຖີ່ການໂອນພຸ່ງສູງກວ່າປະຫວັດເດີມຫຼາຍ — ກະລຸນາກວດສອບວ່າມີການສວມຮອຍບັນຊີ ຫຼື ແຍກຍ່ອຍໂອນເງິນອອກ",
+  R008: "ບັນຊີມີເສັ້ນທາງເງິນເຊື່ອມໂຍງກັບກຸ່ມບັນຊີສ່ຽງ — ຄວນກວດສອບຄວາມກ່ຽວພັນກັບກໍລະນີທຸຈະລິດກ່ອນໜ້າ",
+  R009: "ບັນຊີຜູ້ໂອນຢູ່ໃນລາຍຊື່ຈຳກັດສິດ — ກະລຸນາກວດສອບສະຖານະບັນຊີຕົ້ນທາງ ແລະ ກໍລະນີສືບສວນທີ່ກ່ຽວຂ້ອງທັນທີ",
+  R010: "ບັນຊີຢູ່ໃນລາຍຊື່ເຝົ້າລະວັງ (Watchlist) — ກະລຸນາຕິດຕາມການເຄື່ອນໄຫວເງິນເຂົ້າ-ອອກຂອງບັນຊີນີ້ເປັນພິເສດ",
+  R011: "ບັນຊີມີປະຫວັດຖືກລາຍງານທຸຈະລິດຊ້ຳ — ຄວນໃຫ້ໜ່ວຍງານກວດສອບທຸຈະລິດຂອງທະນາຄານພິຈາລະນາເລັ່ງດ່ວນ",
+  R012: "ບັນຊີກຳລັງຢູ່ລະຫວ່າງການສືບສວນທຸຈະລິດ — ກະລຸນາປະສານງານກັບທີມສືບສວນກ່ອນດຳເນີນການຕໍ່",
+  R013: "ບັນຊີເຄີຍມີປະຫວັດຖືກລະງັບມາກ່ອນ — ກະລຸນາກວດສອບເງື່ອນໄຂການເປີດໃຊ້ຄືນ ແລະ ທີ່ມາຂອງທຸລະກຳນີ້",
+  R014: "ໂອນລົວຕໍ່ເນື່ອງໃນ 5 ນາທີ — ກະລຸນາກວດສອບຊ່ອງທາງການສັ່ງໂອນ ແລະ ຢືນຢັນວ່າເຈົ້າຂອງບັນຊີເປັນຜູ້ທຳລາຍການແທ້",
+  R015: "ໂອນກະຈາຍໄປຫຼາຍຜູ້ຮັບໃນໄລຍະສັ້ນ — ຄ້າຍການກະຈາຍເງິນອອກຈາກບັນຊີ ຄວນກວດສອບລາຍຊື່ບັນຊີຜູ້ຮັບທັງໝົດ",
+  R016: "ມີການສອບຖາມເລກບັນຊີຖີ່ຜິດປົກກະຕິ — ຄວນກວດສອບພຶດຕິກຳການສຸ່ມເລກບັນຊີຈາກຕົ້ນທາງ",
+  R017: "ບັນຊີຕິດສະຖານະລະງັບ ຫຼື ທຳລາຍການຜິດພາດຊ້ຳໆ — ກະລຸນາກວດສອບສາເຫດການຖືກປະຕິເສດ ແລະ ຄວາມປອດໄພຂອງບັນຊີ",
+  R018: "ຈັງຫວະການໂອນຄົງທີ່ທຸກຮອບຜິດວິໄສມະນຸດ — ກະລຸນາກວດສອບ Device/IP/Session ວ່າເກີດຈາກໂປຣແກຣມສັ່ງໂອນອັດຕະໂນມັດ ຫຼື ການສວມຮອຍບັນຊີ",
+  R019: "ຍອດໂອນສະສົມໃນ 5 ນາທີສູງຫຼາຍ — ກະລຸນາກວດສອບວົງເງິນອະນຸມັດ ແລະ ຢືນຢັນທຸລະກຳມູນຄ່າສູງກັບເຈົ້າຂອງບັນຊີ",
+  R020: "ມີຄຳສັ່ງໂອນຊ້ອນກັນພ້ອມກັນ — ກະລຸນາກວດສອບຄວາມຜິດປົກກະຕິຂອງ Session ແລະ ການສົ່ງຄຳສັ່ງຊ້ຳ",
+  R021: "ຮັບເງິນແລ້ວໂອນອອກເກືອບໝົດໃນ 60 ນາທີ — ຄ້າຍບັນຊີມ້າພັກເງິນຊົ່ວຄາວ ຄວນກວດສອບທັງຕົ້ນທາງ ແລະ ປາຍທາງ",
+  R022: "ຮັບເງິນ P2P ຈາກຫຼາຍທະນາຄານພ້ອມກັນ — ກະລຸນາກວດສອບວ່າບັນຊີປາຍທາງເປັນບັນຊີມ້າຮັບລວມເງິນຂ້າມທະນາຄານຫຼືບໍ່",
+  R023: "ລວມເງິນຈາກຫຼາຍຄົນແລ້ວໂອນອອກກ້ອນໃຫຍ່ — ຄ້າຍບັນຊີລວບລວມເງິນທຸຈະລິດເພື່ອສົ່ງຕໍ່ທອດຖັດໄປ ຄວນກວດສອບບັນຊີປາຍທາງ",
+  R024: "ຮັບເງິນກ້ອນໃຫຍ່ແລ້ວແຕກຍ່ອຍກະຈາຍຫຼາຍບັນຊີ — ຄ້າຍການແຍກຍ່ອຍເງິນເພື່ອປິດບັງເສັ້ນທາງ ຄວນກວດສອບກຸ່ມຜູ້ຮັບປາຍທາງ",
+  R025: "ຮັບເງິນຈາກຜູ້ໂອນໜ້າໃໝ່ຈຳນວນຫຼາຍໃນເວລາສັ້ນ — ຄວນກວດສອບວ່າກ່ຽວຂ້ອງກັບການຫຼອກລວງອອນລາຍ ຫຼື ການລະດົມເງິນຜິດກົດໝາຍຫຼືບໍ່",
+  R026: "ໝຸນເງິນເຂົ້າ-ອອກຫຼາຍຮອບໃນມື້ດຽວ — ກະລຸນາກວດສອບລັກສະນະທຸລະກິດຂອງບັນຊີທຽບກັບປະລິມານເງິນໝຸນວຽນ",
+  R027: "ບັນຊີງຽບດົນກັບມາເຄື່ອນໄຫວຍອດໃຫຍ່ກະທັນຫັນ — ຄວນກວດສອບວ່າບັນຊີຖືກນຳໄປຂາຍ/ໃຫ້ເຊົ່າເປັນບັນຊີມ້າ ຫຼື ຖືກສວມຮອຍຫຼືບໍ່",
+  R028: "ຍອດເງິນເຂົ້າພຸ່ງສູງເກີນປະຫວັດປົກກະຕິຫຼາຍເທົ່າ — ກະລຸນາກວດສອບທີ່ມາຂອງເງິນໂອນເຂົ້າ ແລະ ຈຸດປະສົງຂອງຜູ້ຮັບ",
+  R029: "ໂອນຍອດສູງໃນຊ່ວງເດິກ (00:00–05:00) — ມີຄວາມສ່ຽງບັນຊີຖືກສວມຮອຍຕອນເຈົ້າຂອງບັນຊີພັກຜ່ອນ ຄວນກວດສອບອຸປະກອນທີ່ໃຊ້ໂອນ",
+  R031: "ໂອນຂ້າມປະເທດຄັ້ງທຳອິດດ້ວຍຍອດສູງ — ກະລຸນາກວດສອບເອກະສານຮອງຮັບ ແລະ ຈຸດປະສົງການໂອນຂ້າມປະເທດ",
+  R032: "ປ່ຽນສະກຸນເງິນໂອນມູນຄ່າສູງກະທັນຫັນ — ກະລຸນາກວດສອບຄວາມສອດຄ່ອງກັບປະຫວັດທຸລະກຳຂອງລູກຄ້າ",
+  R033: "ໂອນຫາຜູ້ຮັບໜ້າໃໝ່ຫຼາຍບັນຊີຕິດຕໍ່ກັນ — ຄວນກວດສອບວ່າເປັນການກະຈາຍເງິນອອກຈາກບັນຊີທີ່ຖືກສວມຮອຍຫຼືບໍ່",
+  R034: "ບັນຊີທີ່ເຄີຍແຕ່ຮັບເງິນປ່ຽນມາໂອນກ້ອນໃຫຍ່ອອກ — ຄວນກວດສອບຜູ້ສັ່ງໂອນ ແລະ ບັນຊີປາຍທາງທີ່ຮັບເງິນ",
+  R035: "ຍອດໂອນຊົນເພດານສູງສຸດຂອງລະດັບບັນຊີ — ກະລຸນາກວດສອບຄວາມຖືກຕ້ອງຂອງລະດັບ KYC ແລະ ທີ່ມາຂອງເງິນ",
+  R036: "ໂອນຍອດເທົ່າກັນຊ້ຳໆຫຼາຍຮອບ — ຄ້າຍການແຍກຍອດໂອນຕາມເພດານ ຫຼື ຄຳສັ່ງໂອນຊ້ຳ ຄວນກວດສອບຍອດລວມທັງໝົດ",
+  R037: "ຫຼາຍບັນຊີໂອນຍອດໃກ້ຄຽງກັນເຂົ້າບັນຊີດຽວ — ຄວນກວດສອບບັນຊີຜູ້ຮັບວ່າເປັນຈຸດລວມເງິນຈາກກຸ່ມບັນຊີຍ່ອຍຫຼືບໍ່",
+  R038: "ໂອນຍອດນ້ອຍທົດສອບບັນຊີແລ້ວໂອນກ້ອນໃຫຍ່ຕາມທັນທີ — ຮູບແບບຄ້າຍການທົດສອບກ່ອນຖອນເງິນກ້ອນໃຫຍ່ ຄວນກວດສອບຄວາມຖືກຕ້ອງໂດຍດ່ວນ",
+  R039: "ແຍກໂອນເງິນກ້ອນໃຫຍ່ກະຈາຍໄປຫຼາຍທະນາຄານ — ຄ້າຍການກະຈາຍເງິນຂ້າມທະນາຄານເພື່ອຫຼຸດການຕິດຕາມ ຄວນກວດສອບທຸກປາຍທາງ",
+  R040: "ແຍກໂອນກະຈາຍຫຼາຍທະນາຄານຊ້ຳກັນຫຼາຍມື້ — ຄວນກວດສອບພຶດຕິກຳການໝຸນເງິນໄລຍະຍາວຂອງບັນຊີນີ້",
+  R041: "ເງິນໂອນໝຸນວົນກັບຄືນຫາບັນຊີຕົ້ນທາງ — ຄ້າຍການສ້າງທຸລະກຳອຳພາງ ຫຼື ໝຸນເງິນເປັນວົງ ຄວນກວດສອບບັນຊີຕົວກາງ",
+  R042: "ໂອນສົ່ງຕໍ່ກັນເປັນທອດໆ 3 ບັນຊີຂຶ້ນໄປ — ຄ້າຍການຟອກ/ປິດບັງເສັ້ນທາງເງິນຫຼາຍຊັ້ນ ຄວນກວດສອບຕ່ອງໂສ້ບັນຊີທີ່ກ່ຽວຂ້ອງ",
+  R043: "ບັນຊີປາຍທາງຮັບເງິນຮ່ວມຈາກຫຼາຍບັນຊີສ່ຽງ — ມີຄວາມສ່ຽງສູງທີ່ຈະເປັນບັນຊີລວມເງິນຫຼັກຂອງເຄືອຂ່າຍ ຄວນກວດສອບເປັນພິເສດ",
+  R044: "ກຸ່ມບັນຊີໂອນເງິນໝຸນວຽນກັນເອງເປັນວົງປິດ — ຄວນກວດສອບຄວາມສຳພັນຂອງກຸ່ມບັນຊີທັງໝົດໃນວົງຈອນນີ້",
+  R045: "ບັນຊີເຊື່ອມໂຍງກັບຫຼາຍກຸ່ມບັນຊີສ່ຽງ — ຄວນກວດສອບເສັ້ນທາງເງິນຍ້ອນຫຼັງ ແລະ ພິຈາລະນາເພີ່ມເຂົ້າລາຍຊື່ເຝົ້າລະວັງ",
+  R046: "ສອບຖາມຊື່ຫຼາຍບັນຊີຜິດປົກກະຕິໃນເວລາສັ້ນ — ຄວນກວດສອບພຶດຕິກຳການກວາດຫາບັນຊີເປົ້າໝາຍ",
+  R047: "ບັນຊີປາຍທາງຕອນໂອນຈິງບໍ່ກົງກັບຕອນສອບຖາມຊື່ — ຄວນກວດສອບຄວາມຖືກຕ້ອງຂອງຄຳສັ່ງໂອນທັນທີ",
+  R048: "ສອບຖາມບັນຊີຜິດພາດຊ້ຳໆຫຼາຍຄັ້ງ — ຄວນກວດສອບການສຸ່ມເດົາເລກບັນຊີຈາກຕົ້ນທາງ",
+  R049: "ເຂົ້າໃຊ້ງານຈາກອຸປະກອນໃໝ່ແລ້ວສັ່ງໂອນເງິນ — ກະລຸນາກວດສອບວ່າເຈົ້າຂອງບັນຊີເປັນຜູ້ປ່ຽນອຸປະກອນເອງແທ້ຫຼືບໍ່",
+  R050: "ຫາກໍ່ປ່ຽນລະຫັດຜ່ານ/MFA ກ່ອນໂອນເງິນ — ສັນຍານສ່ຽງການຍຶດບັນຊີ ຄວນຢືນຢັນຕົວຕົນເຈົ້າຂອງບັນຊີເປັນພິເສດ",
+  C001: "ຮັບລວມເງິນຈາກຫຼາຍທະນາຄານແລ້ວໂອນອອກທັນທີ — ຮູບແບບບັນຊີມ້າທາງຜ່ານຊັດເຈນ ຄວນກວດສອບແລະປະສານທະນາຄານປາຍທາງໂດຍດ່ວນ",
+  C002: "ໂອນຍອດພຸ່ງສູງຍາມເດິກຫາຜູ້ຮັບໃໝ່ — ມີໂອກາດສູງທີ່ບັນຊີຖືກສວມຮອຍ ຄວນກວດສອບອຸປະກອນ ແລະ ຕິດຕໍ່ຢືນຢັນກັບລູກຄ້າ",
+  C003: "ໂອນລອງຍອດນ້ອຍແລ້ວໂອນໃຫຍ່ກ່ຽວຂ້ອງກັບບັນຊີເຝົ້າລະວັງ — ຄວນກວດສອບທຸລະກຳນີ້ເປັນກໍລະນີເລັ່ງດ່ວນ",
+  C004: "ລວມເງິນໄວແລ້ວໂອນຕໍ່ໃຫ້ບັນຊີໃນກຸ່ມສ່ຽງ — ຄວນກວດສອບເຄືອຂ່າຍບັນຊີປາຍທາງທັນທີ",
+  C005: "ໂອນລົວແລະກະຈາຍເງິນໄປຫຼາຍບັນຊີໃນບໍ່ເທົ່າໃດນາທີ — ຄວນກວດສອບວ່າເປັນການຖອນເງິນອອກຈາກບັນຊີທີ່ຖືກສວມຮອຍຫຼືບໍ່",
+  C006: "ໂອນເງິນຍອດເທົ່າໆກັນວົນເປັນວົງກົມໃນ 60 ນາທີ — ຄວນກວດສອບກຸ່ມບັນຊີທີ່ໝຸນເງິນຮ່ວມກັນ",
+  C007: "ບັນຊີງຽບດົນຮັບກ້ອນໃຫຍ່ແລ້ວແຕກຍ່ອຍທັນທີ — ຮູບແບບບັນຊີມ້າທີ່ຖືກປຸກກັບມາໃຊ້ ຄວນກວດສອບ KYC ແລະ ປາຍທາງທັນທີ",
+  C008: "ອຸປະກອນໃໝ່ + ປ່ຽນລະຫັດຜ່ານ + ໂອນຍອດໃຫຍ່ທັນທີ — ສັນຍານບັນຊີຖືກຍຶດລະດັບສູງສຸດ ຄວນຢືນຢັນກັບເຈົ້າຂອງບັນຊີທັນທີ",
+  A001: "ພຶດຕິກຳການໂອນຜິດແຜກຈາກປະຫວັດເດີມຂອງບັນຊີ — ກະລຸນາກວດສອບຍອດສະສົມ 60 ນາທີ, ຊ່ວງເວລາໂອນ ແລະ ຄວາມສຳພັນກັບຜູ້ຮັບທຽບກັບຂໍ້ມູນ KYC",
+  A002: "ຮູບແບບທຸລະກຳແລະຍອດສະສົມຜິດປົກກະຕິຈາກເກນມາດຕະຖານ — ກະລຸນາກວດສອບທີ່ມາຂອງເງິນ, ທຽບຍອດໂອນສະສົມ 60 ນາທີກັບວົງເງິນປົກກະຕິຂອງລູກຄ້າ (KYC) ເປັນພິເສດ",
+  A003: "ບັນຊີໃໝ່ໂອນຍອດສູງເກີນຄ່າປົກກະຕິຂອງເສັ້ນທາງທະນາຄານ — ຄວນກວດສອບຂໍ້ມູນການເປີດບັນຊີ ແລະ ທີ່ມາຂອງເງິນໂອນ",
+  A004: "ຊອຍຍອດໂອນຫຼົບເພດານ ຫຼື ຜ່ານເງິນໄວຂ້າມທະນາຄານ — ຄວນກວດສອບລາຍການຍ່ອຍທັງໝົດລວມກັນ ແລະ ເສັ້ນທາງເງິນຕໍ່ທອດ",
+  A005: "ພົບສັນຍານຄວາມສ່ຽງສູງສອດຄ່ອງກັນຫຼາຍດ້ານ — ຄວນຈັດເປັນກໍລະນີກວດສອບບູລິມະສິດສູງຂອງທະນາຄານ",
+  A006: "ມີລາຍການຍົກເລີກ/ຕີກັບຍອດໃຫຍ່ຖີ່ຜິດປົກກະຕິ — ຄວນກວດສອບຄວາມຜິດປົກກະຕິຂອງການຊຳລະ ແລະ ບັນຊີຄູ່ກໍລະນີ",
+  A007: "ຫຼາຍທະນາຄານໂອນເຂົ້າບັນຊີດຽວພ້ອມກັນໃນ 3 ນາທີ — ຄວນກວດສອບບັນຊີຜູ້ຮັບກ່ອນເງິນຖືກຖອນ ຫຼື ໂອນອອກຕໍ່",
+  A008: "ໂອນເງິນອອກໄວຫຼາຍຜູ້ຮັບໃນ 15 ນາທີ — ຄວນກວດສອບວ່າເກີດຈາກການຖອນເງິນອອກຢ່າງໄວວາຫຼັງບັນຊີຖືກສວມຮອຍຫຼືບໍ່",
+};
+
 const LAO_SHORT_RULE_TITLES: Record<string, string> = {
   R001: "ບັນຊີປາຍທາງຢູ່ໃນລາຍການຈຳກັດສິດ",
   R002: "ໂອນຖີ່ຜິດປົກກະຕິໃນ 1 ນາທີ",
@@ -360,9 +478,32 @@ function buildConciseRuleDetail(
     case "R007":
       return num("TX3600S") > 0 ? `${num("TX3600S")} ລາຍການ ໃນ 60 ນາທີ` : "";
     case "R017": {
-      if (f.RESULT) return `ສະຖານະ: ${f.RESULT.replace(/_/g, " ")}`;
+      if (f.RESULT) return `ສະຖານະ: ${f.RESULT.toLowerCase().replace(/_/g, " ")}`;
       if (num("ABUSE5M") > 0) return `ຜິດພາດ ${num("ABUSE5M")} ຄັ້ງ ໃນ 5 ນາທີ`;
       return "";
+    }
+    case "R018": {
+      const cnt = num("BOT_CNT") || num("S_OUT_CNT60M");
+      const hasSpan = f.BOT_SPAN_SEC !== undefined;
+      const spanTxt = hasSpan ? fmtLaoDurationSec(num("BOT_SPAN_SEC")) : "10 ນາທີ";
+      const clkTxt = f.BOT_START && f.BOT_END ? ` (\`${f.BOT_START}\` – \`${f.BOT_END}\`)` : "";
+      const parts: string[] = [];
+      if (cnt > 0) {
+        parts.push(`ໂອນຕໍ່ເນື່ອງ ${cnt} ຮອບ ພາຍໃນເວລາ ${spanTxt}${clkTxt}`);
+      }
+      if (f.BOT_AVG_GAP !== undefined) {
+        const avg = num("BOT_AVG_GAP");
+        const mn = num("BOT_MIN_GAP");
+        const mx = num("BOT_MAX_GAP");
+        if (mn === mx) {
+          parts.push(`ໄລຍະຫ່າງເທົ່າກັນທຸກໆ ${fmtLaoDurationSec(avg)} ຕໍ່ຮອບ`);
+        } else {
+          parts.push(`ໄລຍະຫ່າງສະເລ່ຍທຸກໆ ${fmtLaoDurationSec(avg)} ຕໍ່ຮອບ (ຊ່ວງ ${fmtLaoDurationSec(mn)} – ${fmtLaoDurationSec(mx)})`);
+        }
+      }
+      const outB = fmtBankList(f.OUT_BANKS60M || f.OUT_BANKS15M);
+      if (outB) parts.push(`ປາຍທາງ: ${outB}`);
+      return parts.join(" · ");
     }
     case "R028": {
       const parts: string[] = [];
@@ -409,10 +550,25 @@ function buildConciseRuleDetail(
     case "A001":
     case "A002": {
       const parts: string[] = [];
-      if (num("RATIO_MED") >= 3) parts.push(`ສູງກວ່າປະຫວັດ ${num("RATIO_MED")} ເທົ່າ`);
-      if (num("S_OUT60M_LAK") > 0) parts.push(`ໂອນອອກ 60 ນາທີ ${fmtLak(num("S_OUT60M_LAK"))}`);
-      if (outBanks15) parts.push(`ປາຍທາງ: ${outBanks15}`);
-      if (parts.length === 0 && uniqueDrivers.length > 0) return uniqueDrivers.slice(0, 2).join(" · ");
+      const sOut60 = num("S_OUT60M_LAK");
+      const sOutCnt = num("S_OUT_CNT60M") || num("TX3600S");
+      const outBanks60 = fmtBankList(f.OUT_BANKS60M);
+      if (sOut60 > 0) {
+        if (amtMajor > 0 && sOut60 > amtMajor) {
+          const cntTxt = sOutCnt > 1 ? ` (ລວມ ${sOutCnt} ລາຍການ)` : "";
+          parts.push(
+            `ລາຍການນີ້ໂອນ ${fmtLak(amtMajor)} ແຕ່ຍອດໂອນອອກສະສົມຂອງບັນຊີໃນ 60 ນາທີລວມເຖິງ ${fmtLak(sOut60)}${cntTxt}`,
+          );
+        } else {
+          parts.push(`ຍອດໂອນອອກສະສົມໃນ 60 ນາທີ ${fmtLak(sOut60)}`);
+        }
+      }
+      if (num("RATIO_MED") >= 2) {
+        const medTxt = num("MEDIAN_LAK") > 0 ? ` (ປົກກະຕິ ~${fmtLak(num("MEDIAN_LAK"))})` : "";
+        parts.push(`ສູງກວ່າປະຫວັດປົກກະຕິ ${num("RATIO_MED")} ເທົ່າ${medTxt}`);
+      }
+      if (outBanks60 || outBanks15) parts.push(`ປາຍທາງ: ${outBanks60 || outBanks15}`);
+      if (uniqueDrivers.length > 0) parts.push(`ປັດໄຈສ່ຽງ: ${uniqueDrivers.slice(0, 2).join(", ")}`);
       return parts.join(" · ");
     }
     case "A003": {
@@ -1132,40 +1288,126 @@ export class WahaWhatsAppPortalService {
     const uniqueDrivers = [...new Set(mlDrivers)].slice(0, 3);
 
     const criteriaLines: string[] = [];
+    const defaultGuidance =
+      "ກະລຸນາກວດສອບປະຫວັດບັນຊີ, ທີ່ມາຂອງເງິນ ແລະ ຄວາມສຳພັນລະຫວ່າງຜູ້ໂອນ–ຜູ້ຮັບເປັນກໍລະນີພິເສດ";
     if (rules.length > 0) {
       rules.forEach((rId, idx) => {
-        const shortTitle = LAO_SHORT_RULE_TITLES[rId] ?? LAO_PLAIN_RULE_EXPLANATIONS[rId]?.title ?? ruleMap.get(rId)?.name ?? "ພຶດຕິກຳທຸລະກຳຜິດປົກກະຕິ";
+        const shortTitle =
+          LAO_SHORT_RULE_TITLES[rId] ??
+          LAO_PLAIN_RULE_EXPLANATIONS[rId]?.title ??
+          ruleMap.get(rId)?.name ??
+          "ພຶດຕິກຳທຸລະກຳຜິດປົກກະຕິ";
         const detail = buildConciseRuleDetail(rId, facts, alert, uniqueDrivers, hasR022);
         const fallback = LAO_PLAIN_RULE_EXPLANATIONS[rId]?.why || "";
         const infoText = detail || fallback;
-        criteriaLines.push(infoText ? `${idx + 1}. *${shortTitle}* (\`${rId}\`) — ${infoText}` : `${idx + 1}. *${shortTitle}* (\`${rId}\`)`);
+        const guidance = LAO_BANK_REVIEW_GUIDANCE[rId] ?? defaultGuidance;
+        criteriaLines.push(`${idx + 1}. *${shortTitle}* (\`${rId}\`)`);
+        if (infoText) criteriaLines.push(`   • *ລາຍລະອຽດ:* ${infoText}`);
+        criteriaLines.push(`   • *ຂໍ້ສັງເກດໃຫ້ທະນາຄານພິຈາລະນາ:* ${guidance}`);
       });
     } else if (nonFactReasons.length > 0) {
       nonFactReasons.forEach((rc, idx) => {
         const rId = rc.split("_")[0];
-        const shortTitle = LAO_SHORT_RULE_TITLES[rId] ?? LAO_PLAIN_RULE_EXPLANATIONS[rId]?.title ?? "ເຂົ້າເງື່ອນໄຂຄວາມສ່ຽງ";
+        const shortTitle =
+          LAO_SHORT_RULE_TITLES[rId] ?? LAO_PLAIN_RULE_EXPLANATIONS[rId]?.title ?? "ເຂົ້າເງື່ອນໄຂຄວາມສ່ຽງ";
         const detail = buildConciseRuleDetail(rId, facts, alert, uniqueDrivers, hasR022);
-        criteriaLines.push(detail ? `${idx + 1}. *${shortTitle}* (\`${rId}\`) — ${detail}` : `${idx + 1}. *${shortTitle}* (\`${rId}\`)`);
+        const guidance = LAO_BANK_REVIEW_GUIDANCE[rId] ?? defaultGuidance;
+        criteriaLines.push(`${idx + 1}. *${shortTitle}* (\`${rId}\`)`);
+        if (detail) criteriaLines.push(`   • *ລາຍລະອຽດ:* ${detail}`);
+        criteriaLines.push(`   • *ຂໍ້ສັງເກດໃຫ້ທະນາຄານພິຈາລະນາ:* ${guidance}`);
       });
     } else {
       criteriaLines.push("1. *ຮູບແບບທຸລະກຳມີຄວາມສ່ຽງສູງ*");
+      criteriaLines.push(`   • *ຂໍ້ສັງເກດໃຫ້ທະນາຄານພິຈາລະນາ:* ${defaultGuidance}`);
+    }
+
+    // Build explicit 60-minute cumulative account summary so single-tx amount vs cumulative 60m total is unmistakable
+    const summaryLines: string[] = [];
+    const sOut60 = Number(facts.S_OUT60M_LAK || 0);
+    const sOutCnt = Number(facts.S_OUT_CNT60M || facts.TX3600S || 0);
+    const rIn60 = Number(facts.R_IN60M_LAK || 0);
+    const rTxCnt = Number(facts.R_TX60M || 0);
+    const rSendCnt = Number(facts.R_SEND60M || 0);
+    const isReceiverOnly = rules.length > 0 && rules.every((r) => RECEIVER_CENTRIC_RULES.has(r));
+
+    if (sOut60 > 0 && (!isReceiverOnly || rIn60 === 0)) {
+      const cntTxt = sOutCnt > 0 ? ` (ລວມ ${sOutCnt} ລາຍການ)` : "";
+      summaryLines.push(`• *ຍອດໂອນອອກສະສົມ 60 ນາທີ (ບັນຊີຜູ້ໂອນ):* *${fmtLak(sOut60)}*${cntTxt}`);
+      if (facts.S_WIN_START && facts.S_WIN_END && sOutCnt >= 2) {
+        const spanTxt =
+          facts.S_WIN_SPAN_SEC !== undefined ? ` (${fmtLaoDurationSec(Number(facts.S_WIN_SPAN_SEC))})` : "";
+        summaryLines.push(`• *ຊ່ວງເວລາໂອນຕໍ່ເນື່ອງ:* \`${facts.S_WIN_START}\` – \`${facts.S_WIN_END}\`${spanTxt}`);
+      }
+      const outB = fmtBankList(facts.OUT_BANKS60M || facts.OUT_BANKS15M);
+      if (outB) summaryLines.push(`• *ທະນາຄານປາຍທາງ (60 ນາທີ):* ${outB}`);
+    }
+    if (rIn60 > 0 && (isReceiverOnly || rules.some((r) => RECEIVER_CENTRIC_RULES.has(r)))) {
+      const cntParts: string[] = [];
+      if (rTxCnt > 0) cntParts.push(`${rTxCnt} ລາຍການ`);
+      if (rSendCnt > 0) cntParts.push(`ຈາກ ${rSendCnt} ຜູ້ໂອນ`);
+      const cntTxt = cntParts.length > 0 ? ` (${cntParts.join(" · ")})` : "";
+      summaryLines.push(`• *ຍອດຮັບເງິນສະສົມ 60 ນາທີ (ບັນຊີຜູ້ຮັບ):* *${fmtLak(rIn60)}*${cntTxt}`);
+      if (facts.R_WIN_START && facts.R_WIN_END && rTxCnt >= 2) {
+        const spanTxt =
+          facts.R_WIN_SPAN_SEC !== undefined ? ` (${fmtLaoDurationSec(Number(facts.R_WIN_SPAN_SEC))})` : "";
+        summaryLines.push(`• *ຊ່ວງເວລາຮັບເງິນຕໍ່ເນື່ອງ:* \`${facts.R_WIN_START}\` – \`${facts.R_WIN_END}\`${spanTxt}`);
+      }
+      const inB = fmtBankList(facts.R_INBANKS);
+      if (inB) {
+        const bCnt = Number(facts.R_BANKCNT || 0);
+        summaryLines.push(`• *ທະນາຄານຕົ້ນທາງ (60 ນາທີ):* ${bCnt > 0 ? `${bCnt} ທະນາຄານ: ${inB}` : inB}`);
+      }
+    }
+
+    // Build per-round forensic breakdown (ຮອບ 1..N) with clock time, +Δ interval, route, and LAK amount
+    const sRounds = parseForensicRounds(facts.S_ROUNDS);
+    const rRounds = parseForensicRounds(facts.R_ROUNDS);
+    const chosenRounds = isReceiverOnly
+      ? rRounds.length >= 2
+        ? rRounds
+        : sRounds
+      : sRounds.length >= 2
+        ? sRounds
+        : rRounds;
+    const totalRoundCnt = isReceiverOnly ? rTxCnt || chosenRounds.length : sOutCnt || chosenRounds.length;
+    const roundLines: string[] = [];
+    if (chosenRounds.length >= 2) {
+      const hdrNote =
+        totalRoundCnt > chosenRounds.length
+          ? `ສະແດງ ${chosenRounds.length} ຮອບລ່າສຸດ ຈາກທັງໝົດ ${totalRoundCnt} ຮອບ`
+          : `ທັງໝົດ ${chosenRounds.length} ຮອບ`;
+      roundLines.push("", `*ແຍກລາຍລະອຽດແຕ່ລະຮອບ (${hdrNote})*`);
+      chosenRounds.forEach((rd, idx) => {
+        const gapTxt =
+          rd.roundNo === 1 || (idx === 0 && rd.gapSec === 0)
+            ? "ເລີ່ມຕົ້ນ"
+            : `ຫ່າງຮອບກ່ອນ +${fmtLaoDurationSec(rd.gapSec)}`;
+        const curTag = idx === chosenRounds.length - 1 ? " *(ລາຍການນີ້)*" : "";
+        roundLines.push(
+          `• ຮອບ ${rd.roundNo} (\`${rd.clock}\` | ${gapTxt}): ${rd.from} ➔ ${rd.to} · *${fmtLak(rd.lak)}*${curTag}`,
+        );
+      });
     }
 
     const condCount = Math.max(1, rules.length || nonFactReasons.length);
     const refLine = entityHash ? `\`${reqId}\` · Hash: \`${entityHash}\`` : `\`${reqId}\``;
     const lines = [
       "🔴 *LAPNet | LMPS Secure — ແຈ້ງເຕືອນຄວາມສ່ຽງສູງ*",
-      `\`ຄວາມສ່ຽງ: ສູງ (${score}/100)\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ\``,
+      `\`ຄວາມສ່ຽງ: ສູງ (${score}/100)\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ — ໃຫ້ທະນາຄານພິຈາລະນາເປັນພິເສດ\``,
       "",
-      "*ລາຍລະອຽດທຸລະກຳ*",
+      "*ລາຍການລ່າສຸດທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*",
       `• *ເສັ້ນທາງ:* ${from} ➔ ${to}`,
-      `• *ຈຳນວນເງິນ:* *${amountLabel}*`,
-      `• *ເວລາ:* ${formattedTime}`,
-      `• *ອ້າງອີງ:* ${refLine}`,
-      "",
-      `*ສາເຫດແຈ້ງເຕືອນ (${condCount} ຂໍ້)*`,
-      ...criteriaLines,
+      `• *ຍອດໂອນລາຍການນີ້:* *${amountLabel}*`,
+      `• *ເວລາທຸລະກຳ:* ${formattedTime}`,
+      `• *ເລກອ້າງອີງ:* ${refLine}`,
     ];
+    if (summaryLines.length > 0) {
+      lines.push("", "*ພາບລວມສະສົມຂອງບັນຊີ (ໃນຮອບ 60 ນາທີ)*", ...summaryLines);
+    }
+    lines.push("", `*ສາເຫດແຈ້ງເຕືອນລະອຽດ (${condCount} ຂໍ້)*`, ...criteriaLines);
+    if (roundLines.length > 0) {
+      lines.push(...roundLines);
+    }
     if (portalBaseUrl) {
       lines.push(
         "",
