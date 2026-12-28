@@ -1,0 +1,76 @@
+{
+  "recordedAtUtc": "2026-12-28T07:18:27.803676+00:00",
+  "task": "WIN-01A + WIN-01B",
+  "base": "5ec67351458665881103a2851fdd09c918c8f8ce",
+  "producer": {
+    "role": "WINDOWS_A",
+    "commit": "4f1671e6dc0325db876847a209f0c2f7283ef348",
+    "readyCommentId": 8142575074
+  },
+  "consumer": {
+    "role": "WINDOWS_B",
+    "commit": "18d19257bfc0200592edd0c3440c34240c453f10",
+    "readyCommentId": 8142601402
+  },
+  "reviewedIntegrationSource": "a4aa7b267822967ee86ad5eaa0e447523aae23d4",
+  "sourceFiles": [
+    "apps/fraud-api/src/portal/shadow-alert-score.ts",
+    "apps/fraud-api/src/portal/shadow-rules-service.ts",
+    "apps/fraud-api/src/portal/whatsapp-waha.ts",
+    "packages/observations/core_decision.go",
+    "packages/observations/core_inquiry_alerts.go",
+    "packages/observations/shadow_rules.go"
+  ],
+  "coordinatorReproduced": {
+    "existingGoObservationsAndWorker": "PASS",
+    "disposableGoOverlay": "PASS range -1/0/37/99/100/101, slice isolation, cross-wave merge, retained/repeated conflicts, inquiry identity/zero amount and JSON output",
+    "backendBuild": "PASS pinned Node24.24.0 / existing TypeScript5.9.3 dependency installation; isolated compiled output",
+    "existingNodeContracts": {
+      "passed": 6,
+      "failed": 0,
+      "setupCorrection": "Initial invocation lacked its expected dist path; linked existing compiled output and reran unchanged checks successfully"
+    },
+    "combinedProducerConsumerTrace": {
+      "result": "PASS",
+      "missingMalformedConflictingCases": 27,
+      "source": "Actual synthetic Go producer JSON mapped via unchanged SQL read-field names to compiled TypeScript",
+      "covers": [
+        "max per wave",
+        "zero and bounds",
+        "equal duplicates",
+        "score conflict unavailable",
+        "legacy marker no fallback",
+        "unrelated conflict not treated as score conflict",
+        "Lao amount/link",
+        "inquiry no transfer amount / alerts link",
+        "member and excluded/same-bank filters",
+        "alert-only flags"
+      ],
+      "networkRequests": 0
+    },
+    "sourceWhitespace": "PASS",
+    "boundedAddedLineSecretPatternScan": "PASS, zero matches",
+    "protectedSQLDatabaseAndFrontendDiff": "NONE",
+    "masterPlanProgress": {
+      "tasks": 6,
+      "taskTotal": 147,
+      "subphases": 0,
+      "subphaseTotal": 49,
+      "phases": 0,
+      "phaseTotal": 12
+    }
+  },
+  "agentReportedOnly": {
+    "WINDOWS_A": "Windows count=1 existing Go checks, formatting, disposable evaluator/bounds/merge/inquiry/pending/retry traces and static commit transport review",
+    "WINDOWS_B": "Windows build, six Node contracts, 34 unavailable cases, loopback API and stubbed WAHA auth/CSRF/retry/dedup traces"
+  },
+  "limits": [
+    "No native database transaction in this score-specific review",
+    "No live WAHA receipt or app01 deployment",
+    "Source acceptance does not establish fraud accuracy or calibrated probability",
+    "Historical reference remains0 in the last actual target report",
+    "Policy/model provenance and wider evidence-plan requirements remain open",
+    "No new permanent test suite or live model adoption"
+  ],
+  "decision": "ACCEPT_SOURCE_ONLY"
+}

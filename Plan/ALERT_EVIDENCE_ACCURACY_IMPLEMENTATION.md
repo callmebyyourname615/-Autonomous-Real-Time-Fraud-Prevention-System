@@ -2,6 +2,8 @@
 
 Status: proposed implementation sequence, 28 December 2026. Core92/operations96 is running; the first candidate cycle succeeded. This document does not change live policy, notification routing, serving models or acceptance status. Bank integration remains deferred.
 
+WIN-01 checkpoint: actual-score V1 FACT production/merge, nullable typed backend consumption and truthful WhatsApp assessment-score display are implemented and coordinator-reviewed in source at a4aa7b267822967ee86ad5eaa0e447523aae23d4. Both existing Windows profiles implemented disjoint parts and Mac reproduced the combined checks. This is the score-truthfulness increment within step1, not completion of every provenance/evidence requirement below. It is not yet deployed; [review evidence](evidence/2026-12-28-win01-score-review.json) records exact commits, checks and limits. Historical coverage, broader provenance/readiness and real accuracy remain open.
+
 The goal is to issue explainable, reproducible risk alerts and measure their usefulness. An anomaly score or rule match is not a verified fraud outcome. No system change below guarantees that every alert is fraud or every unalerted transaction is legitimate.
 
 ## Source findings and first priority
