@@ -254,6 +254,7 @@ const decisionScoreFactPrefix = "FACT:DECISION_SCORE_V1_"
 func (alert shadowAlertPayload) withDecisionScore(score int) shadowAlertPayload {
 	// Decisions also feed the batch summary, which can reuse their slice capacity.
 	alert.ReasonCodes = slices.Clone(alert.ReasonCodes)
+	alert.MatchedRules = slices.Clone(alert.MatchedRules)
 	if score >= 0 && score <= 100 {
 		fact := decisionScoreFactPrefix + alert.EngineWave + "=" + strconv.Itoa(score)
 		alert.ReasonCodes = append(alert.ReasonCodes, fact)
@@ -295,6 +296,8 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	if json.Unmarshal(bindRaw, &b) != nil {
 		return failure("SHADOW_RULES_BINDING_INVALID")
 	}
+	provenance := newAlertProvenance(c.id, b)
+	graphEvidence := evidenceContext{kind: "OFFPATH_GRAPH", provenance: provenance}
 	w2Pol, _, err := ParseWave2Policy(b.Wave2Document)
 	if err != nil {
 		return err
@@ -559,14 +562,17 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 		// Persist independent inquiry alerts before attempting their idempotent commit.
 		if signalStore != nil && len(pendingInquiries) < 500 {
+			firstNew := len(pendingInquiries)
 			for _, inq := range signalStore.PollNewSignals(time.Now().Unix()) {
 				decision := evalW3.EvaluateInquiry(inq)
 				if decision.AlertEligible {
-					pendingInquiries = append(pendingInquiries, inquiryAlert(inq, decision))
+					inquiryEvidence := evidenceContext{kind: "INQUIRY", provenance: provenance, signalsReadable: signalStore.readable}
+					alert := inquiryAlert(inq, decision).withDecisionEvidence(inquiryEvidence)
+					pendingInquiries = append(pendingInquiries, alert)
 				}
 			}
 			if len(pendingInquiries) > 0 {
-				if err := savePendingInquiries(inquiryPendingPath, c.id, pendingInquiries); err != nil {
+				if err := saveNewPendingInquiries(inquiryPendingPath, c.id, pendingInquiries, firstNew); err != nil {
 					return err
 				}
 			}
@@ -665,6 +671,13 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			decisions.ModelVersions["graph"] = graphRisk.BuiltAtUtc
 			decisions.ModelDigests["graph"] = modelDigests["graph"]
 		}
+		transferEvidence := evidenceContext{
+			kind: "TRANSFER", provenance: provenance.withModels(decisions),
+			feedbackLoaded:  feedbackState != nil && feedbackState.Loaded,
+			signalsReadable: signalStore != nil && signalStore.readable,
+			graphReady:      graphRisk != nil && (graphRisk.SeedCount > 0 || len(graphRisk.RiskyNodes) > 0),
+			graphHasNodes:   graphRisk != nil && len(graphRisk.RiskyNodes) > 0,
+		}
 		suppressed := 0
 		lastObs := batch[len(batch)-1]
 		eventTimes := make(map[int64]time.Time, len(batch))
@@ -736,7 +749,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 							MatchedRules:    gDec.MatchedRules,
 							ReasonCodes:     gDec.ReasonCodes,
 							EngineWave:      "OFFPATH_GRAPH",
-						}.withDecisionScore(gDec.Score))
+						}.withDecisionScore(gDec.Score).withDecisionEvidence(graphEvidence))
 					}
 				}
 				evalW2.Prune(lastEpoch - 3600)
@@ -773,6 +786,10 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				windowStarted = txTime
 			}
 			record.WindowSeconds = int64(txTime.Sub(windowStarted).Seconds())
+			wave3Evidence := evidenceContext{
+				kind: "TRANSFER", provenance: provenance, window: &record.WindowSeconds,
+				signalsReadable: transferEvidence.signalsReadable,
+			}
 			// Evaluate Wave 1+2 (33 transfer rules) + Portal feedback overlay (R001/R009/R010/C003 + FP allowlist)
 			// + Phase 1 Behavioral Fingerprint v2 (24h clock, p95, corridor, Smart Bot Entropy, A001)
 			// + Phase 3 Isolation Forest AI (A002) + Phase 4 Multi-Bank Graph Risk Propagation (R008/R043/R045/C004)
@@ -824,6 +841,8 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				suppressed++
 			}
 			if d2.AlertEligible {
+				wave2Evidence := transferEvidence.withBaselines(evalW2, w1Ev)
+				wave2Evidence.window = &record.WindowSeconds
 				alerts = append(alerts, shadowAlertPayload{
 					ObservedAt:      r.ObservedAt,
 					EventID:         r.EventID,
@@ -837,7 +856,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 					MatchedRules:    d2.MatchedRules,
 					ReasonCodes:     d2.ReasonCodes,
 					EngineWave:      "WAVE1_2",
-				}.withDecisionScore(d2.Score))
+				}.withDecisionScore(d2.Score).withDecisionEvidence(wave2Evidence))
 			}
 
 			// Update online behavioral baseline strictly AFTER evaluation (zero self-leakage).
@@ -870,7 +889,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 					MatchedRules:    d3.MatchedRules,
 					ReasonCodes:     d3.ReasonCodes,
 					EngineWave:      "WAVE3",
-				}.withDecisionScore(d3.Score))
+				}.withDecisionScore(d3.Score).withDecisionEvidence(wave3Evidence))
 			}
 
 			record.Score = d2.Score
@@ -961,7 +980,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 						MatchedRules:    gDec.MatchedRules,
 						ReasonCodes:     gDec.ReasonCodes,
 						EngineWave:      "OFFPATH_GRAPH",
-					}.withDecisionScore(gDec.Score))
+					}.withDecisionScore(gDec.Score).withDecisionEvidence(graphEvidence))
 				}
 			}
 		}

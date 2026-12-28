@@ -243,6 +243,7 @@ func mergeCoreReasons(values []string) []string {
 	seen := map[string]bool{}
 	facts := map[string]string{}
 	conflicts := map[string]bool{}
+	var binding *alertProvenance
 	var result []string
 	for _, value := range values {
 		if seen[value] {
@@ -254,13 +255,26 @@ func mergeCoreReasons(values []string) []string {
 			if valid {
 				if prior, found := facts[key]; found && prior != content {
 					conflicts[key] = true
-					// Keep both scores so the consumer can reject conflicting evidence.
-					if strings.HasPrefix(value, decisionScoreFactPrefix) {
+					// Keep both values so the consumer can reject a conflicting wave.
+					if strings.HasPrefix(value, decisionScoreFactPrefix) || strings.HasPrefix(value, decisionEvidenceFactPrefix) {
 						result = append(result, value)
 					}
 					continue
 				}
 				facts[key] = content
+				if strings.HasPrefix(value, decisionEvidenceFactPrefix) && len(content) <= maxAlertEvidenceBytes {
+					var meta struct {
+						Provenance alertProvenance `json:"provenance"`
+					}
+					if json.Unmarshal([]byte(content), &meta) == nil {
+						// Only binding and engine identity must agree across waves.
+						meta.Provenance.Models = [3]alertEvidenceModel{}
+						if binding != nil && *binding != meta.Provenance {
+							conflicts["DECISION_EVIDENCE_V1_PROVENANCE"] = true
+						}
+						binding = &meta.Provenance
+					}
+				}
 			}
 		}
 		result = append(result, value)
