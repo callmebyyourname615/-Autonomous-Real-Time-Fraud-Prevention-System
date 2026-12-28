@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { readShadowAlertDecisionScore } from "./shadow-alert-score";
 import {
   WaCaller,
   WaConfiguration,
@@ -47,6 +48,7 @@ export type WaShadowAlertItem = {
   to_member?: string;
   currency?: string;
   amount_minor?: number;
+  // Legacy persisted shadow-alert marker.
   score?: number;
   alert_action?: string;
   entity_hash_prefix12?: string;
@@ -1260,7 +1262,10 @@ export class WahaWhatsAppPortalService {
   ): string {
     const from = String(alert.from_member ?? "UNKNOWN").trim();
     const to = String(alert.to_member ?? "UNKNOWN").trim();
-    const inquiry = Array.isArray(alert.reason_codes) && alert.reason_codes.includes("FACT:EVENT_KIND=INQUIRY");
+    const reasons = Array.isArray(alert.reason_codes)
+      ? alert.reason_codes.filter((reason) => typeof reason === "string")
+      : [];
+    const inquiry = reasons.includes("FACT:EVENT_KIND=INQUIRY");
     const sourceId = String(alert.source_id ?? "").trim();
     const eventId = String(alert.event_id ?? "").trim();
     const reqId = inquiry ? `INQUIRY-${alert.id}` : sourceId ? `${from}-${sourceId}` : eventId ? `EV-${eventId}` : alert.id;
@@ -1274,9 +1279,9 @@ export class WahaWhatsAppPortalService {
     });
     const amountLabel = ccy === "LAK" ? `${amountNum} ກີບ (LAK)` : `${amountNum} ${ccy}`;
     const formattedTime = formatLaoDateTime(String(alert.source_txtime || alert.created_at || new Date().toISOString()));
-    const score = Number(alert.score ?? 100);
+    const score = readShadowAlertDecisionScore(alert.reason_codes);
+    const scoreLabel = score ? `${score.value}/100` : "ບໍ່ມີຂໍ້ມູນ";
     const rules = Array.isArray(alert.matched_rules) ? alert.matched_rules : [];
-    const reasons = Array.isArray(alert.reason_codes) ? alert.reason_codes : [];
     const entityHash = String(alert.entity_hash_prefix12 ?? "").trim();
     const ruleMap = new Map(ruleCatalog.map((r) => [r.id, r]));
     const facts = parseAlertFacts(reasons);
@@ -1394,7 +1399,7 @@ export class WahaWhatsAppPortalService {
     const refLine = entityHash ? `\`${reqId}\` · Hash: \`${entityHash}\`` : `\`${reqId}\``;
     const lines = [
       "🔴 *LAPNet | LMPS Secure — ແຈ້ງເຕືອນຄວາມສ່ຽງສູງ*",
-      `\`ຄວາມສ່ຽງ: ສູງ (${score}/100)\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ — ໃຫ້ທະນາຄານພິຈາລະນາເປັນພິເສດ\``,
+      `\`ຄວາມສ່ຽງ: ສູງ\` · \`ຄະແນນປະເມີນ: ${scoreLabel}\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ — ໃຫ້ທະນາຄານພິຈາລະນາເປັນພິເສດ\``,
       "",
       inquiry ? "*ລາຍການສອບຖາມທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*" : "*ລາຍການລ່າສຸດທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*",
       `• *ເສັ້ນທາງ:* ${from} ➔ ${to}`,
