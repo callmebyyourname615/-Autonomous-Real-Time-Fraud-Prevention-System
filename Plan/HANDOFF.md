@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## WIN-03A acknowledged; remote input paused again by owner — 28 December 2026
+
+- Owner resumed this turn, and the coordinator visually verified the WIN-03A prompt submitted in the original Greet brother Codex conversation. Actual WINDOWS_A ACK8144114174 confirms isolated Desktop/LMPS-WIN-03A, branch agent/windows-a-alert-evidence and exact pinned base f0718b6dd06853b2cc522f47392422faa85fc628. A is tracing Go dependencies; no READY/source acceptance is yet observed.
+- A WIN-03B prompt was pasted after observing the original Greet the user conversation, but the screen switched to unrelated WSL before submission could be verified. No B ACK is yet observed. Treat the B composer/submission as uncertain: inspect its actual conversation/draft before sending anything again. Do not type into unrelated WSL or repeat an already submitted prompt.
+- The owner explicitly answered that they are still using Windows and asked to wait. Pause all remote input until fresh readiness; this does not cancel A's acknowledged source assignment or read-only GitHub review. Same pinned contract/base and source scopes remain authorized. Actual Go/TypeScript combined verification, B launch confirmation, native Plan synchronization and source acceptance remain pending. No target service/model/SQL/frontend/bank change occurred; master acceptance stays6/147,0/49,0/12.
+
 ## WIN-03 launch waiting for owner remote-screen availability — 28 December 2026
 
 - WIN-03 brief is pushed at exact task base f0718b6dd06853b2cc522f47392422faa85fc628 and assigned in Issue1 comment8143753178. No actual WIN-03 Windows ACK or submitted implementation has been observed. Active tab changes while sending made recipient verification unreliable; the owner explicitly answered that they are still using the screen and asked to wait. Pause further remote input until the owner says ready; do not infer readiness from elapsed time or substitute new local agents. Assignment remains authorized, launch is pending.
