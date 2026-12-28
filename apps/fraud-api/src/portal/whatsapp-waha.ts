@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { type EvidenceFamily, readShadowAlertDecisionEvidence } from "./shadow-alert-evidence";
 import { readShadowAlertDecisionScore } from "./shadow-alert-score";
 import {
   WaCaller,
@@ -80,6 +81,21 @@ const PROVIDER: WaProvider = {
 };
 
 const DEFAULT_WAHA_SESSION = "default";
+
+const LAO_EVIDENCE_FAMILIES: Record<EvidenceFamily, string> = {
+  VELOCITY: "ຄວາມຖີ່ທຸລະກຳ",
+  AMOUNT: "ຈຳນວນເງິນ",
+  RECIPIENT_PATTERN: "ຮູບແບບຜູ້ຮັບ",
+  FLOW: "ການໄຫຼຂອງເງິນ",
+  TIMING: "ຈັງຫວະເວລາ",
+  HISTORY_BASELINE: "ພຶດຕິກຳໃນອະດີດ",
+  TRANSFER_GRAPH: "ເຄືອຂ່າຍການໂອນ",
+  EXTERNAL_INTELLIGENCE: "ຂໍ້ມູນພາຍນອກ",
+  DEVICE_AUTH: "ອຸປະກອນ ແລະ ການຢືນຢັນ",
+  INQUIRY_ACTIVITY: "ການສອບຖາມ",
+  IDENTITY_INTEGRITY: "ຄວາມຖືກຕ້ອງຂອງຕົວຕົນ",
+  UNKNOWN: "ບໍ່ລະບຸກຸ່ມ",
+};
 
 const LAO_PLAIN_RULE_EXPLANATIONS: Record<string, { title: string; why: string }> = {
   R001: { title: "ບັນຊີປາຍທາງຢູ່ໃນບັນຊີຈຳກັດສິດ/ບັນຊີດຳ", why: "ບັນຊີຜູ້ຮັບກົງກັບລາຍການຈຳກັດສິດ (Restriction List) ທີ່ຜູ້ດູແລລະບົບອະນຸມັດໄວ້ໃນ Web Portal" },
@@ -1281,6 +1297,9 @@ export class WahaWhatsAppPortalService {
     const formattedTime = formatLaoDateTime(String(alert.source_txtime || alert.created_at || new Date().toISOString()));
     const score = readShadowAlertDecisionScore(alert.reason_codes);
     const scoreLabel = score ? `${score.value}/100` : "ບໍ່ມີຂໍ້ມູນ";
+    const evidence = readShadowAlertDecisionEvidence(alert.reason_codes, alert.matched_rules);
+    const evidenceLabel = evidence?.data_readiness === "PARTIAL" ? "ມີບາງສ່ວນ" : "ບໍ່ມີຜົນປະເມີນ";
+    const familyLabels = evidence?.families.map((family) => LAO_EVIDENCE_FAMILIES[family]).join(", ");
     const rules = Array.isArray(alert.matched_rules) ? alert.matched_rules : [];
     const entityHash = String(alert.entity_hash_prefix12 ?? "").trim();
     const ruleMap = new Map(ruleCatalog.map((r) => [r.id, r]));
@@ -1400,6 +1419,9 @@ export class WahaWhatsAppPortalService {
     const lines = [
       "🔴 *LAPNet | LMPS Secure — ແຈ້ງເຕືອນຄວາມສ່ຽງສູງ*",
       `\`ຄວາມສ່ຽງ: ສູງ\` · \`ຄະແນນປະເມີນ: ${scoreLabel}\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ — ໃຫ້ທະນາຄານພິຈາລະນາເປັນພິເສດ\``,
+      `• *ຫຼັກຖານປະເມີນ* ${evidenceLabel} · ຍັງບໍ່ຢືນຢັນການສໍ້ໂກງ`,
+      ...(familyLabels ? [`• *ກຸ່ມສັນຍານທີ່ອາດຊ້ອນກັນ* ${familyLabels}`] : []),
+      "• ຍັງຂາດຂໍ້ມູນຢືນຢັນຄວາມຄົບຖ້ວນຂອງປະຫວັດ ແລະ ຄວາມທັນສະໄໝຂອງຂໍ້ມູນ",
       "",
       inquiry ? "*ລາຍການສອບຖາມທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*" : "*ລາຍການລ່າສຸດທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*",
       `• *ເສັ້ນທາງ:* ${from} ➔ ${to}`,
