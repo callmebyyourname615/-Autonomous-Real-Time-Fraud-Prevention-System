@@ -86,10 +86,22 @@
     "Unpinned system Node failed at loader startup; all runtime/build/contract evidence above uses the verified Node24.24.0 binary."
   ],
   "nativeWindowsPlan": {
-    "status": "PENDING_AGENT_CHECKPOINT",
+    "status": "CHECKPOINT_RECORDED",
+    "reportedBy": "WINDOWS_A",
+    "commentId": 8144543919,
+    "independentExistingPlan": true,
+    "originalPrefixBytes": 557542,
+    "originalPrefixSha256Preserved": true,
+    "readmeHandoffRead": true,
+    "existingProgressChecker": "PASS before and after",
     "masterTasks": "6/147",
     "masterSubphases": "0/49",
-    "masterPhases": "0/12"
+    "masterPhases": "0/12",
+    "firstOpen": "P00.01.1",
+    "acceptanceCheckboxesChanged": false,
+    "nativeCheckpointAcceptedSource": "dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77",
+    "nativeCheckpointReviewCommit": "1d19968c00273a4094a1c4193017c12fdcc72918",
+    "verificationLimit": "Actual Windows-agent confirmation; not direct Mac filesystem access."
   },
   "limitations": [
     "Source only; WIN01/WIN02/WIN03 have not been deployed to app01.",
