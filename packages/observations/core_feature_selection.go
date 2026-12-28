@@ -72,11 +72,78 @@ func (h *featureHeap) Pop() any {
 	return item
 }
 
+type featureInputReport struct {
+	Contract                    string `json:"contract"`
+	SelectionMethod             string `json:"selectionMethod"`
+	MaxRows                     int    `json:"maxRows"`
+	FilesScanned                int    `json:"filesScanned"`
+	RowsRead                    int    `json:"rowsRead"`
+	SkippedContractRows         int    `json:"skippedContractRows"`
+	SkippedHistoricalMethodRows int    `json:"skippedHistoricalMethodRows"`
+	CompatibleHistoricalRows    int    `json:"compatibleHistoricalRows"`
+	SelectedRows                int    `json:"selectedRows"`
+	SelectedHistoricalRows      int    `json:"selectedHistoricalRows"`
+	SelectedLiveRows            int    `json:"selectedLiveRows"`
+	HistoricalPopulationRows    int    `json:"historicalPopulationRows"`
+	LivePopulationRows          int    `json:"livePopulationRows"`
+	EarliestEventAtUtc          string `json:"earliestEventAtUtc"`
+	LatestEventAtUtc            string `json:"latestEventAtUtc"`
+}
+
+func inspectCoreFeatureInputs(featureDir string) (*featureInputReport, error) {
+	report := &featureInputReport{
+		Contract:        "lmps-core-feature-inputs-v1",
+		SelectionMethod: "LATEST_EVENT_TIME_V1",
+		MaxRows:         180000,
+	}
+	selected, err := selectFeaturesFromDir(featureDir, report.MaxRows, report)
+	if err != nil {
+		return nil, err
+	}
+	report.SelectedRows = len(selected)
+	if len(selected) > 0 {
+		report.EarliestEventAtUtc = selected[0].event.UTC().Format(time.RFC3339Nano)
+		report.LatestEventAtUtc = selected[len(selected)-1].event.UTC().Format(time.RFC3339Nano)
+	}
+	// Quality splits by sample reason, even for records in the historical file.
+	for _, item := range selected {
+		record := &item.record
+		population := record.PopulationSample && record.LogAmountLak > 0
+		if record.SampleReason == "HISTORICAL_1PCT" {
+			report.SelectedHistoricalRows++
+			if population {
+				report.HistoricalPopulationRows++
+			}
+		} else {
+			report.SelectedLiveRows++
+			if population {
+				report.LivePopulationRows++
+			}
+		}
+	}
+	return report, nil
+}
+
 // LoadFeatureSnapshotsFromDir selects the latest unique events across live and historical files.
 // Legacy live rows remain readable. Historical rows require point-in-time generation provenance.
 func LoadFeatureSnapshotsFromDir(featureDir string, maxRows int) ([]FeatureSnapshotRecord, error) {
+	selected, err := selectFeaturesFromDir(featureDir, maxRows, nil)
+	if err != nil {
+		return nil, err
+	}
+	records := make([]FeatureSnapshotRecord, len(selected))
+	for i, item := range selected {
+		records[i] = item.record
+	}
+	return records, nil
+}
+
+func selectFeaturesFromDir(featureDir string, maxRows int, report *featureInputReport) (featureHeap, error) {
 	entries, err := os.ReadDir(featureDir)
 	if err != nil {
+		if report != nil {
+			return nil, failure("CORE_ML_FEATURE_DIR_READ_FAILED")
+		}
 		return nil, err
 	}
 	selected := &featureHeap{}
@@ -86,20 +153,16 @@ func LoadFeatureSnapshotsFromDir(featureDir string, maxRows int) ([]FeatureSnaps
 			continue
 		}
 		if err := selectFeatureFile(filepath.Join(featureDir, entry.Name()), entry.Name(),
-			selected, byIdentity, maxRows); err != nil {
+			selected, byIdentity, maxRows, report); err != nil {
 			return nil, err
 		}
 	}
 	sort.Slice(*selected, func(i, j int) bool { return newerFeature((*selected)[j], (*selected)[i]) })
-	records := make([]FeatureSnapshotRecord, len(*selected))
-	for i, item := range *selected {
-		records[i] = item.record
-	}
-	return records, nil
+	return *selected, nil
 }
 
 func selectFeatureFile(path, name string, selected *featureHeap,
-	byIdentity map[featureIdentity]*selectedFeature, maxRows int) error {
+	byIdentity map[featureIdentity]*selectedFeature, maxRows int, report *featureInputReport) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return failure("CORE_ML_FEATURE_OPEN_FAILED")
@@ -110,6 +173,9 @@ func selectFeatureFile(path, name string, selected *featureHeap,
 		return failure("CORE_ML_FEATURE_STAT_FAILED")
 	}
 	// Bound this read even while the live writer keeps appending.
+	if report != nil {
+		report.FilesScanned++
+	}
 	scanner := bufio.NewScanner(io.LimitReader(file, info.Size()))
 	scanner.Buffer(make([]byte, 64*1024), 1024*1024)
 	for line := 1; scanner.Scan(); line++ {
@@ -120,12 +186,24 @@ func selectFeatureFile(path, name string, selected *featureHeap,
 		if json.Unmarshal(scanner.Bytes(), &record) != nil {
 			return failure("CORE_ML_FEATURE_JSON_INVALID")
 		}
+		if report != nil {
+			report.RowsRead++
+		}
 		if record.Contract != CoreFeatureSnapContract {
+			if report != nil {
+				report.SkippedContractRows++
+			}
 			continue
 		}
 		historical := name == "features-historical.jsonl" || record.SampleReason == "HISTORICAL_1PCT"
 		if historical && record.FeatureMethod != CoreHistoricalFeatureMethod {
+			if report != nil {
+				report.SkippedHistoricalMethodRows++
+			}
 			continue
+		}
+		if historical && report != nil {
+			report.CompatibleHistoricalRows++
 		}
 		at, valid := parseLaoWallTime(record.TxTimeLao)
 		captured, _ := time.Parse(time.RFC3339Nano, record.CapturedAtUtc)

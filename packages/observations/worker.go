@@ -246,6 +246,23 @@ func run(ctx context.Context, pool *pgxpool.Pool, c *Configuration, action strin
 	return nil
 }
 
+func writeFeatureInputReport(configuration string, report *featureInputReport, err error) error {
+	out := map[string]any{
+		"action": "inspect-core-feature-inputs", "configuration": configuration,
+		"readOnly": true, "sourceWrites": false, "blockingEnabled": false, "productionReady": false,
+	}
+	if err != nil {
+		out["code"] = err.Error()
+	} else {
+		out["code"] = "CHECKS_PASSED"
+		out["featureInputs"] = report
+	}
+	if json.NewEncoder(os.Stdout).Encode(out) != nil {
+		return failure("CORE_FEATURE_INPUT_REPORT_WRITE_FAILED")
+	}
+	return err
+}
+
 // Execute is an explicit observation-only mode; it never invokes synthetic payment handlers or dispatch.
 func Execute(path, action string) error {
 	switch action {
@@ -255,6 +272,7 @@ func Execute(path, action string) error {
 		"migrate-activity", "configure-activity", "check-activity", "inspect-activity", "inspect-activity-rules",
 		"migrate-evaluation", "configure-evaluation", "recover-evaluation", "check-evaluation", "inspect-evaluations", "run-evaluation", "review-core",
 		"migrate-signal-cases", "configure-signal-cases", "check-signal-cases", "list-signal-cases", "inspect-signal-case", "ack-signal-case", "resolve-signal-case",
+		"inspect-core-feature-inputs",
 		"migrate-shadow-rules", "configure-shadow-rules", "check-shadow-rules", "run-shadow-rules", "train-shadow-baseline", "train-ai-model", "train-graph-risk", "train-quality-check", "list-shadow-alerts", "list-shadow-observations", "review-shadow-alert":
 	default:
 		return failure("INVALID_OBSERVATION_ACTION")
@@ -270,9 +288,20 @@ func Execute(path, action string) error {
 	}
 	c, err := Load(path)
 	if err != nil {
+		if action == "inspect-core-feature-inputs" {
+			return writeFeatureInputReport("", nil, err)
+		}
 		return err
 	}
 	defer c.Clear()
+	if action == "inspect-core-feature-inputs" {
+		featDir := os.Getenv("LMPS_SHADOW_FEATURES_DIR")
+		if featDir == "" {
+			featDir = "/home/admin/lmps_portal_state/features"
+		}
+		report, err := inspectCoreFeatureInputs(featDir)
+		return writeFeatureInputReport(c.id, report, err)
+	}
 	if action == "train-ai-model" {
 		featDir := os.Getenv("LMPS_SHADOW_FEATURES_DIR")
 		if featDir == "" {
