@@ -82,8 +82,26 @@
     "Only feature inputs are frozen; baseline/feedback remain separate",
     "Shared input files do not equal selected populations: graph150000 vs ML/quality180000 caps unchanged",
     "Full pinned Python3.14.11 release matrix not verified; root runtime3.13.5, agent WSL3.14.4 reported",
-    "New controller requires inspection-capable worker; coherent future delivery required",
-    "Existing native Windows Plan synchronization pending A confirmation"
+    "New controller requires inspection-capable worker; coherent future delivery required"
   ],
-  "decision": "ACCEPT_SOURCE_ONLY"
+  "decision": "ACCEPT_SOURCE_ONLY",
+  "nativeWindowsPlan": {
+    "state": "CHECKPOINT_RECORDED",
+    "reportedBy": "WINDOWS_A",
+    "commentId": 8143229167,
+    "independentExistingPlanVerifiedByAgent": true,
+    "readmeAndHandoffReadByAgent": true,
+    "handoffAppendOnlyOriginalPrefixHashVerifiedByAgent": true,
+    "checkerBeforeAndAfter": "PASS",
+    "tasks": 6,
+    "taskTotal": 147,
+    "subphases": 0,
+    "subphaseTotal": 49,
+    "phases": 0,
+    "phaseTotal": 12,
+    "firstOpen": "P00.01.1",
+    "acceptanceBoxesChanged": false,
+    "limits": "Confirmed through the actual Windows agent report; Mac did not directly access this filesystem"
+  },
+  "nativeWindowsPlanRecordedAtUtc": "2026-12-28T07:44:51.377117+00:00"
 }
