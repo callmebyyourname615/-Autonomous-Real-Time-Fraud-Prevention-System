@@ -1,6 +1,6 @@
 # Current Core status and Windows agent coordination — 28 December 2026
 
-The owner assigned the Mac profile as coordinator and two Windows profiles to alternate implementation and review. Read [GitHub coordination](GITHUB_AGENT_COORDINATION.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1) first. Current source integration branch is `core/mariadb-paged35`; use the exact BASE_COMMIT posted by the coordinator, not a historical transfer SHA.
+The owner assigned the Mac profile as coordinator and two Windows profiles to implement disjoint Go/TypeScript tasks with the Mac profile reviewing. Read [GitHub coordination](GITHUB_AGENT_COORDINATION.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1) first. Current source integration branch is `core/mariadb-paged35`; use the exact BASE_COMMIT posted by the coordinator, not a historical transfer SHA.
 
 ## Verified current state
 
@@ -11,9 +11,9 @@ The owner assigned the Mac profile as coordinator and two Windows profiles to al
 
 ## Current assignment
 
-WIN-01: WINDOWS_A implements truthful per-alert score/evidence transport and presentation with unchanged eligibility. WINDOWS_B performs independent read-only review. Both post actual ACK/progress/commit findings in Issue1. The coordinator integrates only reviewed source; no deployment or model adoption follows automatically.
+WIN-01A: WINDOWS_A implements Go per-alert score/evidence production. WIN-01B: WINDOWS_B implements TypeScript backend/WhatsApp consumption and presentation. The Mac coordinator reviews/integrates both; eligibility stays unchanged. Both post actual ACK/progress/commit findings in Issue1. The coordinator integrates only reviewed source; no deployment or model adoption follows automatically.
 
-After acceptance, WIN-02 swaps the profiles for historical input availability/method and isolated candidate input work. Detailed scope and completion rules are in [the coordination brief](GITHUB_AGENT_COORDINATION.md) and [alert evidence plan](ALERT_EVIDENCE_ACCURACY_IMPLEMENTATION.md). Preserve existing dirty worktrees and owner `apps/fraud-web/`; do not revive old transfer tasks.
+After acceptance, WIN-02 follows integration with new disjoint file claims for the profiles for historical input availability/method and isolated candidate input work. Detailed scope and completion rules are in [the coordination brief](GITHUB_AGENT_COORDINATION.md) and [alert evidence plan](ALERT_EVIDENCE_ACCURACY_IMPLEMENTATION.md). Preserve existing dirty worktrees and owner `apps/fraud-web/`; do not revive old transfer tasks.
 
 Current validation and actual app01 evidence are in [HANDOFF](HANDOFF.md) and [rollout evidence](evidence/2026-12-28-delivery92-rollout-progress.json). Bank integration remains deferred. Original master acceptance is6/147 tasks,0/49 subphases,0/12 phases; original Windows Plan must be read on Windows, and evidence-dependent items must not be guessed.
 

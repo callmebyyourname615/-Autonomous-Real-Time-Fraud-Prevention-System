@@ -1,6 +1,6 @@
 # Active handoff pointer — 28 December 2026
 
-The owner now assigns the Mac profile as coordinator and two Windows profiles as alternating implementer/reviewer through [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1). Start with [CURRENT](CURRENT.md), [GitHub coordination](GITHUB_AGENT_COORDINATION.md) and the latest [HANDOFF](HANDOFF.md). Core92 is installed; automatic candidate activation is disabled. WIN-01 is truthful score/evidence transport with unchanged eligibility; use the coordinator-posted base commit. No legacy transfer/installation command below is current.
+The owner now assigns the Mac profile as coordinator and two Windows profiles as disjoint implementers with the Mac profile reviewing through [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1). Start with [CURRENT](CURRENT.md), [GitHub coordination](GITHUB_AGENT_COORDINATION.md) and the latest [HANDOFF](HANDOFF.md). Core92 is installed; automatic candidate activation is disabled. WIN-01 is truthful score/evidence transport with unchanged eligibility; use the coordinator-posted base commit. No legacy transfer/installation command below is current.
 
 ## Historical handoff — superseded
 

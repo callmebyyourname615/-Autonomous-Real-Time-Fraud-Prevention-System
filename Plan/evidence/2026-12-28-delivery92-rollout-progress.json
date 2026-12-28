@@ -1,6 +1,6 @@
 {
   "contract": "lmps-delivery92-rollout-progress-v1",
-  "recordedAtUtc": "2026-12-28T04:35:25.204126+00:00",
+  "recordedAtUtc": "2026-12-28T06:50:18.546345+00:00",
   "operatorAuthorizedRollout": true,
   "directMacSSH": "TIMED_OUT",
   "transport": "EXISTING_CHROME_REMOTE_DESKTOP_TO_WINDOWS_WITH_AUTHENTICATED_APP01_SSH",
@@ -783,15 +783,19 @@
   "githubCoordination": {
     "authorizedByOwner": true,
     "twoWindowsProfilesProvided": true,
-    "mode": "MAC_COORDINATOR_WINDOWS_A_IMPLEMENT_WINDOWS_B_READ_ONLY_REVIEW_THEN_SWAP",
+    "mode": "TWO_DISJOINT_WINDOWS_IMPLEMENTERS_MAC_COORDINATOR_REVIEWER",
     "repo": "callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System",
     "public": true,
     "integrationBranch": "core/mariadb-paged35",
     "issue": "https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1",
     "initialRemoteSha": "545e1408e4d4aa4cbc5cd36786d0cb9d09b3db97",
-    "sourcePush": "PENDING",
-    "windowsAcknowledgements": "PENDING_NOT_INFERRED_FROM_OPEN_TUI_SCREENSHOTS",
-    "task": "WIN-01",
+    "sourcePush": "VERIFIED_ORIGIN_BRANCH_AT_52310a417a8e34a616764b7f1ed4d2df5ef18fe3",
+    "windowsAcknowledgements": "PENDING_DIRECT_REMOTE_START_AND_GITHUB_ACK",
+    "task": {
+      "WINDOWS_A": "WIN-01A_GO_PRODUCER",
+      "WINDOWS_B": "WIN-01B_TYPESCRIPT_CONSUMER",
+      "MAC_COORDINATOR": "ASSIGN_CONTRACT_REVIEW_COMBINED_AND_INTEGRATE"
+    },
     "secretPublicationReview": "No candidate secret patterns in40 initial changed/new files; raw artifacts/models/private env excluded. Not a historical repo audit.",
     "checks": {
       "gitDiffCheck": "PASS",
@@ -799,6 +803,9 @@
       "operationsShellcheck": "PASS",
       "operationsAndControllerPythonSyntax": "PASS"
     },
-    "liveDeploymentChangedByCoordination": false
+    "liveDeploymentChangedByCoordination": false,
+    "publishedImplementationCommit": "52310a417a8e34a616764b7f1ed4d2df5ef18fe3",
+    "draftPR": "https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/pull/2",
+    "latestOwnerInstructionSupersedesInitialReadOnlyB": true
   }
 }
