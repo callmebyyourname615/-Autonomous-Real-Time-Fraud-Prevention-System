@@ -13,6 +13,8 @@ The owner assigned the Mac profile as coordinator and two Windows profiles to im
 
 WIN-01A: WINDOWS_A implements Go per-alert score/evidence production. WIN-01B: WINDOWS_B implements TypeScript backend/WhatsApp consumption and presentation. The Mac coordinator reviews/integrates both; eligibility stays unchanged. Both post actual ACK/progress/commit findings in Issue1. The coordinator integrates only reviewed source; no deployment or model adoption follows automatically.
 
+Both existing Windows profiles received their prompts through Chrome Remote Desktop and posted actual ACKs in Issue1 at base `5ec67351458665881103a2851fdd09c918c8f8ce`. They verified clean isolated task worktrees and claimed their Go/TypeScript scopes. Implementation and coordinator review remain in progress; no submitted source has yet been accepted. See [the launch evidence](evidence/2026-12-28-windows-agent-launch.json). GitHub acknowledgments, rather than window titles, establish task acceptance.
+
 After acceptance, WIN-02 follows integration with new disjoint file claims for the profiles for historical input availability/method and isolated candidate input work. Detailed scope and completion rules are in [the coordination brief](GITHUB_AGENT_COORDINATION.md) and [alert evidence plan](ALERT_EVIDENCE_ACCURACY_IMPLEMENTATION.md). Preserve existing dirty worktrees and owner `apps/fraud-web/`; do not revive old transfer tasks.
 
 Current validation and actual app01 evidence are in [HANDOFF](HANDOFF.md) and [rollout evidence](evidence/2026-12-28-delivery92-rollout-progress.json). Bank integration remains deferred. Original master acceptance is6/147 tasks,0/49 subphases,0/12 phases; original Windows Plan must be read on Windows, and evidence-dependent items must not be guessed.
