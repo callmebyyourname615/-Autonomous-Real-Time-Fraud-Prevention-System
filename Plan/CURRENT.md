@@ -11,6 +11,8 @@ The owner assigned the Mac profile as coordinator and two Windows profiles to im
 
 ## Active source batch — WIN-03
 
+Launch is pending owner remote-screen availability: the owner explicitly asked to wait while using Windows. The shared brief/base f0718b6dd06853b2cc522f47392422faa85fc628 and Issue1 assignment8143753178 are published; no actual WIN-03 ACK/implementation is yet observed. Resume remote input only after owner readiness, keeping the same task base.
+
 Owner authorized per-alert evidence readiness/family/provenance implementation. A owns Go production; B owns TypeScript consumer/display; Mac reviews/integrates. Read [the pinned contract](WIN03_ALERT_EVIDENCE.md) and latest Issue1 exact base. Use fresh task branches and preserve accepted WIN-01/WIN-02 refs. No live routing/threshold/model/app01 action is assigned. New-batch ACKs/results must be observed before claiming implementation progress. Required freshness/history evidence remains explicitly unverified; partial metadata must not suppress critical alerts or confirm fraud.
 
 ## Latest accepted source batch — WIN-02

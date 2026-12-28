@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## WIN-03 launch waiting for owner remote-screen availability — 28 December 2026
+
+- WIN-03 brief is pushed at exact task base f0718b6dd06853b2cc522f47392422faa85fc628 and assigned in Issue1 comment8143753178. No actual WIN-03 Windows ACK or submitted implementation has been observed. Active tab changes while sending made recipient verification unreliable; the owner explicitly answered that they are still using the screen and asked to wait. Pause further remote input until the owner says ready; do not infer readiness from elapsed time or substitute new local agents. Assignment remains authorized, launch is pending.
+- Independent coordinator preparation completed: a disposable reference-only Go1.26.12 compact JSON object round-tripped canonically through pinned Node24.24.0 within8192 bytes, with two same-family velocity rules and explicit partial/unconfirmed states. This verifies shared wire-format feasibility only, not application producer/consumer behavior. The reference is ignored, synthetic and not an implementation acceptance test. An unverified UI-only launch helper was prepared among ignored artifacts/Windows Desktop; no successful helper result or launch is established and it is not a release artifact.
+- Resume by observing the original two existing Codex tabs (titles Greet brother / Greet the user; tab positions can change), submitting their assigned prompts and verifying actual Issue1 ACKs at the pinned base. Preserve drafts/unrelated windows and accepted branches. Root source/Plan working tree is otherwise clean; no app01/SQL/model/threshold/frontend/bank change or task acceptance count changed.
+
 ## Owner authorizes WIN-03 evidence readiness continuation — 28 December 2026
 
 - Owner accepted the recommendation to add per-alert evidence readiness, correlated input families and actual decision-time provenance with original eligibility unchanged. A owns Go producer/merge and B owns TypeScript reader/API/WhatsApp in fresh task branches. Exact bounded per-wave JSON FACT contract, missing/conflict/legacy behavior and model/wave semantics are pinned in WIN03_ALERT_EVIDENCE.md before startup. Existing applied SQL/owner frontend and serving app01 remain untouched.
