@@ -1,6 +1,6 @@
 # Current Core status and Windows agent coordination — 28 December 2026
 
-The owner assigned the Mac profile as coordinator and two Windows profiles to implement disjoint Go/TypeScript tasks with the Mac profile reviewing. Read [GitHub coordination](GITHUB_AGENT_COORDINATION.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1) first. Current source integration branch is `core/mariadb-paged35`; use the exact BASE_COMMIT posted by the coordinator, not a historical transfer SHA.
+The owner assigned the Mac profile as coordinator and two Windows profiles to implement disjoint tasks with the Mac profile reviewing. Read [GitHub coordination](GITHUB_AGENT_COORDINATION.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1) first. Current source integration branch is `core/mariadb-paged35`; use the exact BASE_COMMIT posted by the coordinator, not a historical transfer SHA.
 
 ## Verified current state
 
@@ -9,7 +9,11 @@ The owner assigned the Mac profile as coordinator and two Windows profiles to im
 - Scope renewal already completed. Do not rerun recovery/renewal/install commands as part of a source task. Legacy trainer is held for rollback; preserve it and other existing sessions.
 - Source finding: persisted shadow/outbox score100 is a fixed marker, and the WhatsApp message also defaults missing scores to100. Actual computed decision score/evidence must be transported/presented truthfully. Applied SQL must remain immutable.
 
-## Current assignment
+## Current assignment — WIN-02
+
+Owner requested continued work after both profiles completed WIN-01. WINDOWS_A now owns Go feature-input inspection; WINDOWS_B owns Python frozen candidate feature inputs and an explicit validated completed-history import option. Read [the exact batch contract](WIN02_HISTORICAL_INPUTS.md) and the latest posted base in Issue1. Use fresh separate worktrees/task branches. No live inventory, history regeneration, installer or model activation is assigned. Actual new-batch ACKs and implementation results must be observed before claiming progress.
+
+## Accepted previous batch — WIN-01
 
 WIN-01A: WINDOWS_A implements Go per-alert score/evidence production. WIN-01B: WINDOWS_B implements TypeScript backend/WhatsApp consumption and presentation. The Mac coordinator reviews/integrates both; eligibility stays unchanged. Both post actual ACK/progress/commit findings in Issue1. The coordinator integrates only reviewed source; no deployment or model adoption follows automatically.
 

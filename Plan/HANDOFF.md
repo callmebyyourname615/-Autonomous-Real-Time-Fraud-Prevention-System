@@ -1,5 +1,10 @@
 # Work log and next steps
 
+## Owner continuation: assign WIN-02 to both existing Windows profiles — 28 December 2026
+
+- Owner confirms both profiles completed and explicitly requests continued work. Assign disjoint Go selector/inspection and Python frozen candidate-input scopes in WIN02_HISTORICAL_INPUTS.md. The diagnostic must reuse selection and quality population semantics; the controller must freeze one feature dataset per cycle and only import an explicitly selected completed same-configuration history run. No auto-discovery, method retagging, scope bypass, duplicate trainer, serving output change or live action.
+- Shared inspect-core-feature-inputs envelope/report fields and history metadata requirements are pinned in the batch brief before startup. Publish this exact source base in Issue1, then submit the role prompts to the observed two existing Codex tabs and verify actual ACKs. Both use new task worktrees/branches and preserve accepted WIN-01 branches. No new-batch implementation or target result is yet claimed at this checkpoint. Mac owns shared Plan and reviews combined behavior. Existing master acceptance and live historicalRows0 remain unchanged.
+
 ## WIN-01 source accepted after both Windows implementations and Mac review — 28 December 2026
 
 - WINDOWS_A READY_FOR_REVIEW comment8142575074 delivered Go commit4f1671e6dc0325db876847a209f0c2f7283ef348. WINDOWS_B READY_FOR_REVIEW comment8142601402 delivered TypeScript commit18d19257bfc0200592edd0c3440c34240c453f10. Both exact task refs were fetched and reviewed; only the assigned six Go/TypeScript files changed. The Mac coordinator integrated these into the existing integration branch through reviewed combined commit a4aa7b267822967ee86ad5eaa0e447523aae23d4. Main and app01 were not changed by source acceptance.
