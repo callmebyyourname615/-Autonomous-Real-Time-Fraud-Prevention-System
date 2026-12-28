@@ -1,5 +1,7 @@
 # WIN-03: per-alert evidence readiness and provenance
 
+Source accepted after both exact Windows submissions and Mac combined review at dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77. See [review evidence](evidence/2026-12-28-win03-evidence-review.json). This pinned contract remains the implemented scope; no deployment or measured accuracy is implied.
+
 Owner authorized continuation after the WIN-03 recommendation, 28 December 2026. Both existing Windows profiles implement disjoint Go/TypeScript scopes; Mac reviews and integrates. Read the exact posted Issue1 base. Preserve accepted WIN-01/WIN-02 refs and running app01. This is observation metadata, not a notification gate, new score, independent fraud verdict, model adoption, bank connector, frontend change or SQL migration.
 
 ## Smallest complete outcome

@@ -39,6 +39,8 @@ WIN-02 source increment at b69be510fc4a8ba0354b16968bcdd690255bf455 implements s
 
 ## 3. Assess evidence before changing alert routing
 
+WIN-03 source increment at dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77 records bounded per-wave evidence/families/runtime provenance and scoped API/WhatsApp summaries. Actual combined synthetic checks passed; see [review evidence](evidence/2026-12-28-win03-evidence-review.json). This is observation metadata with existing eligibility unchanged. Required history/freshness remain unverified; full per-rule readiness, nonalert retention, operational coverage and chronological/independent evaluation are not complete. It is not deployed.
+
 Extend the existing decision record/fact construction and preserve the rule catalog, rather than adding another scoring service.
 
 - Per-rule data readiness: identity, amount/currency, transaction outcome/reversal, event-time order, history coverage, freshness and required feed/model availability. Missing device or bank feed cannot be treated as present or as evidence that a transaction is safe. Do not block an otherwise valid critical rule solely because an unrelated feed is unavailable.
