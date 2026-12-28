@@ -10,6 +10,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -246,6 +247,18 @@ type shadowAlertPayload struct {
 	MatchedRules    []string  `json:"matchedRules"`
 	ReasonCodes     []string  `json:"reasonCodes"`
 	EngineWave      string    `json:"engineWave"`
+}
+
+const decisionScoreFactPrefix = "FACT:DECISION_SCORE_V1_"
+
+func (alert shadowAlertPayload) withDecisionScore(score int) shadowAlertPayload {
+	// Decisions also feed the batch summary, which can reuse their slice capacity.
+	alert.ReasonCodes = slices.Clone(alert.ReasonCodes)
+	if score >= 0 && score <= 100 {
+		fact := decisionScoreFactPrefix + alert.EngineWave + "=" + strconv.Itoa(score)
+		alert.ReasonCodes = append(alert.ReasonCodes, fact)
+	}
+	return alert
 }
 
 type shadowObsRow struct {
@@ -723,7 +736,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 							MatchedRules:    gDec.MatchedRules,
 							ReasonCodes:     gDec.ReasonCodes,
 							EngineWave:      "OFFPATH_GRAPH",
-						})
+						}.withDecisionScore(gDec.Score))
 					}
 				}
 				evalW2.Prune(lastEpoch - 3600)
@@ -824,7 +837,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 					MatchedRules:    d2.MatchedRules,
 					ReasonCodes:     d2.ReasonCodes,
 					EngineWave:      "WAVE1_2",
-				})
+				}.withDecisionScore(d2.Score))
 			}
 
 			// Update online behavioral baseline strictly AFTER evaluation (zero self-leakage).
@@ -857,7 +870,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 					MatchedRules:    d3.MatchedRules,
 					ReasonCodes:     d3.ReasonCodes,
 					EngineWave:      "WAVE3",
-				})
+				}.withDecisionScore(d3.Score))
 			}
 
 			record.Score = d2.Score
@@ -948,7 +961,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 						MatchedRules:    gDec.MatchedRules,
 						ReasonCodes:     gDec.ReasonCodes,
 						EngineWave:      "OFFPATH_GRAPH",
-					})
+					}.withDecisionScore(gDec.Score))
 				}
 			}
 		}

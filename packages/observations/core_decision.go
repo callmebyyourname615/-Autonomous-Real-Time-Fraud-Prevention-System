@@ -254,6 +254,10 @@ func mergeCoreReasons(values []string) []string {
 			if valid {
 				if prior, found := facts[key]; found && prior != content {
 					conflicts[key] = true
+					// Keep both scores so the consumer can reject conflicting evidence.
+					if strings.HasPrefix(value, decisionScoreFactPrefix) {
+						result = append(result, value)
+					}
 					continue
 				}
 				facts[key] = content
@@ -262,7 +266,10 @@ func mergeCoreReasons(values []string) []string {
 		result = append(result, value)
 	}
 	if len(conflicts) > 0 {
-		result = append(result, fmt.Sprintf("FACT:EVIDENCE_CONFLICTS=%d", len(conflicts)))
+		marker := fmt.Sprintf("FACT:EVIDENCE_CONFLICTS=%d", len(conflicts))
+		if !seen[marker] {
+			result = append(result, marker)
+		}
 	}
 	return result
 }

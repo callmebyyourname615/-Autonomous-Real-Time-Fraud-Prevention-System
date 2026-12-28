@@ -28,13 +28,13 @@ func inquiryAlert(event Wave3InquiryEvent, decision Wave3Decision) shadowAlertPa
 	if id == 0 {
 		id = 1
 	}
-	reasons := append([]string{}, decision.ReasonCodes...)
-	reasons = append(reasons, "FACT:EVENT_KIND=INQUIRY", "FACT:INQUIRY_HASH="+hex.EncodeToString(digest[:]))
-	return shadowAlertPayload{ObservedAt: event.TxTime.UTC(), EventID: id, SourceID: 0,
+	alert := shadowAlertPayload{ObservedAt: event.TxTime.UTC(), EventID: id, SourceID: 0,
 		SourceTxtime: event.TxTime.In(wave1LaoZone).Format("2006-01-02 15:04:05.000000"),
 		FromMember:   event.FromMember, ToMember: event.ToMember, Currency: event.AccountCcy,
 		AlertEntityHash: decision.AlertEntityHash, MatchedRules: decision.MatchedRules,
-		ReasonCodes: reasons, EngineWave: "WAVE3"}
+		ReasonCodes: decision.ReasonCodes, EngineWave: "WAVE3"}.withDecisionScore(decision.Score)
+	alert.ReasonCodes = append(alert.ReasonCodes, "FACT:EVENT_KIND=INQUIRY", "FACT:INQUIRY_HASH="+hex.EncodeToString(digest[:]))
+	return alert
 }
 
 func loadPendingInquiries(path, configuration string) ([]shadowAlertPayload, error) {
