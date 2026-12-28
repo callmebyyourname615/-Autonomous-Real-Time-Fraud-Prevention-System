@@ -29,6 +29,8 @@ Verify with focused direct traces: real versus missing/invalid score, old payloa
 
 ## 2. Repair historical input coverage
 
+WIN-02 source increment at b69be510fc4a8ba0354b16968bcdd690255bf455 implements shared-selector inspection, frozen per-cycle features and explicit completed same-configuration history import. Native combined synthetic checks passed. This supplies diagnostics/input wiring; actual app01 inventory, method/population coverage and any regeneration/import remain unverified. Existing feature rows lack per-record configuration lineage. Do not mark this entire step complete or substitute synthetic historical240/STABLE for last target historicalRows0.
+
 - Inspect actual serving feature-directory metadata, historical method/population markers and existing history-loop outputs first. Do not start a duplicate trainer or change the held rollback trainer.
 - If required, regenerate isolated historical features with the current Core92 point-in-time feature calculator. Evaluate each event using prior information before learning it. Record worker/configuration/method versions, covered dates/rows, excluded/late rows and source availability.
 - Request only the currently authorized retained scope. A seven-day request does not prove seven-day coverage after renewal; old-scope rows do not automatically become readable under the new ID. Preserve the original rows and boundaries.

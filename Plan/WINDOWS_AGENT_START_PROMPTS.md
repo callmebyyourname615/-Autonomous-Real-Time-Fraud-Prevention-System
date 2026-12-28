@@ -1,6 +1,8 @@
-# Start prompts — two implementing Windows Codex profiles
+# Historical WIN-01 start prompts — preserve for provenance
 
-Owner's latest instruction: WINDOWS_A implements the Go producer; WINDOWS_B implements the TypeScript consumer; MAC_COORDINATOR reviews/integrates. This supersedes the original B-read-only turn. Preserve each profile's selected model/permissions.
+WIN-01 and WIN-02 are now accepted in source. These WIN-01 prompts are historical, not a current restart instruction. Read Issue1, CURRENT and GITHUB_AGENT_COORDINATION for the latest exact assignment. WIN-02's source brief is WIN02_HISTORICAL_INPUTS.md. Do not reuse an old task base/branch or infer a new assignment.
+
+Historical owner instruction: WINDOWS_A implements the Go producer; WINDOWS_B implements the TypeScript consumer; MAC_COORDINATOR reviews/integrates. This supersedes the original B-read-only turn. Preserve each profile's selected model/permissions.
 
 ## WINDOWS_A
 
