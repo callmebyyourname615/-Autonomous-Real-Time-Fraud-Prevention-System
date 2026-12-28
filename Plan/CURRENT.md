@@ -9,6 +9,10 @@ The owner assigned the Mac profile as coordinator and two Windows profiles to im
 - Scope renewal already completed. Do not rerun recovery/renewal/install commands as part of a source task. Legacy trainer is held for rollback; preserve it and other existing sessions.
 - The deployed shadow/outbox score100 remains a fixed marker. Accepted WIN-01 source carries and presents actual computed score evidence; that correction has not been deployed. Applied SQL remains immutable.
 
+## Active source batch — WIN-03
+
+Owner authorized per-alert evidence readiness/family/provenance implementation. A owns Go production; B owns TypeScript consumer/display; Mac reviews/integrates. Read [the pinned contract](WIN03_ALERT_EVIDENCE.md) and latest Issue1 exact base. Use fresh task branches and preserve accepted WIN-01/WIN-02 refs. No live routing/threshold/model/app01 action is assigned. New-batch ACKs/results must be observed before claiming implementation progress. Required freshness/history evidence remains explicitly unverified; partial metadata must not suppress critical alerts or confirm fraud.
+
 ## Latest accepted source batch — WIN-02
 
 WINDOWS_A delivered Go feature-input inspection at f9c7c5bf82c0b617ffa6ef4c0261ff9cf968cc40; WINDOWS_B delivered Python frozen candidate feature inputs at27a31a18acc33b5a83477dfa68bc1113c0cec41e. Mac reviewed both and integrated the exact source at b69be510fc4a8ba0354b16968bcdd690255bf455. See [the batch contract](WIN02_HISTORICAL_INPUTS.md) and [review evidence](evidence/2026-12-28-win02-input-review.json). Both task branches are held; no new implementation assignment follows automatically.

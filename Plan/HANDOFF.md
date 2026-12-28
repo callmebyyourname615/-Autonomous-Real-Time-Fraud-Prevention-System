@@ -1,5 +1,10 @@
 # Work log and next steps
 
+## Owner authorizes WIN-03 evidence readiness continuation — 28 December 2026
+
+- Owner accepted the recommendation to add per-alert evidence readiness, correlated input families and actual decision-time provenance with original eligibility unchanged. A owns Go producer/merge and B owns TypeScript reader/API/WhatsApp in fresh task branches. Exact bounded per-wave JSON FACT contract, missing/conflict/legacy behavior and model/wave semantics are pinned in WIN03_ALERT_EVIDENCE.md before startup. Existing applied SQL/owner frontend and serving app01 remain untouched.
+- Source review found existing MATCHED-first rule coverage and readable/loaded source states cannot certify data freshness, complete history or authoritative feed availability. Keep those gaps explicit; never count repeated velocity rules/models as independent proof. Attach metadata before online learning/pending save/commit, do not backfill from latest-batch records or suppress alerts on partial metadata. Global freshness/history remain unverified, fraud unconfirmed. No implementation/actual ACK or target result is yet claimed at this assignment checkpoint. Mac will publish the exact base, start the two observed existing profiles, review combined native behavior and maintain Plan.
+
 ## WIN-02 source accepted after native combined review — 28 December 2026
 
 - Both existing Windows profiles acknowledged the new exact base12bcbecf19caa50b9e7c6d37473b087cd26405ef in Issue1. A ACK8142832276 and READY8142907792 delivered f9c7c5bf82c0b617ffa6ef4c0261ff9cf968cc40 (two Go files). B ACK8142846936 and READY8143065219 delivered27a31a18acc33b5a83477dfa68bc1113c0cec41e (one Python controller). Mac reviewed exact diffs and combined source at b69be510fc4a8ba0354b16968bcdd690255bf455. No extra agent/model/permission change, live access or application scope expansion was used.

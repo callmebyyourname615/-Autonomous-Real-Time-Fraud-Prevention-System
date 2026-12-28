@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**WIN-03 authorized — 28 December 2026.** Two existing Windows profiles will implement Go evidence readiness/provenance and TypeScript scoped evidence display, with Mac review. Read [the pinned batch contract](WIN03_ALERT_EVIDENCE.md) and latest Issue1 base. Observation metadata only; existing alert eligibility stays unchanged.
+
 **Active GitHub coordination — 28 December 2026.** Owner assigns this Mac profile as coordinator with two Windows Codex profiles implementing disjoint task scopes with the Mac profile reviewing. Read [the coordination brief](GITHUB_AGENT_COORDINATION.md), [CURRENT](CURRENT.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1). WIN-01 score truthfulness is accepted in source. WIN-02 feature inspection/frozen-input source is now accepted after Mac native combined review; read [the exact contract](WIN02_HISTORICAL_INPUTS.md). Older sole-writer transfer tasks are superseded. Use isolated worktrees and the exact posted source base.
 
 **WIN-02 source accepted, not deployed — 28 December 2026.** Read-only selector diagnostics, private frozen per-cycle feature copies and explicit completed same-configuration history import are implemented. Real worker/controller synthetic traces passed; actual app01 history remains uninspected. See [review evidence](evidence/2026-12-28-win02-input-review.json). New controller and compatible worker must be packaged together; no automatic activation.
