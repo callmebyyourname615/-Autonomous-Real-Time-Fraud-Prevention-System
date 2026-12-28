@@ -1,0 +1,176 @@
+{
+  "contract": "lmps-core-alert-upgrade-evidence-v1",
+  "generatedAtUtc": "2026-12-27T14:21:30.979964+00:00",
+  "scope": "INDEPENDENT_ALERT_ENGINEERING_COMPLETE_LOCAL_TARGET_UNVERIFIED",
+  "sourceHead": "545e1408e4d4aa4cbc5cd36786d0cb9d09b3db97",
+  "sourceBranch": "core/mariadb-paged35",
+  "sourceDirty": true,
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "go": "go version go1.27.0 darwin/arm64",
+    "nodeBuild": "v24.24.0",
+    "python": "3.13.5"
+  },
+  "checks": [
+    {
+      "check": "go-tests",
+      "command": [
+        "go",
+        "test",
+        "-count=1",
+        "./packages/observations",
+        "./apps/fraud-worker"
+      ],
+      "environmentOverrides": {},
+      "exitCode": 0
+    },
+    {
+      "check": "go-vet",
+      "command": [
+        "go",
+        "vet",
+        "./packages/observations",
+        "./apps/fraud-worker"
+      ],
+      "environmentOverrides": {},
+      "exitCode": 0
+    },
+    {
+      "check": "go-build-all",
+      "command": [
+        "go",
+        "build",
+        "./..."
+      ],
+      "environmentOverrides": {},
+      "exitCode": 0
+    },
+    {
+      "check": "worker-native",
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-o",
+        "/tmp/lmps-worker-native",
+        "./apps/fraud-worker"
+      ],
+      "environmentOverrides": {},
+      "exitCode": 0
+    },
+    {
+      "check": "worker-linux",
+      "command": [
+        "go",
+        "build",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags=-s -w",
+        "-o",
+        "/tmp/lmps-core-alerts-build-20261227/fraud-worker-linux-amd64",
+        "./apps/fraud-worker"
+      ],
+      "environmentOverrides": {
+        "CGO_ENABLED": "0",
+        "GOOS": "linux",
+        "GOARCH": "amd64"
+      },
+      "exitCode": 0
+    }
+  ],
+  "directTraces": {
+    "corePostgresRedis": {
+      "passedAssertions": 38,
+      "originalCommitSQL": true,
+      "fixtureAdaptations": [
+        "synthetic configuration and data",
+        "actor/status/binding/claim entry points"
+      ],
+      "realSourceAccess": false
+    },
+    "portalHTTPAndMessage": {
+      "passedAssertions": 14,
+      "runtimes": [
+        "24.24.0",
+        "18.17.1"
+      ],
+      "actualNetwork": "LOOPBACK_ONLY",
+      "providerSends": 0
+    },
+    "candidateController": {
+      "nativeStagesPassed": 3,
+      "interruptionChildReaped": true,
+      "automaticActivation": false
+    },
+    "rolloutSnapshot": {
+      "adaptedAssertions": 12,
+      "nativeLinuxProcExecution": false
+    },
+    "rolloutControl": {
+      "adaptedAssertions": 5
+    },
+    "trainerHold": {
+      "adaptedAssertions": 5,
+      "nativeSignalsOnTarget": false
+    },
+    "separateTrainingBinary": {
+      "digestGuardAssertions": 4
+    }
+  },
+  "linuxWorker": {
+    "sha256": "30cc3e8ded7b0b280de27bbfd06bc3b12f02272b1393ea38a021c26ae7610896",
+    "format": "/tmp/lmps-core-alerts-build-20261227/fraud-worker-linux-amd64: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, Go BuildID=Sp9ofTK0SCfTY8h2ofw7/EElGjWbUrYZHHSD3bokm/UVLxCWv9HeF4DSZ4Fyrk/zaVkZAzumdIvn0sR1XTe, BuildID[sha1]=7398ced5d7dbe36dc5b29b0b98b55d3b961d251e, stripped",
+    "buildInfo": "/tmp/lmps-core-alerts-build-20261227/fraud-worker-linux-amd64: go1.27.0\n\tpath\tlmps-secure/apps/fraud-worker\n\tmod\tlmps-secure\t(devel)\t\n\tdep\tgithub.com/jackc/pgpassfile\tv1.0.0\th1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=\n\tdep\tgithub.com/jackc/pgservicefile\tv0.0.0-20240606120523-5a60cdf6a761\th1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo=\n\tdep\tgithub.com/jackc/pgx/v5\tv5.13.0\th1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4=\n\tdep\tgithub.com/jackc/puddle/v2\tv2.2.3\th1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao=\n\tdep\tgolang.org/x/sync\tv0.22.0\th1:SZjpbeLmrCk4xhRSZFNZW5gFUeCeFgjekvI/+gfScek=\n\tdep\tgolang.org/x/text\tv0.41.0\th1:vz/seA0lnX87Othu2f/0L24RcgrXD9/YFTSuGjj3rH8=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\t-trimpath=true\n\tbuild\tDefaultGODEBUG=tracebacklabels=0,x509sslcertoverrideplatform=0\n\tbuild\tCGO_ENABLED=0\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n",
+    "targetExecuted": false
+  },
+  "preserved": {
+    "frontendSource": true,
+    "shadowRulesSQL": true,
+    "priorDeliveryFolders": "1-91",
+    "servingModelFiles": true,
+    "productionServiceAccess": false,
+    "bankWorkflowDeferred": true
+  },
+  "delivery": {
+    "folder": "/Users/macbookpro/Downloads/2/92",
+    "archive": "lmps-core-alerts-complete-20261227.tar.gz",
+    "checksum": "lmps-core-alerts-complete-20261227.tar.gz.sha256"
+  },
+  "masterProgress": {
+    "tasksDone": 6,
+    "tasksTotal": 147,
+    "subphasesDone": 0,
+    "subphasesTotal": 49,
+    "phasesDone": 0,
+    "phasesTotal": 12,
+    "authoritativeWindowsChecklistAvailable": false
+  },
+  "remaining": [
+    "Native app01 deployment and resource verification",
+    "New actual alert evidence and WhatsApp receipt",
+    "Deferred late-event replay review",
+    "Independent transaction outcomes and locked holdout",
+    "Real accuracy calibration and approved model adoption"
+  ],
+  "logs": {
+    "artifacts/core-alert-upgrade-20261227/candidate-trace.log": "945dc10fcabeff8d7e3d43c767698141673bb6d92397aed5ab4c3039f7ecc6a8",
+    "artifacts/core-alert-upgrade-20261227/core-pg-redis-trace.log": "3784ae8432a7b8113838f131f5122990754982c8fc35d493136b7b925adb8170",
+    "artifacts/core-alert-upgrade-20261227/go-build-all.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "artifacts/core-alert-upgrade-20261227/go-tests.log": "8f95cd13d4895903eb0b06ba72afad5c79b6dc160f0029da5ebf9028431e830f",
+    "artifacts/core-alert-upgrade-20261227/go-version.log": "c4a5200d52279a5227d4b3bced622c76081c45d24dba750db29903f9b14641c3",
+    "artifacts/core-alert-upgrade-20261227/go-vet.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "artifacts/core-alert-upgrade-20261227/hold-trace.log": "9a47559d2357ef83d63fab790443268b01d93092c994d9349025ec8f96ebd3af",
+    "artifacts/core-alert-upgrade-20261227/linux-buildinfo.log": "b9cb4df5fd96113c417ee6ad8054b5de4f509b258009d6df00615d6e1fc0f27a",
+    "artifacts/core-alert-upgrade-20261227/linux-file.log": "7851383d354658418c55f0aee62bdac1549eca48657776b6fedd61d4484e6291",
+    "artifacts/core-alert-upgrade-20261227/node-version.log": "b97641592daa193e7ff61a44969dabe6aeff702ee4a0e12ca0c53760af079466",
+    "artifacts/core-alert-upgrade-20261227/portal-node18-trace.log": "4b33b3c495f03aea9a104c916ef6f86fa6c2547041e7171ead09d6d06601482a",
+    "artifacts/core-alert-upgrade-20261227/portal-trace.log": "4b33b3c495f03aea9a104c916ef6f86fa6c2547041e7171ead09d6d06601482a",
+    "artifacts/core-alert-upgrade-20261227/python-version.log": "01870de7caca112afeefd77b3c3b4c5e263cf5539a33af3f3411100727fad7d3",
+    "artifacts/core-alert-upgrade-20261227/rollout-control-trace.log": "b75a76370f243ebdf7792912e305fb824d7cc67448dbbd17057abbee46b77c8a",
+    "artifacts/core-alert-upgrade-20261227/snapshot-trace.log": "f0ae28271fdc4af3e517da9e937a89e5585a47f88842be3415e38ccd678b605b",
+    "artifacts/core-alert-upgrade-20261227/worker-linux.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "artifacts/core-alert-upgrade-20261227/worker-native.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

@@ -9,6 +9,8 @@ import (
 	"errors"
 	"log"
 	"os"
+	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -369,6 +371,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	}
 	reloadFeedback()
 
+	modelDigests := map[string]string{}
 	var mlModel *CoreIForestModel
 	var lastMLMtime time.Time
 	reloadMLModel := func() {
@@ -381,6 +384,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 		if m, lerr := LoadIForestModel(mlModelPath); lerr == nil {
 			mlModel = m
+			modelDigests["iforest"] = coreModelDigest(m)
 			lastMLMtime = info.ModTime()
 			log.Printf("core AI model hot-reloaded: version=%s trees=%d rows=%d corridors=%d",
 				m.ModelVersion, m.NumTrees, m.TrainingRows, len(m.CorridorStats))
@@ -400,6 +404,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 		if g, lerr := LoadGraphRiskModel(graphModelPath); lerr == nil {
 			graphRisk = g
+			modelDigests["graph"] = coreModelDigest(g)
 			lastGraphMtime = info.ModTime()
 			log.Printf("core graph risk hot-reloaded: edges=%d seeds=%d risky_nodes=%d",
 				g.EdgesIndexed, g.SeedCount, len(g.RiskyNodes))
@@ -419,6 +424,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 		if sm, lerr := LoadSupervisedModel(supModelPath); lerr == nil && sm.Promoted {
 			supModel = sm
+			modelDigests["supervised"] = coreModelDigest(sm)
 			lastSupMtime = info.ModTime()
 			log.Printf("core supervised model hot-reloaded: version=%s auc=%.4f fp=%.4f pos=%d",
 				sm.ModelVersion, sm.ValidationAUC, sm.NormalFPRate, sm.PositiveRows)
@@ -426,7 +432,12 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	}
 	reloadSupModel()
 
+	baselineCheckpointSafe := true
 	checkpointBaseline := func() {
+		if !baselineCheckpointSafe {
+			log.Printf("core baseline retained: code=CORE_UNCOMMITTED_BATCH_CHECKPOINT_SKIPPED")
+			return
+		}
 		if ol == nil {
 			return
 		}
@@ -436,6 +447,8 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				if info, sterr := os.Stat(baselinePath); sterr == nil {
 					lastBaselineMtime = info.ModTime()
 				}
+			} else {
+				log.Printf("core baseline checkpoint degraded: code=CORE_BASELINE_SAVE_FAILED")
 			}
 		}
 		if summaryPath != "" {
@@ -471,6 +484,27 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		_, _ = pool.Exec(cleanup, "SELECT fraud_processing.heartbeat_shadow($1,$2::uuid,'STOPPED',0,0)", c.id, instance)
 	}()
 
+	decisionPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_DECISION_FILE"))
+	if decisionPath == "" && baselinePath != "" {
+		decisionPath = filepath.Join(filepath.Dir(baselinePath), "core-decision-latest.json")
+	}
+	var eventWatermark, windowStarted time.Time
+	if recovered, err := recoverCoreDecisions(decisionPath, c.id, b.LastObservedAt, b.LastEventID); err != nil {
+		return err
+	} else if recovered != nil {
+		eventWatermark = recovered.Watermark
+	}
+	inquiryPendingPath := ""
+	if signalsPath != "" {
+		inquiryPendingPath = signalsPath + "." + c.id + ".pending-alerts.json"
+	}
+	var pendingInquiries []shadowAlertPayload
+	if inquiryPendingPath != "" {
+		pendingInquiries, err = loadPendingInquiries(inquiryPendingPath, c.id)
+		if err != nil {
+			return err
+		}
+	}
 	var seenCount int
 	var lastDayLao string
 	var lastEpoch int64
@@ -510,28 +544,33 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			lastCheckpointAt = time.Now()
 			checkpointBaseline()
 		}
-		// Poll Zero-PII Member Bank Intelligence & live Inquiry stream (Phase 1.1 + Phase 6.2)
-		var pendingInqAlerts []shadowAlertPayload
-		if signalStore != nil {
+		// Persist independent inquiry alerts before attempting their idempotent commit.
+		if signalStore != nil && len(pendingInquiries) < 500 {
 			for _, inq := range signalStore.PollNewSignals(time.Now().Unix()) {
-				inqDec := evalW3.EvaluateInquiry(inq)
-				if inqDec.AlertEligible {
-					pendingInqAlerts = append(pendingInqAlerts, shadowAlertPayload{
-						ObservedAt:      inq.TxTime.UTC(),
-						EventID:         0,
-						SourceID:        0,
-						SourceTxtime:    inq.TxTime.In(wave1LaoZone).Format("2006-01-02 15:04:05.000000"),
-						FromMember:      inq.FromMember,
-						ToMember:        inq.ToMember,
-						Currency:        "LAK",
-						AmountMinor:     0,
-						AlertEntityHash: inqDec.AlertEntityHash,
-						MatchedRules:    inqDec.MatchedRules,
-						ReasonCodes:     inqDec.ReasonCodes,
-						EngineWave:      "WAVE3_INQUIRY",
-					})
+				decision := evalW3.EvaluateInquiry(inq)
+				if decision.AlertEligible {
+					pendingInquiries = append(pendingInquiries, inquiryAlert(inq, decision))
 				}
 			}
+			if len(pendingInquiries) > 0 {
+				if err := savePendingInquiries(inquiryPendingPath, c.id, pendingInquiries); err != nil {
+					return err
+				}
+			}
+		}
+		inquiryDegraded := false
+		if len(pendingInquiries) > 0 {
+			inquiryCtx, stop := context.WithTimeout(ctx, 15*time.Second)
+			err := flushPendingInquiries(inquiryCtx, pool, c, b.PolicyID, inquiryPendingPath, &pendingInquiries)
+			stop()
+			if err != nil {
+				inquiryDegraded = true
+				log.Printf("inquiry delivery pending: code=%s", err.Error())
+			}
+		}
+		runtimeState := "READY"
+		if inquiryDegraded {
+			runtimeState = "DEGRADED"
 		}
 		batchCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		rows, err := pool.Query(batchCtx, "SELECT * FROM fraud_processing.shadow_claim_batch($1,200)", c.id)
@@ -569,9 +608,12 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 		}
 
 		if len(batch) == 0 {
-			_, _ = pool.Exec(batchCtx, "SELECT fraud_processing.heartbeat_shadow($1,$2::uuid,'READY',0,0)", c.id, instance)
+			_, _ = pool.Exec(batchCtx, "SELECT fraud_processing.heartbeat_shadow($1,$2::uuid,$3,0,0)", c.id, instance, runtimeState)
 			cancel()
 			if once {
+				if inquiryDegraded {
+					return failure("INQUIRY_ALERT_DELIVERY_PENDING")
+				}
 				// Finalize any pending off-path daily graph groups in one-shot mode.
 				if lastEpoch > 0 {
 					_ = evalW3.EvaluateDailyOffPathGraph(lastEpoch)
@@ -587,28 +629,79 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			continue
 		}
 
+		baselineCheckpointSafe = false
 		var alerts []shadowAlertPayload
-		if len(pendingInqAlerts) > 0 && len(batch) > 0 {
-			for _, ia := range pendingInqAlerts {
-				ia.ObservedAt = batch[0].ObservedAt
-				ia.EventID = batch[0].EventID
-				ia.SourceID = batch[0].SourceID
-				alerts = append(alerts, ia)
-			}
-		}
 		var batchFeats []FeatureSnapshotRecord
+		var pendingCooldowns []struct {
+			key, entity    string
+			epoch, seconds int64
+			score, anomaly int
+			rules          []string
+		}
+		decisions := CoreDecisionBatch{Contract: "lmps-core-decision-batch-v1", Configuration: c.id, FeatureStoreState: "PENDING",
+			ModelVersions: map[string]string{}, ModelDigests: map[string]string{}}
+		if mlModel != nil {
+			decisions.ModelVersions["iforest"] = mlModel.ModelVersion
+			decisions.ModelDigests["iforest"] = modelDigests["iforest"]
+		}
+		if supModel != nil {
+			decisions.ModelVersions["supervised"] = supModel.ModelVersion
+			decisions.ModelDigests["supervised"] = modelDigests["supervised"]
+		}
+		if graphRisk != nil {
+			decisions.ModelVersions["graph"] = graphRisk.BuiltAtUtc
+			decisions.ModelDigests["graph"] = modelDigests["graph"]
+		}
 		suppressed := 0
-		var lastObs shadowObsRow
+		lastObs := batch[len(batch)-1]
+		eventTimes := make(map[int64]time.Time, len(batch))
+		for _, row := range batch {
+			at, _ := parseLaoWallTime(row.SourceTxtime)
+			eventTimes[row.EventID] = at
+		}
+		sort.SliceStable(batch, func(i, j int) bool {
+			a, b := eventTimes[batch[i].EventID], eventTimes[batch[j].EventID]
+			if !a.Equal(b) {
+				return a.Before(b)
+			}
+			if !batch[i].ObservedAt.Equal(batch[j].ObservedAt) {
+				return batch[i].ObservedAt.Before(batch[j].ObservedAt)
+			}
+			return batch[i].EventID < batch[j].EventID
+		})
 
 		for _, r := range batch {
-			lastObs = r
+			record := CoreDecisionRecord{SourceID: r.SourceID, EventID: r.EventID,
+				TransactionAt: r.SourceTxtime, FromMember: r.FromMember, ToMember: r.ToMember}
 			txTime, ok := parseLaoWallTime(r.SourceTxtime)
-			if !ok {
+			amtMinor, amountOK := ParseExactMinor(r.AmountText)
+			if !ok || !amountOK {
+				record.State = "INVALID_INPUT"
+				decisions.InvalidRows++
+				decisions.Records = append(decisions.Records, record)
+				continue
+			}
+			if excludedMembers[strings.ToUpper(strings.TrimSpace(r.FromMember))] ||
+				excludedMembers[strings.ToUpper(strings.TrimSpace(r.ToMember))] ||
+				strings.EqualFold(strings.TrimSpace(r.FromMember), strings.TrimSpace(r.ToMember)) {
+				record.State = "OUT_OF_SCOPE"
+				decisions.Records = append(decisions.Records, record)
+				continue
+			}
+
+			if !eventWatermark.IsZero() && txTime.Before(eventWatermark) {
+				record.State = "DEFERRED_LATE_EVENT"
+				record.ReasonCodes = []string{"EVENT_TIME_REGRESSION_REQUIRES_REPLAY"}
+				if err := appendDeferredCoreDecision(decisionPath, record); err != nil {
+					cancel()
+					return err
+				}
+				decisions.DeferredLateRows++
+				decisions.Records = append(decisions.Records, record)
 				continue
 			}
 			reqTime, _ := parseLaoWallTime(r.SourceReqtime)
 			respTime, _ := parseLaoWallTime(r.SourceResptime)
-			amtMinor, _ := ParseExactMinor(r.AmountText)
 			txDay := txTime.In(wave1LaoZone).Format("2006-01-02")
 
 			if lastDayLao != "" && txDay > lastDayLao && lastEpoch > 0 {
@@ -640,18 +733,13 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}
 			lastDayLao = txDay
 			lastEpoch = txTime.Unix()
+			eventWatermark = txTime
 
 			if freezeAfter > 0 && seenCount >= freezeAfter && !evalW2.w1.baselineFrozen {
 				evalW2.FreezeBaseline()
 			}
 			recordBaseline := freezeAfter > 0 && !evalW2.w1.baselineFrozen
 			seenCount++
-
-			if excludedMembers[strings.ToUpper(strings.TrimSpace(r.FromMember))] ||
-				excludedMembers[strings.ToUpper(strings.TrimSpace(r.ToMember))] ||
-				strings.EqualFold(strings.TrimSpace(r.FromMember), strings.TrimSpace(r.ToMember)) {
-				continue
-			}
 
 			w1Ev := Wave1Event{
 				SourceID:     strconv.FormatInt(r.SourceID, 10),
@@ -668,6 +756,10 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				ShouldRevert: r.ShouldRevert,
 			}
 
+			if windowStarted.IsZero() {
+				windowStarted = txTime
+			}
+			record.WindowSeconds = int64(txTime.Sub(windowStarted).Seconds())
 			// Evaluate Wave 1+2 (33 transfer rules) + Portal feedback overlay (R001/R009/R010/C003 + FP allowlist)
 			// + Phase 1 Behavioral Fingerprint v2 (24h clock, p95, corridor, Smart Bot Entropy, A001)
 			// + Phase 3 Isolation Forest AI (A002) + Phase 4 Multi-Bank Graph Risk Propagation (R008/R043/R045/C004)
@@ -678,6 +770,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}, recordBaseline)
 			d2 = evalW2.ApplyCoreFeedback(feedbackState, w1Ev, d2)
 			d2 = evalW2.ApplyMemberSignals(signalStore, w1Ev, d2)
+			baseRuleScore := d2.Score
 			d2, behav := evalW2.EvaluateBehavioralV2(evalW2.fpV2, w1Ev, d2, r.SourceID, r.SourceTxtime)
 			d2, aiScore := evalW2.ApplyIForestOverlay(mlModel, w1Ev, behav.Snapshot, d2)
 			if aiScore > behav.Snapshot.AnomalyScore {
@@ -685,37 +778,31 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}
 			d2 = evalW2.ApplyGraphRiskOverlay(graphRisk, w1Ev, d2)
 			d2 = evalW2.EvaluateAdvancedSharp(sharpDet, mlModel, w1Ev, behav.Snapshot, d2)
-			d2, supScore := evalW2.EvaluateTacticalAndFusion(tacticalDet, supModel, graphRisk, w1Ev, behav.Snapshot, behav.AnomalyScore, aiScore, d2)
+			behav.Snapshot.RuleScore = baseRuleScore
+			fusionIForestScore := aiScore
+			if mlModel == nil {
+				fusionIForestScore = -1
+			}
+			d2, supScore := evalW2.EvaluateTacticalAndFusion(tacticalDet, supModel, graphRisk, w1Ev, behav.Snapshot, behav.AnomalyScore, fusionIForestScore, d2)
 			if supScore > behav.Snapshot.AnomalyScore {
 				behav.Snapshot.AnomalyScore = supScore
 			}
 			d2 = evalW2.AppendAlertFactCodes(w1Ev, d2, graphRisk)
-			behav.Snapshot.RuleScore = d2.Score
-			behav.Snapshot.MatchedRules = d2.MatchedRules
-			if d2.AlertEligible {
-				behav.Snapshot.AlertEligible = 1
-			}
-			if featWriter != nil {
-				if d2.AlertEligible {
-					behav.Snapshot.SampleReason = "ALERT"
-					batchFeats = append(batchFeats, behav.Snapshot)
-				} else if d2.Score >= 50 || behav.AnomalyScore >= 60 {
-					behav.Snapshot.SampleReason = "ELEVATED"
-					batchFeats = append(batchFeats, behav.Snapshot)
-				} else if r.SourceID%100 == 0 {
-					behav.Snapshot.SampleReason = "NORMAL_1PCT"
-					batchFeats = append(batchFeats, behav.Snapshot)
-				}
-			}
 			if d2.AlertEligible && redisState != nil && d2.AlertEntityHash != "" {
 				cdSec := int64(evalW2.policy.Wave1.EpisodeCooldownSeconds)
-				if redisState.HasActiveCooldown("W2|"+d2.AlertEntityHash, txTime.In(wave1LaoZone).Unix(), cdSec) {
+				if redisState.HasActiveCooldown(shadowCooldownKey(d2.AlertEntityHash, d2.MatchedRules), txTime.In(wave1LaoZone).Unix(), cdSec) {
 					d2.AlertEligible = false
 					d2.AlertAction = wave1NoAlertAction
 					d2.CooldownSuppressed = true
+					d2.SuppressionReason = "EPISODE_COOLDOWN"
 				} else {
-					redisState.RecordCooldown("W2|"+d2.AlertEntityHash, txTime.In(wave1LaoZone).Unix(), cdSec)
-					redisState.SetEntityRisk(d2.AlertEntityHash, d2.Score, behav.Snapshot.AnomalyScore, d2.MatchedRules)
+					pendingCooldowns = append(pendingCooldowns, struct {
+						key, entity    string
+						epoch, seconds int64
+						score, anomaly int
+						rules          []string
+					}{shadowCooldownKey(d2.AlertEntityHash, d2.MatchedRules), d2.AlertEntityHash,
+						txTime.Unix(), cdSec, d2.Score, behav.Snapshot.AnomalyScore, d2.MatchedRules})
 				}
 			} else if redisState != nil && (d2.Score >= 50 || behav.Snapshot.AnomalyScore >= 65) && behav.Snapshot.SenderPrefix12 != "" {
 				redisState.SetEntityRisk(behav.Snapshot.SenderPrefix12, d2.Score, behav.Snapshot.AnomalyScore, d2.MatchedRules)
@@ -772,6 +859,73 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 					EngineWave:      "WAVE3",
 				})
 			}
+
+			record.Score = d2.Score
+			if d3.Score > record.Score {
+				record.Score = d3.Score
+			}
+			record.MatchedRules = uniqueCoreStrings(append(d2.MatchedRules, d3.MatchedRules...))
+			record.ReasonCodes = uniqueCoreStrings(append(d2.ReasonCodes, d3.ReasonCodes...))
+			record.State = "NO_ALERT"
+			decisions.ScoredRows++
+			if d2.AlertEligible || d3.AlertEligible {
+				record.State = "ALERT"
+				decisions.AlertedRows++
+			} else if d2.CooldownSuppressed || d3.CooldownSuppressed {
+				record.State = "SUPPRESSED_DUPLICATE"
+				if d2.SuppressionReason == "GOVERNED_ALLOWLIST" {
+					record.State = "SUPPRESSED_GOVERNED_EXCEPTION"
+				}
+				decisions.SuppressedRows++
+			}
+			behav.Snapshot.PopulationSample = r.SourceID%100 == 0
+			behav.Snapshot.AlertEligible = 0
+			behav.Snapshot.RuleScore = record.Score
+			behav.Snapshot.MatchedRules = record.MatchedRules
+			if record.State == "ALERT" {
+				behav.Snapshot.AlertEligible = 1
+			}
+			if featWriter != nil {
+				switch {
+				case record.State == "ALERT":
+					behav.Snapshot.SampleReason = "ALERT"
+				case record.Score >= 50 || behav.AnomalyScore >= 60:
+					behav.Snapshot.SampleReason = "ELEVATED"
+				case behav.Snapshot.PopulationSample:
+					behav.Snapshot.SampleReason = "NORMAL_1PCT"
+				}
+				if behav.Snapshot.SampleReason != "" {
+					batchFeats = append(batchFeats, behav.Snapshot)
+				}
+			}
+
+			record.Sources = map[string]string{"rules": "AVAILABLE", "behavior": "AVAILABLE",
+				"feedback": "UNAVAILABLE", "signals": "UNAVAILABLE",
+				"iforest": "UNAVAILABLE", "supervised": "UNAVAILABLE", "graph": "UNAVAILABLE"}
+			if feedbackState != nil && feedbackState.Loaded {
+				record.Sources["feedback"] = "LOADED"
+			}
+			if signalStore != nil && signalStore.readable {
+				record.Sources["signals"] = "AVAILABLE"
+			}
+			if mlModel != nil {
+				record.Sources["iforest"] = "LOADED"
+			}
+			if supModel != nil && supModel.Promoted {
+				record.Sources["supervised"] = "LOADED_UNVERIFIED"
+			}
+			if graphRisk != nil && (graphRisk.SeedCount > 0 || len(graphRisk.RiskyNodes) > 0) {
+				record.Sources["graph"] = "LOADED"
+			}
+			record.ComponentScore = map[string]int{"baseRules": baseRuleScore, "behavior": behav.AnomalyScore,
+				"iforest": aiScore, "supervised": supScore}
+			receiverHash := EntityHash(w1Ev.ToMember, w1Ev.ToAccount)
+			if _, exists := evalW2.frozenRecvMedians[receiverHash]; exists {
+				record.Sources["receiverBaseline"] = "AVAILABLE"
+			}
+			record.Rules = coreRuleCoverage(record.MatchedRules, record.Sources, behav.Snapshot, strings.ToUpper(r.Currency), record.WindowSeconds)
+			decisions.Records = append(decisions.Records, record)
+
 		}
 
 		// In one-shot mode, also flush daily R044 graph alerts into this commit if this is the final partial batch.
@@ -799,6 +953,13 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			}
 		}
 
+		alerts = mergeCoreAlerts(alerts)
+		decisions.Watermark = eventWatermark
+		decisions.LastObservedAt, decisions.LastEventID = lastObs.ObservedAt, lastObs.EventID
+		if err := decisions.stageFile(decisionPath); err != nil {
+			cancel()
+			return err
+		}
 		alertsJSON := "[]"
 		if len(alerts) > 0 {
 			raw, merr := json.Marshal(alerts)
@@ -817,18 +978,48 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			cancel()
 			return failure("SHADOW_RULES_COMMIT_FAILED")
 		}
-		_, _ = pool.Exec(batchCtx, "SELECT fraud_processing.heartbeat_shadow($1,$2::uuid,'READY',$3,$4)",
-			c.id, instance, len(batch), len(alerts))
+		baselineCheckpointSafe = true
+		_, _ = pool.Exec(batchCtx, "SELECT fraud_processing.heartbeat_shadow($1,$2::uuid,$3,$4,$5)",
+			c.id, instance, runtimeState, len(batch), len(alerts))
 		cancel()
 
-		if featWriter != nil && len(batchFeats) > 0 {
+		// Redis may suppress only alerts whose database transaction committed.
+		for _, pending := range pendingCooldowns {
+			redisState.RecordCooldown(pending.key, pending.epoch, pending.seconds)
+			redisState.SetEntityRisk(pending.entity, pending.score, pending.anomaly, pending.rules)
+		}
+		featureWriteFailed := false
+		decisions.FeatureStoreState = "NOT_SAMPLED"
+		if featWriter == nil {
+			decisions.FeatureStoreState = "DISABLED"
+		} else if len(batchFeats) > 0 {
 			dayFile := "features-" + time.Now().In(wave1LaoZone).Format("2006-01-02") + ".jsonl"
 			if featWriter.AppendBatch(dayFile, batchFeats) == nil {
 				liveFeatureSnaps += int64(len(batchFeats))
+				decisions.FeatureStoreState = "WRITTEN"
+			} else {
+				featureWriteFailed = true
+				decisions.FeatureStoreState = "FAILED"
+				log.Printf("core feature capture degraded: code=CORE_FEATURE_WRITE_FAILED")
+				degradedCtx, stop := context.WithTimeout(ctx, 3*time.Second)
+				_, _ = pool.Exec(degradedCtx, "SELECT fraud_processing.heartbeat_shadow($1,$2::uuid,'DEGRADED',0,0)", c.id, instance)
+				stop()
 			}
+		}
+		if err := decisions.stageFile(decisionPath); err != nil {
+			return err
+		}
+		if err := publishCoreDecisions(decisionPath); err != nil {
+			return err
 		}
 
 		if once && len(batch) < 200 {
+			if featureWriteFailed {
+				return failure("CORE_FEATURE_WRITE_FAILED")
+			}
+			if inquiryDegraded {
+				return failure("INQUIRY_ALERT_DELIVERY_PENDING")
+			}
 			return nil
 		}
 	}

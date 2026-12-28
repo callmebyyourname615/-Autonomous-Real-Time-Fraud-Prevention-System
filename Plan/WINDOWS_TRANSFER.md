@@ -1,3 +1,11 @@
+# Windows profile assignment — 28 December 2026
+
+Current owner instruction: the Mac Codex profile coordinates; Windows A implements WIN-01 and Windows B reviews read-only, then they switch roles for WIN-02 after acceptance. Follow [GitHub coordination](GITHUB_AGENT_COORDINATION.md), [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1), [CURRENT](CURRENT.md) and latest [HANDOFF](HANDOFF.md). Fetch `core/mariadb-paged35` and use the exact coordinator-posted BASE_COMMIT in a separate worktree/task branch. Preserve existing Windows checkouts/private work and read the native authoritative Plan before updating any acceptance record.
+
+The sole-writer takeover/old coordinator documents and source SHAs below describe prior tasks. They do not authorize conflicting edits, old task revival, another deployment, model promotion or a scope renewal in the current assignment.
+
+## Historical transfer records — superseded for WIN-01
+
 # Windows profile transfer - packet31 target policy preparation next
 
 Owner33 source plan estimate1916871 exceeded unchanged100k guard. Adaptive clock windows20 focused checks PASS; new packet34 verified26+6 package/operator controls,20 focused runtime controls; exact archive/hash/uploader in CURRENT, no index/permission/guard bypass, exact day row cap and explicit per-slice snapshots. See [CURRENT](CURRENT.md).

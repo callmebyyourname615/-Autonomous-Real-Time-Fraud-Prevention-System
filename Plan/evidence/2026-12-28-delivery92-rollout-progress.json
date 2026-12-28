@@ -1,0 +1,804 @@
+{
+  "contract": "lmps-delivery92-rollout-progress-v1",
+  "recordedAtUtc": "2026-12-28T04:35:25.204126+00:00",
+  "operatorAuthorizedRollout": true,
+  "directMacSSH": "TIMED_OUT",
+  "transport": "EXISTING_CHROME_REMOTE_DESKTOP_TO_WINDOWS_WITH_AUTHENTICATED_APP01_SSH",
+  "targetHostObserved": "app01",
+  "targetUserObserved": "admin",
+  "privilegeProbe": "SUDO_PASSWORD_REQUIRED",
+  "observedHealth": {
+    "contract": "lmps-portal-health-v1",
+    "state": "AVAILABLE",
+    "alertMode": "HIGH_RISK_ALERT_ONLY",
+    "workerReady": true,
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "blockingEnabled": false,
+    "productionReady": false
+  },
+  "healthObservation": "Actual curl on app01, visually read from current terminal frame",
+  "targetFilesProbe": "ARCHIVE_AND_COMPANION_TRANSFERRED_ARCHIVE_CHECKSUM_PASSED",
+  "windowsTransfer": "ACTUAL_WINDOWS_SCP_SHOWS_100_PERCENT_FOR_ARCHIVE_AND_108_BYTE_CHECKSUM",
+  "packageArchiveSha256": "b9d20b83a0fee87a8d80c9360e94ad77deffcd9db1446e5fe10dedf3a3e60ee7",
+  "newReleaseStarted": true,
+  "servicesStopped": true,
+  "modelsActivated": false,
+  "snapshot": {
+    "path": "artifacts/rollout92-20261228/health-before.png",
+    "sha256": "16fe7f55d51ae8a0b8ef7cf8ef549a4b4d98233cdef95ef8e5d217faae079d8c"
+  },
+  "next": "Begin with truthful score/evidence design in Plan/ALERT_EVIDENCE_ACCURACY_IMPLEMENTATION.md: persisted shadow/outbox100 is a fixed marker, not a computed probability. Implement additive actual-score provenance/availability and accurate backend message presentation without touching immutable SQL or changing current alert eligibility. Then inspect/regenerate/wire historical inputs and observe evidence assessment before any threshold/routing/model adoption. No actual follow-up code or target change was made in this proposal checkpoint.",
+  "scpScreenshot": {
+    "path": "artifacts/rollout92-20261228/scp-complete.png",
+    "sha256": "a00d0dc1c014858e8843c42e723d9e6d39e157c0d3fef4a02168d5f01d718fd7"
+  },
+  "targetChecksum": "ARCHIVE_CHECKSUM_PASSED_AS_OBSERVED_IN_OPERATOR_TERMINAL",
+  "installerStarted": true,
+  "installerStage": "CORE_ALERT_UPGRADE_RUNNING_ACTUAL_TARGET_STAGES_AND_CANDIDATE_IDENTITY_PASSED",
+  "preflightResult": {
+    "legacyTrainerIdleCheck": "PASSED",
+    "failure": "Missing root-owned tmux session: shadow-worker",
+    "processStopReached": false
+  },
+  "workerProcessAlive": "SUCCESSFUL_INSTALLER_NEW_SERVICE_READINESS_PASSED_POST_INSTALL_CURRENT_DIRECT_PID_SHA_AND_HEARTBEAT_REVIEW_REMAIN_SEPARATE",
+  "healthReadinessMeaning": "shadow_status.ready confirms policy binding and cursor presence; it does not prove a live worker process or fresh heartbeat",
+  "failureScreenshot": {
+    "path": "artifacts/rollout92-20261228/preflight-missing-shadow-worker.png",
+    "sha256": "1fdf8be6e6aa5509e4fcc1fa98a742c473ee7f963b360487f77c1b2a8eef6032"
+  },
+  "operatorPaneInventory": {
+    "portalLive": {
+      "pid": 1611066,
+      "command": "node",
+      "cwd": "/home/admin/lmps-portal-core-app01-290157c5c2de"
+    },
+    "shadowWorker": {
+      "pid": 3729087,
+      "command": "sudo",
+      "cwd": "UNAVAILABLE"
+    },
+    "portal8887": {
+      "pid": 3754010,
+      "command": "bash",
+      "cwdDeleted": true
+    },
+    "inventoryOwnerAssignment": "CONFIRMED_BY_LATER_LABELED_ROOT_ADMIN_OUTPUT"
+  },
+  "exactWorkerPgrep": "No matching line supplied by operator; this does not prove all possible launch forms are absent",
+  "confirmedOwnership": {
+    "rootSessions": [
+      "ai-trainer",
+      "cf-tunnel",
+      "core-history-loop",
+      "portal-live"
+    ],
+    "adminSessions": [
+      "analyze30",
+      "lmps-qr",
+      "portal-8887",
+      "shadow-worker"
+    ],
+    "shadowWorkerPane": {
+      "owner": "admin",
+      "pid": 3729087,
+      "command": "sudo",
+      "pstreeObserved": "sudo(3729087)",
+      "childrenVisible": false
+    },
+    "port8887Listener": {
+      "address": "175.3.1.35",
+      "process": "node",
+      "pid": 1611066,
+      "sessionOwner": "root",
+      "session": "portal-live"
+    }
+  },
+  "ownerTreeScreenshot": {
+    "path": "artifacts/rollout92-20261228/owner-tree-listener-confirmed.png",
+    "sha256": "f0c791d4ee664385401559846aeeb9c8767bf73c64b376b4440da0bd34b3b42e"
+  },
+  "savedWorkerRecovery": {
+    "launcherFoundByOperator": "/home/admin/lmps-portal-core-app01-5c5fd690459b.deploy-v2.jlbEs1/.rollout/worker.new.sh",
+    "launcherPrivateEnvironmentStatus": "TARGET_HELPER_PREFLIGHT_PENDING",
+    "adminPaneOutputPresent": true,
+    "adminSudoPromptAtEnd": true,
+    "missingFileErrorSeen": false,
+    "helperRepositoryPath": "deploy/core-alerts/recover-worker77-for92.sh",
+    "helperExportPath": "/Users/macbookpro/Downloads/2/93/recover-worker77-for92.sh",
+    "helperSha256": "036ea07febab77c031f0ebcee81a39a26b99cfd2a9050ea01d13157dbba7954a",
+    "localChecks": {
+      "bashSyntax": "PASS",
+      "shellcheckVersion": "0.11.0",
+      "shellcheck": "PASS",
+      "controlTraceProfile": "EXPLICITLY_ADAPTED_LINUX_PROC_TMUX_UID_SIGNALS_AND_INSTALLER_HANDOFF",
+      "controlTracePassed": 14,
+      "actualArchiveAndWorkerHashChecks": true,
+      "traceEvidence": "artifacts/rollout92-20261228/recovery-control-traces.json"
+    },
+    "uploadedToWindows": true,
+    "targetExecuted": true,
+    "coreArchive92Rebuilt": false,
+    "windowsUploadEvidence": "Existing Chrome Remote Desktop file control accepted helper5782 bytes and checksum92 bytes; client reports upload completed, files on remote Desktop. Target SCP/hash pending.",
+    "targetResult": "ADMIN_PROMPT_UNAVAILABLE_BEFORE_SIGNALS_OR_RECOVERY_WORKER_START",
+    "targetChecksum": "HELPER_ORIGINAL_DEPLOY_HELPER_ORIGINAL_WORKER_AND_PACKAGE92_ALL_OK",
+    "targetTmuxError": "can't find pane: =shadow-worker",
+    "processSignalsReached": false,
+    "rootRecoveryWorkerStarted": false,
+    "paneTargetCorrection": {
+      "source": "deploy/core-alerts/recover-worker77-for92.sh",
+      "sourceSha256": "c99590e144e6a59be4a2e4fba24df07eab43f66063f48492b4001646ef23498d",
+      "targetOutput": "/home/admin/recover-worker77-for92-v2.sh",
+      "method": "LIST_AND_VALIDATE_EXACT_ADMIN_PANE_ID_THEN_CAPTURE_THAT_ID",
+      "originalTargetFilePreserved": true,
+      "checks": {
+        "bashSyntax": "PASS",
+        "shellcheck": "PASS",
+        "adaptedControlTraces": 19,
+        "oldBadTargetReproduction": "PASS_EXPECTED_ADMIN_PROMPT_UNAVAILABLE_WITH_NO_SIGNALS",
+        "inlinePatchSuccessChangedInputAndExistingOutput": 3
+      },
+      "evidence": "artifacts/rollout92-20261228/recovery-pane-fix-traces.json",
+      "inlineCommand": "artifacts/rollout92-20261228/apply-pane-fix-command.txt",
+      "targetExecuted": true,
+      "oldFolder93Preserved": true,
+      "core92Rebuilt": false,
+      "targetCorrectionChecksum": "PASSED_AS_OBSERVED_IN_OPERATOR_OUTPUT",
+      "targetResult": "PENDING_SUDO_NOT_STOPPED",
+      "targetRecoveryDirectory": "/home/admin/lmps92-recovery.VU8eP8",
+      "savedContextAndArchiveHashGuards": "ALL_PASSED",
+      "processStopSignalAttempted": true,
+      "cleanupContinueSignal": "CODE_PATH_CALLS_SIGCONT_NO_RESUME_ERROR_REPORTED_CURRENT_STATE_REQUIRES_PS",
+      "sudoInterruptReached": false,
+      "recoveryWorkerStarted": false,
+      "installer92HandoffReached": false
+    },
+    "knownTmuxConflict": {
+      "versionObservedPreviously": "3.4",
+      "officialSource": "https://github.com/tmux/tmux/blob/3.4/server.c#L480-L498",
+      "behavior": "server_child_stopped sends SIGCONT to a pane process stopped by signals other than SIGTTIN/SIGTTOU",
+      "affectedCode": [
+        "deploy/core-alerts/recover-worker77-for92.sh direct pane SIGSTOP",
+        "deploy/core-alerts/trainer-hold.py stop_verified(shell)"
+      ],
+      "state": "OPERATIONS94_CORRECTION_PREPARED_UPLOADED_TARGET_EXECUTION_PENDING",
+      "remainingEvidence": "Actual sudo/trainer/child process states and native pause/recovery verification"
+    },
+    "postFailureOperatorPs": {
+      "sudo": {
+        "pid": 3729087,
+        "parent": 2555986,
+        "stat": "Ss+",
+        "wchan": "wait_woken",
+        "comm": "sudo"
+      },
+      "legacyTrainer": {
+        "pid": 1166573,
+        "parent": 3839830,
+        "stat": "Ss+",
+        "wchan": "do_wait",
+        "comm": "bash"
+      },
+      "idleSleep": {
+        "pid": 3347764,
+        "parent": 1166573,
+        "stat": "S+",
+        "wchan": "hrtimer_nanosleep",
+        "comm": "sleep"
+      },
+      "source": "ACTUAL_OPERATOR_SUPPLIED_PS_OUTPUT",
+      "operatorTimestampProvided": false
+    },
+    "operations94": {
+      "contract": "lmps-operations94-delivery-v1",
+      "createdAtUtc": "2026-12-28T02:34:44.666077+00:00",
+      "path": "/Users/macbookpro/Downloads/2/94/recover-and-install92-v3.sh",
+      "sha256": "86245507ee213cfe9c2e1825f55a3ced9ce49a20d9bc5fa0699a6d553770dcbf",
+      "bytes": 10918,
+      "payloadSha256": "302f2cdbcbc50cec7f9df80deb8e6aa90759afda0ce6b926882dfa0a4e7be95c",
+      "payloadBytes": 7426,
+      "payloadFiles": {
+        "recover-worker77-for92.sh": "863fe7e7ca960d81c5e147839882ed1e186eaaf004b7b062d614b637865afd45",
+        "trainer-hold.py": "00ab3c393a36de528423e77bad389388a247f6dfe46349f68d377b495c43934c",
+        "interrupt-pending-sudo.py": "1f64413282bc3d4dcb90c3a3756a146bdb6fcfc4f69f09b9cbd4af3bb918df67",
+        "correct-bundle-operations.py": "139012e078e41a2857d9c0657395b633f666d6bbd0b38c94becd6d2209bbf1d7",
+        "OPERATIONS94.patch": "04c759f81d3dd1dd33b01a3bcfcb605af86bea421214745366522c0959d8ee9c",
+        "LOCAL_VERIFICATION.json": "8a9f4727460a659e1409d8c7d17eb8ac179e9e8cdbcfa977193b1927ad4a2a89",
+        "README.md": "a9b2f07d1b46fe361d3faeff79fb989fe7ed12ab9dd4ff812147c5ca41ab37e3",
+        "SHA256SUMS": "69b0321197774f7412f209d20f131e4b1f29052a9df87d6bbe92730858848ad4"
+      },
+      "reusesCore92Sha256": "b9d20b83a0fee87a8d80c9360e94ad77deffcd9db1446e5fe10dedf3a3e60ee7",
+      "oldPacket93Preserved": true,
+      "uploadedToWindows": true,
+      "targetExecuted": true,
+      "windowsTransferEvidence": "Chrome Remote Desktop accepted script10918 bytes/checksum94 bytes and reported upload complete to remote Desktop. App01 SCP/hash still pending.",
+      "targetResult": "RECOVERY_WORKER_EXITED_BEFORE_INSTALLER92_HANDOFF",
+      "targetOperationsDirectory": "/home/admin/lmps94-ops.Zgeb6t",
+      "targetRecoveryDirectory": "/home/admin/lmps92-recovery.5bUWQ7",
+      "observedTargetStages": {
+        "standaloneChecksum": "PASS",
+        "embeddedPayloadChecksum": "PASS",
+        "originalSavedHelperAndWorkerChecksums": "PASS",
+        "originalCore92Checksum": "PASS",
+        "freshOperationsCorrection": "PASS",
+        "legacyTrainerIdleCheck": "PASS_READ_ONLY_NO_HOLD",
+        "pidfdSudoCancellation": "PASS_ACTUAL_LINUX_SUDO_EXIT_CONFIRMED",
+        "savedWorkerStart": "ATTEMPTED_EXITED_BEFORE_STABLE_DIRECT_EXECUTABLE_VERIFICATION",
+        "installer92Handoff": false,
+        "legacyTrainerHeld": false,
+        "newCoreActivated": false,
+        "portalRestartedByThisAttempt": false
+      },
+      "remainingRootCause": "CONFIRMED_EXPIRED_OBSERVATION_CONFIGURATION_RENEWAL_CUTOVER_REQUIRED",
+      "startupLogDiagnostic": {
+        "source": "ACTUAL_OPERATOR_READ_ONLY_OUTPUT",
+        "logBytes": 54,
+        "errorCodes": [
+          "INVALID_OBSERVATION_CONFIGURATION"
+        ],
+        "meaning": "Generic configuration validation failure; specific failing field/expiry/file/key/environment condition not yet identified."
+      },
+      "configurationMetadata": {
+        "source": "ACTUAL_OPERATOR_READ_ONLY_OUTPUT",
+        "configRegular": true,
+        "configPrivate": true,
+        "directoryPrivate": true,
+        "serverUtc": "2026-12-28T02:51:28.012795+00:00",
+        "expiresUtc": "2026-12-28T00:46:30.410040+00:00",
+        "expired": true,
+        "savedEnvShadow": true,
+        "configShadowMode": true,
+        "keyFilesMetadataOk": true,
+        "fullKeyAndConfigurationValidation": "NOT_CLAIMED_METADATA_ONLY"
+      }
+    }
+  },
+  "renewalReview": {
+    "existingHelper": "deploy/observations/renew-scope.sh",
+    "existingDurationCeilingDays": 7,
+    "legacyHelperDirectExecutionSuitable": false,
+    "reasons": [
+      "Existing helper assumes two specific Docker workers and refuses an evaluator; actual current topology needs review.",
+      "Helper does not renew current shadow-rule binding/cursor or integrate the corrected root worker/Portal rollout.",
+      "expiresAt participates in configuration identity; JSON-only edits desynchronize registered scope.",
+      "Shadow configure defaults to now/event0, so direct use risks skipping retained unprocessed observations; preserve exact cursor tuple deliberately."
+    ],
+    "newDurationSelection": "OWNER_EXPLICIT_7_DAYS_SAME_MEMBERS_AND_ALERT_ONLY_MODE",
+    "requiredReadOnlyProbe": [
+      "docker inventory filtered to lmps- names/status/images",
+      "metadata only of existing admin.env/runtime.env",
+      "root tmux session/process/dead inventory"
+    ],
+    "durationDays": 7,
+    "authorizationSource": "Owner async reply: 7 \u0e27\u0e31\u0e19\u0e15\u0e32\u0e21\u0e40\u0e14\u0e34\u0e21",
+    "operatorTopology": {
+      "containers": [
+        {
+          "name": "lmps-waha-gateway",
+          "status": "Up 2 days",
+          "image": "devlikeapro/waha:latest"
+        },
+        {
+          "name": "lmps-observation-consumer",
+          "status": "Exited (1) 2 hours ago",
+          "image": "lmps-observation:budgetfair-20261221T052957Z"
+        },
+        {
+          "name": "lmps-volume-evaluation",
+          "status": "Restarting (1) 52 seconds ago",
+          "image": "lmps-observation:evaluation-20261221T004147Z"
+        },
+        {
+          "name": "lmps-source-preparation",
+          "status": "Restarting (1) 51 seconds ago",
+          "image": "lmps-observation:processing-20261220T140119Z"
+        }
+      ],
+      "historicalBackupConsumers": "Two exited backup containers reported; preserve them.",
+      "protectedEnvFiles": [
+        {
+          "path": "/home/admin/fraud_observation/admin.env",
+          "mode": "600",
+          "owner": "0:0"
+        },
+        {
+          "path": "/home/admin/fraud_observation/runtime.env",
+          "mode": "600",
+          "owner": "0:0"
+        }
+      ],
+      "rootTmux": [
+        {
+          "session": "ai-trainer",
+          "pid": 1166573,
+          "command": "bash",
+          "dead": false
+        },
+        {
+          "session": "cf-tunnel",
+          "pid": 1196658,
+          "command": "cloudflared",
+          "dead": false
+        },
+        {
+          "session": "core-history-loop",
+          "pid": 1725252,
+          "command": "bash",
+          "dead": false
+        },
+        {
+          "session": "portal-live",
+          "pid": 1611066,
+          "command": "node",
+          "dead": false
+        }
+      ],
+      "rootShadowWorkerSessionReported": false,
+      "source": "ACTUAL_OWNER_PS_DOCKER_STAT_TMUX_OUTPUT"
+    },
+    "readOnlyDbProbe": {
+      "sourcePath": "/private/tmp/lmps-mariadb-paged35/artifacts/rollout94-20261228/inspect-renewal-db.py",
+      "sha256": "8bd68029b05ca2be2a9a1e9b1f533aa0add8761ff93137e573331be2a80abfd7",
+      "bytes": 6845,
+      "checks": {
+        "profile": "NATIVE_MACOS_POSTGRESQL_SQL_WITH_ADAPTED_MINIMAL_SCHEMA_PORT_AND_SYNTHETIC_SCOPE",
+        "checks": [
+          "container-projection-and-secret-redaction-adapted-native-docker-cli-output",
+          "actual-native-pg-query-with-explicitly-adapted-minimal-metadata-tables-and-port",
+          "actual-native-read-only-transaction-rejects-injected-write",
+          "private-connection-error-details-withheld"
+        ],
+        "targetDbAccess": false
+      },
+      "transport": "CHROME_REMOTE_DESKTOP_CLIENT_ACCEPTED_SCRIPT_AND_CHECKSUM_AND_REPORTED_UPLOAD_COMPLETE_TO_WINDOWS_DESKTOP",
+      "targetExecuted": true,
+      "prints": "Fixed metadata JSON/SQLSTATE only; no connection strings, login names, config member values, policy bodies or key material.",
+      "bounds": "Loopback127.0.0.1:5432 approved database only, primary, repeatable-read READ ONLY,10s statement/1s lock timeout,18s psql timeout,5s per local Docker inspect.",
+      "sensitiveInputHandling": "Existing root admin.env URI is parsed without shell evaluation and credentials passed only via isolated libpq process environment. Docker full inspect stays in memory and is projected to fixed booleans/image names.",
+      "targetResult": {
+        "db_utc": "2026-12-28T03:06:54.26757+00:00",
+        "read_only_transaction": true,
+        "writer": true,
+        "scope_found": true,
+        "principal_enabled": true,
+        "scope_expired": true,
+        "registered_expires_utc": "2026-12-28T00:46:30.41004+00:00",
+        "same_members_and_mode": true,
+        "admin_can_register": true,
+        "admin_can_rebind_shadow": true,
+        "shadow_bound": true,
+        "shadow_policy_present": true,
+        "shadow_policy_same_scope": true,
+        "shadow_cursor_present": true,
+        "shadow_last_observed_at": "2026-12-28T00:46:23.804313+00:00",
+        "shadow_last_event_id": 7612066,
+        "old_shadow_backlog_exists": false,
+        "evaluation_bound": true,
+        "evaluation_has_policy": false,
+        "evaluation_policy_expired": null,
+        "evaluation_last_minute": "2026-12-28T00:46:00+00:00",
+        "normalization_bound": true,
+        "normalization_has_mapping": false,
+        "normalization_mapping_expired": null,
+        "allThreeContainerInspectionGuards": true,
+        "source": "ACTUAL_OPERATOR_JSON"
+      }
+    },
+    "operations95": {
+      "contract": "lmps-operations95-delivery-v1",
+      "createdAtUtc": "2026-12-28T03:35:51.839041+00:00",
+      "path": "/Users/macbookpro/Downloads/2/95/renew-core-and-install92-7d.sh",
+      "sha256": "980b0c859b2a688dfc3c9d88dddc8dcd556c461b299f44f709b5a2e3ac3e1828",
+      "bytes": 25794,
+      "payloadSha256": "cb5dccc35bf38ed2087bfbcffff42d353219be5dea507b386277acec19eed657",
+      "payloadBytes": 18432,
+      "payloadFiles": {
+        "renew-and-install92.py": "f47f6aa0beca8ea24186a3942cc794067ac7b932cf36b50e8a8996cbf17783e8",
+        "correct-bundle-operations.py": "139012e078e41a2857d9c0657395b633f666d6bbd0b38c94becd6d2209bbf1d7",
+        "trainer-hold.py": "00ab3c393a36de528423e77bad389388a247f6dfe46349f68d377b495c43934c",
+        "OPERATIONS94.patch": "04c759f81d3dd1dd33b01a3bcfcb605af86bea421214745366522c0959d8ee9c",
+        "LOCAL_VERIFICATION.json": "9ec0a6e22909b58037230a7e39bec8a155e2f6b3c253fb590757a1e2282e0c35",
+        "README.md": "9dcbe63a4a35990e833ec2700182589c5f81fe3a8fee96e9d3d04d9eeac66b41",
+        "SHA256SUMS": "7c8fc77e6b125a6fc18a5893faa223a1173757c209eedd1df35c531e24ec86f0"
+      },
+      "reusesCore92Sha256": "b9d20b83a0fee87a8d80c9360e94ad77deffcd9db1446e5fe10dedf3a3e60ee7",
+      "priorPacketsPreserved": [
+        92,
+        93,
+        94
+      ],
+      "localChecks": {
+        "contract": "lmps-operations95-local-verification-v1",
+        "checks": {
+          "nativeShadowBinding": {
+            "profile": "NATIVE_MAC_POSTGRESQL_ORIGINAL_OBSERVATION_PROCESSING_SHADOW_TABLE_SQL_WITH_ADAPTED_SYNTHETIC_IDS_AND_DEFERRED_UNUSED_FUNCTION_BODY_VALIDATION",
+            "checks": [
+              "success-resume",
+              "backlog",
+              "scope-key-change",
+              "policy-drift",
+              "cursor-drift",
+              "lease-mismatch",
+              "advanced-new-stream"
+            ],
+            "oldRowsPreserved": true,
+            "exactDecimalPolicyAndRawHashesPreserved": true,
+            "unchangedProductionSQLFiles": true,
+            "targetActions": false
+          },
+          "adaptedWholeLifecycle": {
+            "profile": "ADAPTED_LINUX_UID_PROC_DOCKER_GO_ACTIONS_SQL_AND_EXEC_HANDOFF_WITH_NATIVE_PRIVATE_FILE_IO_AND_REAL_ORIGINAL_ARCHIVE_HASHES",
+            "checks": [
+              "success",
+              "configure-failure",
+              "binding-commit-uncertain",
+              "publication-ack-lost",
+              "source-readiness-failure",
+              "worker-recovery-failure",
+              "container-id-drift",
+              "candidate-drift"
+            ],
+            "realSourceRoleOrDatabaseActions": false
+          },
+          "nativeGoConfigurationAndCursor": {
+            "profile": "NATIVE_MAC_GO_ACTUAL_OBSERVATIONS_LOAD_AND_STANDARD_TIMESTAMP_DECODER_SYNTHETIC_CONFIG",
+            "checks": [
+              "PASS actual Go Load accepts private selected seven-day config",
+              "PASS actual Go Load still rejects expired scope",
+              "PASS actual Go time decoder accepts new-scope cursor origin"
+            ],
+            "targetExecution": false
+          },
+          "nativeOwnedProcessesPrivateFilesAndOfflineEndpoints": {
+            "profile": "NATIVE_MACOS_OWNED_PROCESS_CANCELLATION_AND_PRIVATE_FILE_IO_PLUS_OFFLINE_ENDPOINT_VALIDATION",
+            "checks": [
+              "native-owned-command-child-reaped-timeout",
+              "native-owned-command-child-reaped-interrupt",
+              "native-journal-replacement-retains-orphan-and-private-mode",
+              "six-unapproved-endpoint-forms-rejected-without-connection",
+              "approved-uri-decoded-only-into-sealed-libpq-environment"
+            ],
+            "actualServiceSignals": false
+          }
+        },
+        "actualApp01Execution": "PENDING",
+        "targetServicesTouched": false,
+        "reusedOperations94TrainerEvidence": {
+          "profile": "NATIVE_MACOS_BASH_SLEEP_SIGNALS_NOT_LINUX_TMUX",
+          "checks": [
+            "NATIVE_MAC_BASH_STAYS_WAITING_ON_STOPPED_SLEEP_BEYOND_SLEEP_DEADLINE",
+            "NATIVE_MAC_CHILD_CONTINUES_AND_BASH_ADVANCES_AFTER_RESUME"
+          ]
+        },
+        "syntax": {
+          "pythonAst": "PASS",
+          "ruff": "PASS",
+          "standaloneBash": "PASS",
+          "shellcheck": "PASS_0.11.0"
+        }
+      },
+      "uploadedToWindows": true,
+      "targetExecuted": true,
+      "approvedDurationDays": 7,
+      "automaticRenewalInstalled": false,
+      "sourceWorktree": "/private/tmp/lmps-mariadb-paged35",
+      "sourceHelperSha256": "f47f6aa0beca8ea24186a3942cc794067ac7b932cf36b50e8a8996cbf17783e8",
+      "windowsTransferEvidence": "Existing Chrome Remote Desktop file control accepted standalone script25794 bytes and checksum97 bytes, then reported upload complete to remote device Desktop. App01 SCP/checksum/execution remain pending.",
+      "targetOperationsDirectory": "/home/admin/lmps95-ops.OQvhMQ",
+      "targetRenewalDirectory": "/home/admin/lmps95-renewal.k7ie4897",
+      "targetInstallerSource": "/home/admin/lmps95-renewal.k7ie4897/core92.70y_b8pl",
+      "targetAttemptRelease": "/home/admin/lmps-core-alerts.E2AmTI",
+      "targetResult": "SCOPE_RENEWAL_AND_SOURCE_RECOVERY_PASSED_CORE92_DEPLOY_FAILED_PREVIOUS_RELEASE_RESTORED",
+      "actualStages": {
+        "embeddedChecksum": "PASS",
+        "sameScopeConfigureActions": "ALL_FIVE_PASSED",
+        "shadowPolicyBindingAndNewStream": "PASS",
+        "newScopePublished": true,
+        "originalThreeContainerReadiness": "ALL_PASSED",
+        "savedRootWorkerFreshCurrentScopeHeartbeat": "PASSED_BEFORE_INSTALLER_HANDOFF",
+        "safePortalHealth": "PASS_BEFORE_HANDOFF",
+        "rollbackSnapshots": "PASS",
+        "legacyIdleTrainerSleepHold": "PASS_ACTUAL_LINUX",
+        "installerAfterHold": "FAILED_EXACT_STAGE_NOT_EMITTED",
+        "automaticRollback": "PREVIOUS_RELEASE_RESTORED_AS_REPORTED_BY_INSTALLER",
+        "newCoreAccepted": false,
+        "currentScopeRenewalRetained": true
+      },
+      "doNotRerun": "Do not rerun the renewal wrapper/--apply/--resume: scope publication and installer handoff already completed. Inspect the exact failed release and restored sessions first. Never restore expired config."
+    }
+  },
+  "restoredPublicHealth": {
+    "source": "ACTUAL_CURL_EXISTING_OWNER_SUPPLIED_PORTAL_URL_AFTER_OPERATOR_FAILURE",
+    "state": "AVAILABLE",
+    "alertMode": "HIGH_RISK_ALERT_ONLY",
+    "shadowEngineState": "AVAILABLE",
+    "runtimeReady": true,
+    "lastObservedAt": "2026-12-28T00:51:18.104878Z",
+    "lastEventId": 7614522,
+    "evaluatedTotal": 2089,
+    "alertsTotal": 0,
+    "scoringEnabled": false,
+    "dispatchEnabled": false,
+    "blockingEnabled": false,
+    "productionReady": false,
+    "limit": "Policy/cursor readiness is not a fresh heartbeat or proof of Core92 activation. Current direct restored PID/candidate stage still requires target inspection."
+  },
+  "postRollbackReadOnlyOwnerResult": {
+    "source": "ACTUAL_OPERATOR_SUPPLIED_TMUX_AND_PROJECTED_PRIVATE_METADATA",
+    "rootSessions": [
+      {
+        "name": "ai-trainer",
+        "pid": 1166573,
+        "command": "bash",
+        "dead": false
+      },
+      {
+        "name": "cf-tunnel",
+        "pid": 1196658,
+        "command": "cloudflared",
+        "dead": false
+      },
+      {
+        "name": "core-history-loop",
+        "pid": 1725252,
+        "command": "bash",
+        "dead": false
+      },
+      {
+        "name": "portal-live",
+        "pid": 3688260,
+        "command": "node",
+        "dead": false
+      },
+      {
+        "name": "shadow-worker",
+        "pid": 3688256,
+        "command": "fraud-worker-linux-amd64",
+        "dead": false
+      }
+    ],
+    "heldTrainerStatus": "RESUMED",
+    "candidateFiles": {
+      "status.json": false,
+      "progress.log": false,
+      "cycles.jsonl": false
+    },
+    "meaning": "Restored root worker/Portal panes and explicit resumed trainer confirmed. Candidate files absent do not locate the exact failing command or prove controller was never attempted."
+  },
+  "operations96": {
+    "contract": "lmps-operations96-delivery-v1",
+    "createdAtUtc": "2026-12-28T03:50:12.231653+00:00",
+    "path": "/Users/macbookpro/Downloads/2/96/retry-core92-with-logs.sh",
+    "sha256": "16d1932e64a55f61fd9428788143a98f2c42377d2685a5458cb4c91cbba30a35",
+    "bytes": 19461,
+    "payloadSha256": "98db2ac68e3ece781afede10765539f373cc199736fd69be275754e9b65fce33",
+    "payloadFiles": {
+      "retry-core92-with-logs.py": "87e4ebb81f245ac358cf429becaa31d9870c8a07db170c47f447fe9fc5cc9fe9",
+      "install-core-alerts.sh": "8163d0fb6ec5dbe395da785ca9714748a14fe42e1decc0232e6cdd0e36ffa85a",
+      "correct-bundle-operations.py": "139012e078e41a2857d9c0657395b633f666d6bbd0b38c94becd6d2209bbf1d7",
+      "trainer-hold.py": "00ab3c393a36de528423e77bad389388a247f6dfe46349f68d377b495c43934c",
+      "OPERATIONS94.patch": "04c759f81d3dd1dd33b01a3bcfcb605af86bea421214745366522c0959d8ee9c",
+      "OPERATIONS96.patch": "91e3526eae5f5b0421844651a96e01497c6c4aef53ac776a9f5cfad6656cf008",
+      "LOCAL_VERIFICATION.json": "0d4c39116928e7a2a928f610cd67e1f8b8b9b63299e39ae7c52ece82b1acf67b",
+      "README.md": "6d157bc3f1185443a52ddc4591324df5146c58ccbebff61cd8da4014c8beb6ad",
+      "SHA256SUMS": "905d16169abaf8013b880ad59d494372df724cfc22cfbdff5735525917da8f1f"
+    },
+    "verification": {
+      "contract": "lmps-operations96-local-verification-v1",
+      "checks": {
+        "nativeBashFailureAndLogs": {
+          "profile": "NATIVE_MAC_BASH_ERR_TRAPS_STAGE_LOGGING_PRIVATE_LOG_REDIRECTION_AND_FILE_SNAPSHOTS_WITH_EXPLICITLY_ADAPTED_TMUX_PROC_TRAINER_AND_SERVICE_COMMANDS",
+          "checks": [
+            "success-keeps-held-trainer-and-three-private-native-process-logs",
+            "failure-stage-code-line-private-snapshot-and-original-recovery-hold-trainer",
+            "failure-stage-code-line-private-snapshot-and-original-recovery-stop-previous-portal",
+            "failure-stage-code-line-private-snapshot-and-original-recovery-stop-previous-worker",
+            "failure-stage-code-line-private-snapshot-and-original-recovery-start-new-worker",
+            "failure-stage-code-line-private-snapshot-and-original-recovery-start-new-portal",
+            "failure-stage-code-line-private-snapshot-and-original-recovery-wait-new-health",
+            "failure-stage-code-line-private-snapshot-and-original-recovery-start-candidate-controller",
+            "failure-stage-code-line-private-snapshot-and-original-recovery-verify-candidate-controller"
+          ],
+          "actualServicesTouched": false
+        },
+        "nativeReleasePreparationAndGuards": {
+          "profile": "NATIVE_MAC_ORIGINAL_CORE92_EXTRACTION_HASH_MANIFEST_TRAINER_AND_INSTALLER_DELTA_WITH_EXPLICITLY_ADAPTED_LINUX_UID_PATH_GUARDS_AND_EXEC_HANDOFF",
+          "checks": [
+            "success",
+            "incomplete-renewal",
+            "scope-drift",
+            "expired-scope",
+            "public-config",
+            "payload-drift",
+            "archive-drift"
+          ],
+          "scopeConfigAndJournalUnchanged": true,
+          "newWorkerOrBackendBuild": false,
+          "actualLinuxInstallerExecuted": false
+        }
+      },
+      "actualApp01Retry": "PENDING",
+      "actualFailureCause": "UNKNOWN_ORIGINAL_INSTALLER_DID_NOT_RECORD_STAGE",
+      "syntax": {
+        "bash": "PASS",
+        "shellcheck": "PASS_0.11.0",
+        "pythonAst": "PASS",
+        "ruff": "PASS"
+      }
+    },
+    "originalCore92Rebuilt": false,
+    "scopeRenewalRepeated": false,
+    "uploadedToWindows": true,
+    "targetExecuted": true,
+    "sourceWorktree": "/private/tmp/lmps-mariadb-paged35",
+    "windowsTransferEvidence": "Existing Chrome Remote Desktop file control accepted script19461 bytes/checksum92 bytes and reported upload complete to the remote Windows Desktop. Target SCP/checksum/run pending.",
+    "targetResult": "CORE_ALERT_UPGRADE_RUNNING_HEALTH_ALERT_ONLY_AND_CANDIDATE_CONTROLLER_IDENTITY_PASSED",
+    "targetOperationsDirectory": "/home/admin/lmps96-ops.EvEMt3",
+    "targetPreparedSource": "/home/admin/lmps96-ops.EvEMt3/core92",
+    "targetRelease": "/home/admin/lmps-core-alerts.XP2fRq",
+    "candidateStateDirectory": "/home/admin/lmps_portal_state/core-candidates",
+    "scopeExpiresAtUtc": "2027-01-04T03:40:11.090011+00:00",
+    "targetStageSequence": [
+      "hold-trainer",
+      "stop-previous-portal",
+      "stop-previous-worker",
+      "start-new-worker",
+      "start-new-portal",
+      "wait-new-health",
+      "start-candidate-controller",
+      "verify-candidate-controller",
+      "running"
+    ],
+    "automaticModelActivation": false,
+    "candidateIntervalSeconds": 21600,
+    "candidateFirstCycleResult": {
+      "source": "ACTUAL_OWNER_SUPPLIED_STATUS_JSON_AND_PROGRESS_SCREENSHOT",
+      "contract": "lmps-core-candidate-cycle-v1",
+      "startedAtUtc": "2026-12-28T03:59:12.041889+00:00",
+      "completedAtUtc": "2026-12-28T03:59:25.671822+00:00",
+      "automaticActivation": false,
+      "stages": [
+        {
+          "action": "train-ai-model",
+          "exitCode": 0,
+          "reason": ""
+        },
+        {
+          "action": "train-graph-risk",
+          "exitCode": 0,
+          "reason": ""
+        },
+        {
+          "action": "train-quality-check",
+          "exitCode": 0,
+          "reason": ""
+        }
+      ],
+      "status": "CANDIDATES_READY_FOR_REVIEW",
+      "candidateStateDirectory": "/home/admin/lmps_portal_state/core-candidates",
+      "exactCycleDirectory": "Read the actual status.json.directory; no suffix guessed from the screenshot.",
+      "nextCycleApproximateUtc": "2026-12-28T09:59:25Z",
+      "readinessLimit": "Controller state is based on three exit codes only. Actual report readiness/row counts/graph seeds/drift/rollback/proxy status and model adoption are not established by exitCode0.",
+      "reportReview": {
+        "source": "ACTUAL_OWNER_PROJECTED_ACTION_STDOUT_REPORTS",
+        "ml": {
+          "code": "CHECKS_PASSED",
+          "ready": true,
+          "trainingRows": 14364,
+          "selectedRows": 14364,
+          "selectedHistoricalRowsProjected": null,
+          "selectedHistoricalRowsMeaning": "Zero omitted by Go omitempty, then rendered null by the projection.",
+          "selectionMethod": "LATEST_EVENT_TIME_V1"
+        },
+        "graph": {
+          "code": "CHECKS_PASSED",
+          "ready": true,
+          "nodesIndexed": 750454,
+          "edgesIndexed": 742317,
+          "seedCount": 209
+        },
+        "quality": {
+          "code": "CHECKS_PASSED",
+          "liveRows": 14374,
+          "historicalRows": 0,
+          "driftStatus": "INSUFFICIENT_LIVE_DATA",
+          "autoRollbackTriggered": false,
+          "rollbackSucceeded": false,
+          "supervisedStatus": "PROXY_CHALLENGER_ONLY",
+          "labelBasis": "ENTITY_AND_RULE_PROXY",
+          "fraudAccuracyEstablished": false
+        },
+        "sourceReview": {
+          "driftGuard": "Requires >=100 PopulationSample rows with positive LogAmountLak in each historical/live group; liveRows counts a broader set. historicalRows0 suffices to prevent comparison.",
+          "rollbackMeaning": "Not triggered; false rollbackSucceeded is default/not applicable, not a failed deployment rollback.",
+          "historicalInput": "Selected ML historical-method snapshots are zero. Could be absent or excluded legacy-method input; actual directory metadata has not been read. Graph can independently use the retained baseline.",
+          "graphSeedMeaning": "Risk seeds can derive from rules/entity feedback;209 is not a confirmed fraud-account count.",
+          "activation": "Candidate artifacts are not automatically adopted. Existing serving models remain unchanged."
+        }
+      },
+      "operatorScreenshot": {
+        "path": "artifacts/rollout96-20261228/actual-first-candidate-cycle.png",
+        "sha256": "4fbc4554f270a078312b4db836a2946e36fe0d06704e54f7a83ab289e410ee1f"
+      }
+    },
+    "legacyTrainer": "INSTALLER_REPORTS_HELD_IN_MEMORY_FOR_ROLLBACK_DO_NOT_RESUME_WHILE_NEW_CONTROLLER_SERVES",
+    "duplicateSession": "SECOND_CREATE_REFUSED_EXISTING_CORE_ROLLOUT96_SESSION_RETAINED_SUCCESS_OUTPUT_READ_FROM_IT",
+    "operatorScreenshot": {
+      "path": "artifacts/rollout96-20261228/actual-core92-running.png",
+      "sha256": "91b8b1de357fef29d0bb8fb524ea370ed942bf411c3000e43510af686510d160",
+      "source": "ACTUAL_USER_SUPPLIED_SCREENSHOT"
+    },
+    "previousFailureCause": "UNRESOLVED_OLD_ATTEMPT_DID_NOT_RECORD_STAGE_SUCCESSFUL_DIAGNOSTIC_RETRY_DOES_NOT_IDENTIFY_ORIGINAL_CAUSE"
+  },
+  "postInstallHealth": {
+    "observedAtUtc": "2026-12-28T04:00:27.612152+00:00",
+    "source": "ACTUAL_CURL_EXISTING_OWNER_SUPPLIED_PORTAL_URL_AFTER_SUCCESSFUL_OPERATOR_INSTALL",
+    "contract": "lmps-portal-health-v1",
+    "state": "AVAILABLE",
+    "alertMode": "HIGH_RISK_ALERT_ONLY",
+    "shadowEngineState": "AVAILABLE",
+    "runtime": {
+      "ready": true,
+      "lastObservedAt": "2026-12-28T01:30:16.209774Z",
+      "lastEventId": 7636679,
+      "evaluatedTotal": 20597,
+      "alertsTotal": 7,
+      "suppressedTotal": 2
+    },
+    "safety": {
+      "scoringEnabled": false,
+      "dispatchEnabled": false,
+      "blockingEnabled": false,
+      "productionReady": false
+    }
+  },
+  "alertEvidenceAccuracyDesign": {
+    "source": "OWNER_REQUEST_HOW_TO_IMPLEMENT_MORE_ACCURATE_EVIDENCE_BACKED_RISK_ALERTS",
+    "status": "PROPOSAL_ONLY_NO_CODE_OR_TARGET_POLICY_CHANGE",
+    "plan": "Plan/ALERT_EVIDENCE_ACCURACY_IMPLEMENTATION.md",
+    "planSha256": "bad6b773f188cb7bc7fb25c09eef178b1d4865fce376bab9afd6c570565eb2f6",
+    "findings": {
+      "persistedShadowScore": "CHECK(score=100); commit and outbox explicitly write100 in unchanged shadow_rules.sql. This is not actual computed decision score/probability.",
+      "messageFallback": "whatsapp-waha.ts defaults missing alert.score to100 and displays score/100.",
+      "actualDecisionScore": "Calculated in worker; latest committed decision file has real score/components but is not a durable all-alert ledger.",
+      "correlatedProxySignals": "Supervised proxy can use >=2 matched rules, and fusion combines shared feature sources; neither establishes independent evidence or confirmed fraud.",
+      "dataGap": "Actual ML selected no compatible historical-method snapshots; quality reference population rows0."
+    },
+    "priorityOrder": [
+      "Truthful actual score type/availability and per-alert evidence transport/display; no eligibility change.",
+      "Inspect historical inputs/old loop, regenerate compatible isolated current-scope snapshots where justified, and wire reviewed candidate inputs.",
+      "Add per-rule readiness/evidence-family assessment in observation; preserve critical handling, cooldown/commit/outbox correctness.",
+      "Chronological scenario/operational comparisons and independent outcome evaluation when available.",
+      "Separate reviewed model/routing adoption with rollback."
+    ],
+    "bankWorkflow": "DEFERRED",
+    "liveChanges": false,
+    "newPackageBuilt": false,
+    "immutableSQLModified": false,
+    "externalMethodReferences": [
+      "https://scikit-learn.org/stable/modules/calibration.html",
+      "https://scikit-learn.org/stable/modules/model_evaluation.html#precision-recall-f-measure-metrics"
+    ]
+  },
+  "githubCoordination": {
+    "authorizedByOwner": true,
+    "twoWindowsProfilesProvided": true,
+    "mode": "MAC_COORDINATOR_WINDOWS_A_IMPLEMENT_WINDOWS_B_READ_ONLY_REVIEW_THEN_SWAP",
+    "repo": "callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System",
+    "public": true,
+    "integrationBranch": "core/mariadb-paged35",
+    "issue": "https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1",
+    "initialRemoteSha": "545e1408e4d4aa4cbc5cd36786d0cb9d09b3db97",
+    "sourcePush": "PENDING",
+    "windowsAcknowledgements": "PENDING_NOT_INFERRED_FROM_OPEN_TUI_SCREENSHOTS",
+    "task": "WIN-01",
+    "secretPublicationReview": "No candidate secret patterns in40 initial changed/new files; raw artifacts/models/private env excluded. Not a historical repo audit.",
+    "checks": {
+      "gitDiffCheck": "PASS",
+      "existingGoObservationsAndWorkerTests": "PASS",
+      "operationsShellcheck": "PASS",
+      "operationsAndControllerPythonSyntax": "PASS"
+    },
+    "liveDeploymentChangedByCoordination": false
+  }
+}

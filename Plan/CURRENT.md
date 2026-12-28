@@ -1,3 +1,26 @@
+# Current Core status and Windows agent coordination — 28 December 2026
+
+The owner assigned the Mac profile as coordinator and two Windows profiles to alternate implementation and review. Read [GitHub coordination](GITHUB_AGENT_COORDINATION.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1) first. Current source integration branch is `core/mariadb-paged35`; use the exact BASE_COMMIT posted by the coordinator, not a historical transfer SHA.
+
+## Verified current state
+
+- Core92 installed through operations96; actual target output reached running and passed alert-only health plus root candidate-controller identity checks. Existing serving models, frontend, policies and rollback context are preserved.
+- First candidate cycle completed all3 actions. ML trained14364 selected rows; graph750454 nodes/742317 edges/209 risk seeds. Quality has0 eligible historical reference rows; supervised is proxy-only and fraudAccuracyEstablished=false. Candidate activation stays disabled.
+- Scope renewal already completed. Do not rerun recovery/renewal/install commands as part of a source task. Legacy trainer is held for rollback; preserve it and other existing sessions.
+- Source finding: persisted shadow/outbox score100 is a fixed marker, and the WhatsApp message also defaults missing scores to100. Actual computed decision score/evidence must be transported/presented truthfully. Applied SQL must remain immutable.
+
+## Current assignment
+
+WIN-01: WINDOWS_A implements truthful per-alert score/evidence transport and presentation with unchanged eligibility. WINDOWS_B performs independent read-only review. Both post actual ACK/progress/commit findings in Issue1. The coordinator integrates only reviewed source; no deployment or model adoption follows automatically.
+
+After acceptance, WIN-02 swaps the profiles for historical input availability/method and isolated candidate input work. Detailed scope and completion rules are in [the coordination brief](GITHUB_AGENT_COORDINATION.md) and [alert evidence plan](ALERT_EVIDENCE_ACCURACY_IMPLEMENTATION.md). Preserve existing dirty worktrees and owner `apps/fraud-web/`; do not revive old transfer tasks.
+
+Current validation and actual app01 evidence are in [HANDOFF](HANDOFF.md) and [rollout evidence](evidence/2026-12-28-delivery92-rollout-progress.json). Bank integration remains deferred. Original master acceptance is6/147 tasks,0/49 subphases,0/12 phases; original Windows Plan must be read on Windows, and evidence-dependent items must not be guessed.
+
+## Historical Delivery87 snapshot — superseded, do not execute its NEXT instructions
+
+The following is retained as history. Its6/6 capability wording is not current acceptance or established fraud accuracy; its runtime/deploy/transfer assignments are superseded by the status above.
+
 # Current Status — Live Shadow Core (6/6 Intelligence Phases) + MonitorPortal Live Integration (Delivery 87 — 26 December 2026)
 
 ## Runtime & Packaging Matrix

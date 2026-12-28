@@ -22,16 +22,16 @@ var wave1LaoZone = time.FixedZone("UTC+7", 7*3600)
 
 // Real BCEL account/limit/compliance failure codes; deliberately excludes TEMPORARY_DOWN and ITMX infra outages.
 var wave1AbuseResults = map[string]bool{
-	"EXCEED_LITMIT": true,
-	"ACCOUNT_BLOCKED_BY_LAW": true,
-	"ACCOUNT_CLOSED": true,
-	"ACCOUNT_CLASS_NOT_ALLOW": true,
+	"EXCEED_LITMIT":            true,
+	"ACCOUNT_BLOCKED_BY_LAW":   true,
+	"ACCOUNT_CLOSED":           true,
+	"ACCOUNT_CLASS_NOT_ALLOW":  true,
 	"ACCOUNT_STATUS_NOT_ALLOW": true,
-	"MAXIMUM_BALANCE_REACHED": true,
+	"MAXIMUM_BALANCE_REACHED":  true,
 	"0013: The total balance of receiver account is over limit. Max allowed balance.": true,
 	"QR_WAS_PAID_ALREADY": true,
-	"DECLINE": true,
-	"Invalid merchant": true,
+	"DECLINE":             true,
+	"Invalid merchant":    true,
 }
 
 // Wave1Policy holds explicit, reviewed candidate thresholds for the 11 Wave 1 rules.
@@ -154,6 +154,7 @@ func EntityHash(member, account string) string {
 }
 
 type Wave1Decision struct {
+	SuppressionReason  string   `json:"suppressionReason,omitempty"`
 	Score              int      `json:"score"`
 	AlertEligible      bool     `json:"alertEligible"`
 	AlertAction        string   `json:"alertAction"`
@@ -193,18 +194,18 @@ type Wave1Evaluator struct {
 	frozenMedians    map[string]int64
 	frozenKnownPairs map[string]map[string]struct{}
 
-	s60             map[string][]int64
-	s300            map[string][]int64
-	sAbuse300       map[string][]int64
-	sAmt300         map[string][]timedAmt
-	sAmtSum         map[string]int64
-	sFanoutAll300   map[string][]timedKey
-	sFanoutAllCnt   map[string]map[string]int
-	sFanoutP2P300   map[string][]timedKey
-	sFanoutP2PCnt   map[string]map[string]int
-	rFaninP2P3600   map[string][]timedKey
-	rFaninP2PCnt    map[string]map[string]int
-	lastAlertEpoch  map[string]int64
+	s60            map[string][]int64
+	s300           map[string][]int64
+	sAbuse300      map[string][]int64
+	sAmt300        map[string][]timedAmt
+	sAmtSum        map[string]int64
+	sFanoutAll300  map[string][]timedKey
+	sFanoutAllCnt  map[string]map[string]int
+	sFanoutP2P300  map[string][]timedKey
+	sFanoutP2PCnt  map[string]map[string]int
+	rFaninP2P3600  map[string][]timedKey
+	rFaninP2PCnt   map[string]map[string]int
+	lastAlertEpoch map[string]int64
 }
 
 func NewWave1Evaluator(policy *Wave1Policy) *Wave1Evaluator {

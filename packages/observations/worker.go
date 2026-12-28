@@ -352,7 +352,7 @@ func Execute(path, action string) error {
 		if qualPath == "" {
 			qualPath = "/home/admin/lmps_portal_state/core-quality-report.json"
 		}
-		rep, qerr := RunQualityAndSupervisedCycle(featDir, fbPath, supPath, qualPath)
+		rep, qerr := runQualityAndSupervisedCycle(featDir, fbPath, supPath, qualPath, c.id)
 		out := map[string]any{
 			"action": action, "configuration": c.id, "qualityContract": CoreQualityContract,
 			"readOnly": true, "sourceWrites": false, "blockingEnabled": false, "productionReady": false,

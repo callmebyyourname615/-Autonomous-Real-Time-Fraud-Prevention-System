@@ -1,0 +1,91 @@
+--- a/install-core-alerts.sh
++++ b/install-core-alerts.sh
+@@ -5,6 +5,32 @@
+ SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
+ PKG=lmps-core-alerts
+ HEALTH_URL=http://175.3.1.35:8887/api/portal/v1/health
++CURRENT_STAGE=preflight
++
++stage() {
++  CURRENT_STAGE=$1
++  printf 'DEPLOY_STAGE %s\n' "$CURRENT_STAGE"
++  printf '%s\n' "$CURRENT_STAGE" >> "$RECORD/progress.log"
++}
++
++record_failure() {
++  local code=$1 line=$2 name
++  printf '{"stage":"%s","exitCode":%s,"line":%s}\n' \
++    "$CURRENT_STAGE" "$code" "$line" > "$RECORD/failure.json"
++  printf 'DEPLOY_FAILURE stage=%s exit=%s line=%s record=%s\n' \
++    "$CURRENT_STAGE" "$code" "$line" "$RECORD" >&2
++  if [[ -f "$RECORD/health.json" ]]; then
++    cp -- "$RECORD/health.json" "$RECORD/health.at-failure.json" || true
++  fi
++  tmux list-panes -a -F '#S|#{pane_id}|#{pane_pid}|#{pane_dead}|#{pane_current_command}' \
++    > "$RECORD/panes.at-failure.txt" 2>&1 || true
++  for name in shadow-worker portal-live core-candidate-trainer; do
++    if pane_info "$name"; then
++      tmux capture-pane -p -t "$CURRENT_PANE" -S -120 \
++        > "$RECORD/$name.at-failure.log" 2>&1 || true
++    fi
++  done
++}
+ 
+ die() { echo "ERROR: $*" >&2; exit 1; }
+ [[ $(id -u) == 0 ]] || die 'Run with sudo bash.'
+@@ -287,6 +313,7 @@
+ 
+ on_failure() {
+   trap - ERR INT TERM
++  record_failure "$1" "$2" || echo 'Failure snapshot incomplete; continuing rollback.' >&2
+   echo 'DEPLOY FAILED; attempting to restore the previous launchers.' >&2
+   if restore_previous; then
+     echo 'PREVIOUS RELEASE RESTORED. The Core alert upgrade was NOT accepted.' >&2
+@@ -301,28 +328,42 @@
+ fi
+ on_hold_failure() {
+   trap - ERR INT TERM
++  record_failure "$1" "$2" || echo 'Failure snapshot incomplete; continuing trainer recovery.' >&2
+   if ! python3 "$RECORD/trainer-hold.py" resume "$RECORD/held-trainer.json"; then
+     echo "TRAINER RESUME INCOMPLETE. Preserve $RECORD and inspect ai-trainer." >&2
+   fi
+   exit 1
+ }
+-trap on_hold_failure ERR INT TERM
++trap 'on_hold_failure "$?" "$LINENO"' ERR
++trap 'on_hold_failure 130 "$LINENO"' INT
++trap 'on_hold_failure 143 "$LINENO"' TERM
++stage hold-trainer
+ python3 "$RECORD/trainer-hold.py" hold "$RECORD/held-trainer.json"
+-trap on_failure ERR INT TERM
++trap 'on_failure "$?" "$LINENO"' ERR
++trap 'on_failure 130 "$LINENO"' INT
++trap 'on_failure 143 "$LINENO"' TERM
++stage stop-previous-portal
+ stop_session portal-live
++stage stop-previous-worker
+ stop_session shadow-worker
+-printf -v new_worker_cmd 'exec bash %q' "$RECORD/worker.new.sh"
+-printf -v new_portal_cmd 'exec bash %q' "$RECORD/portal.new.sh"
++printf -v new_worker_cmd 'umask 077; exec bash %q >> %q 2>&1' "$RECORD/worker.new.sh" "$RECORD/worker.new.log"
++printf -v new_portal_cmd 'umask 077; exec bash %q >> %q 2>&1' "$RECORD/portal.new.sh" "$RECORD/portal.new.log"
++stage start-new-worker
+ tmux new-session -d -s shadow-worker -c "$DIR" "$new_worker_cmd"
++stage start-new-portal
+ tmux new-session -d -s portal-live -c "$DIR" "$new_portal_cmd"
++stage wait-new-health
+ wait_ready
+-printf -v candidate_cmd 'exec bash %q' "$RECORD/candidate.new.sh"
++printf -v candidate_cmd 'umask 077; exec bash %q >> %q 2>&1' "$RECORD/candidate.new.sh" "$RECORD/candidate.new.log"
++stage start-candidate-controller
+ tmux new-session -d -s core-candidate-trainer -c "$DIR" "$candidate_cmd"
+ sleep 2
++stage verify-candidate-controller
+ pane_info core-candidate-trainer
+ [[ $CURRENT_DEAD == 0 ]]
+ process_token "$CURRENT_PID" core-candidate-trainer >/dev/null
+ trap - ERR INT TERM
++stage running
+ echo "CORE ALERT UPGRADE RUNNING; Core health/ALERT_ONLY checks passed: http://175.3.1.35:8887"
+ echo 'Candidate training runs every six hours; automatic model activation is disabled.'
+ echo "Candidate status/log directory: $(cat "$RECORD/candidate-state.txt")"

@@ -22,12 +22,12 @@ const (
 // BehavioralFingerprintV2 extends Wave2BaselineSnapshot with per-account 24h clock histograms,
 // p95 amount quantiles, known cross-bank corridors, night-owl counts, and merchant-hub profiling.
 type BehavioralFingerprintV2 struct {
-	SenderP95        map[string]int64            `json:"senderP95,omitempty"`
-	SenderHourMask   map[string]uint32           `json:"senderHourMask,omitempty"`
-	SenderNightCount map[string]int              `json:"senderNightCount,omitempty"`
-	SenderCorridors  map[string][]string         `json:"senderCorridors,omitempty"`
-	RecvDaytimePct   map[string]int              `json:"recvDaytimePct,omitempty"`
-	RecvMemberByHash map[string]string           `json:"recvMemberByHash,omitempty"`
+	SenderP95        map[string]int64    `json:"senderP95,omitempty"`
+	SenderHourMask   map[string]uint32   `json:"senderHourMask,omitempty"`
+	SenderNightCount map[string]int      `json:"senderNightCount,omitempty"`
+	SenderCorridors  map[string][]string `json:"senderCorridors,omitempty"`
+	RecvDaytimePct   map[string]int      `json:"recvDaytimePct,omitempty"`
+	RecvMemberByHash map[string]string   `json:"recvMemberByHash,omitempty"`
 	// Runtime O(1) mirrors (not serialized directly)
 	corridorSet map[string]map[string]struct{}
 	// Online accumulators for merchant daytime ratio & night counts
@@ -280,34 +280,36 @@ type BehavioralAnomalyResult struct {
 
 // FeatureSnapshotRecord is a strictly Zero-PII Point-in-Time feature vector ready for ClickHouse / ML training.
 type FeatureSnapshotRecord struct {
-	Contract          string  `json:"contract"`
-	CapturedAtUtc     string  `json:"capturedAtUtc"`
-	SourceID          int64   `json:"sourceId"`
-	TxTimeLao         string  `json:"txTimeLao"`
-	FromMember        string  `json:"fromMember"`
-	ToMember          string  `json:"toMember"`
-	SenderPrefix12    string  `json:"senderPrefix12"`
-	ReceiverPrefix12  string  `json:"receiverPrefix12"`
-	Currency          string  `json:"currency"`
-	AmountMinor       int64   `json:"amountMinor"`
-	LogAmountLak      float64 `json:"logAmountLak"`
-	IsP2P             int     `json:"isP2p"`
-	IsSuccess         int     `json:"isSuccess"`
-	HourLao           int     `json:"hourLao"`
-	IsNightHour       int     `json:"isNightHour"`
+	PopulationSample bool    `json:"populationSample,omitempty"`
+	FeatureMethod    string  `json:"featureMethod,omitempty"`
+	Contract         string  `json:"contract"`
+	CapturedAtUtc    string  `json:"capturedAtUtc"`
+	SourceID         int64   `json:"sourceId"`
+	TxTimeLao        string  `json:"txTimeLao"`
+	FromMember       string  `json:"fromMember"`
+	ToMember         string  `json:"toMember"`
+	SenderPrefix12   string  `json:"senderPrefix12"`
+	ReceiverPrefix12 string  `json:"receiverPrefix12"`
+	Currency         string  `json:"currency"`
+	AmountMinor      int64   `json:"amountMinor"`
+	LogAmountLak     float64 `json:"logAmountLak"`
+	IsP2P            int     `json:"isP2p"`
+	IsSuccess        int     `json:"isSuccess"`
+	HourLao          int     `json:"hourLao"`
+	IsNightHour      int     `json:"isNightHour"`
 	// Velocity & Fan-out/Fan-in features
-	TxCnt60s          int     `json:"txCnt60s"`
-	TxCnt300s         int     `json:"txCnt300s"`
-	TxCnt3600s        int     `json:"txCnt3600s"`
-	AmtSum300sLak     int64   `json:"amtSum300sLak"`
-	DistinctRecv5m    int     `json:"distinctRecv5m"`
-	DistinctSend60m   int     `json:"distinctSend60m"`
-	DistinctBanks60m  int     `json:"distinctBanks60m"`
-	Inflow60mLak      int64   `json:"inflow60mLak"`
-	Outflow60mLak     int64   `json:"outflow60mLak"`
-	OutflowRatio60m   float64 `json:"outflowRatio60m"`
-	AbuseFails5m      int     `json:"abuseFails5m"`
-	BotCadenceCV      float64 `json:"botCadenceCv"`
+	TxCnt60s         int     `json:"txCnt60s"`
+	TxCnt300s        int     `json:"txCnt300s"`
+	TxCnt3600s       int     `json:"txCnt3600s"`
+	AmtSum300sLak    int64   `json:"amtSum300sLak"`
+	DistinctRecv5m   int     `json:"distinctRecv5m"`
+	DistinctSend60m  int     `json:"distinctSend60m"`
+	DistinctBanks60m int     `json:"distinctBanks60m"`
+	Inflow60mLak     int64   `json:"inflow60mLak"`
+	Outflow60mLak    int64   `json:"outflow60mLak"`
+	OutflowRatio60m  float64 `json:"outflowRatio60m"`
+	AbuseFails5m     int     `json:"abuseFails5m"`
+	BotCadenceCV     float64 `json:"botCadenceCv"`
 	// Behavioral Fingerprint v2 features
 	SenderHasBaseline int     `json:"senderHasBaseline"`
 	AmtVsP50Ratio     float64 `json:"amtVsP50Ratio"`
@@ -320,11 +322,11 @@ type FeatureSnapshotRecord struct {
 	RecvReceiveOnly   int     `json:"recvReceiveOnly"`
 	DaysSinceLastSeen float64 `json:"daysSinceLastSeen"`
 	// Outcomes & Labels (unlabeled = -1; later joined with Portal #alerts/#cases/#labels)
-	RuleScore         int      `json:"ruleScore"`
-	AnomalyScore      int      `json:"anomalyScore"`
-	AlertEligible     int      `json:"alertEligible"`
-	MatchedRules      []string `json:"matchedRules"`
-	SampleReason      string   `json:"sampleReason"` // "ALERT" | "ELEVATED" | "NORMAL_1PCT"
+	RuleScore     int      `json:"ruleScore"`
+	AnomalyScore  int      `json:"anomalyScore"`
+	AlertEligible int      `json:"alertEligible"`
+	MatchedRules  []string `json:"matchedRules"`
+	SampleReason  string   `json:"sampleReason"` // "ALERT" | "ELEVATED" | "NORMAL_1PCT"
 }
 
 // EvaluateBehavioralV2 scores multi-dimensional behavioral anomalies (0-100), checks Smart Bot Entropy,

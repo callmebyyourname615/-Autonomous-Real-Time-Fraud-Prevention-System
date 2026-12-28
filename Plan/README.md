@@ -1,5 +1,23 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**Active GitHub coordination — 28 December 2026.** Owner assigns this Mac profile as coordinator with two Windows Codex profiles alternating implementation and read-only review. Read [the coordination brief](GITHUB_AGENT_COORDINATION.md), [CURRENT](CURRENT.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1). WIN-01 is truthful per-alert score/evidence transport and presentation with unchanged eligibility; older sole-writer transfer tasks are superseded. Use isolated worktrees and the exact posted source base.
+
+**Core92 running; first candidate reports reviewed — 28 December 2026.** Actual candidate ML trained14364 selected rows; graph has750454 nodes/742317 edges/209 risk seeds. Quality reference has0 eligible historical population samples, so drift comparison is unavailable; supervised remains ENTITY_AND_RULE_PROXY/challenger-only and real accuracy is not established. Keep the current installation running. Next inspect historical feature availability/method and existing loop output before bounded regeneration; repeated file-based cycles alone do not fill that reference gap. No automatic adoption or bank workflow. Read [HANDOFF](HANDOFF.md).
+
+**Next evidence/accuracy implementation.** Source review found persisted shadow/outbox score100 is a fixed marker, while actual decision scores are separate. Start with truthful per-alert score/evidence transport and presentation, then historical input coverage and observed evidence assessment before any adoption. See [the concrete plan](ALERT_EVIDENCE_ACCURACY_IMPLEMENTATION.md). This is a proposal; live policy/model and bank deferral remain unchanged.
+
+**One Core alert upgrade package — 27 December 2026.** Independent alert/training engineering is implemented and locally verified for one app01 rollout. Read [the integrated scope, rollout and remaining target checks](CORE_ALERT_UPGRADE.md). Bank workflow and real accuracy acceptance remain deferred.
+
+**Training source checkpoint — 27 December 2026.** Historical feature generation reuses the serving calculator and model selection uses recent unique events. Native synthetic CLI verification passed. The integrated package contains a rebuilt worker; target rollout and real candidate evaluation remain pending. See [HANDOFF](HANDOFF.md).
+
+**Current owner direction — 27 December 2026.** Focus on Core alerts first. Bank-related integration and outcome workflows are deferred until the owner says to start. Continue independent alert and historical-training work within the current scope. See [HANDOFF](HANDOFF.md).
+
+**Continuous training.** The [continuous history helper](APP01_CONTINUOUS_TRAINING.md) runs isolated candidate training cycles with follow logs, retry and storage checks.
+
+**Historical training on app01.** Use the [historical training helper](APP01_HISTORY_TRAINING.md) to read retained observations into a fresh candidate baseline and anomaly model.
+
+**Core model accuracy.** The offline replay now supports a [daily review-capacity comparison](CORE_TRAINING_ACCURACY_PLAN.md#daily-review-capacity-comparison--27-december-2026) on synthetic inputs.  The [six-phase training plan](CORE_TRAINING_ACCURACY_PLAN.md) covers verified outcomes, chronological replay, fraud scenarios and detection at a fixed daily review capacity. Begin with the current Core baseline. This is a proposal for the existing system.
+
 **Current owner task, 26 December 2026.** Delivery 77 is running on app01 after the operator applied helper 79. Core health and `ALERT_ONLY` checks passed. The next step is to verify a newly generated alert and its detailed Lao message in WhatsApp. Windows SSH/VPN setup remains paused. See [the Delivery 77 handoff](WHATSAPP77_DEPLOY_HANDOFF.md).
 
 Owner33 source plan estimate1916871 exceeded unchanged100k guard. Adaptive clock windows20 focused checks PASS; new packet34 verified26+6 package/operator controls,20 focused runtime controls; exact archive/hash/uploader in CURRENT, no index/permission/guard bypass, exact day row cap and explicit per-slice snapshots. See [CURRENT](CURRENT.md).

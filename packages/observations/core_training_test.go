@@ -710,23 +710,23 @@ func TestPhase5SharpSmurfingBridgeSupervisedAndPSI(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		ts := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC).Add(time.Duration(i*12) * time.Minute).Format(time.RFC3339)
 		recs = append(recs, FeatureSnapshotRecord{
-			Contract:       CoreFeatureSnapContract,
-			CapturedAtUtc:  ts,
-			FromMember:     "BCEL",
-			ToMember:       "LDB",
-			LogAmountLak:   8.3,
-			IsNightHour:    1,
-			TxCnt60s:       14,
-			TxCnt300s:      28,
+			Contract:        CoreFeatureSnapContract,
+			CapturedAtUtc:   ts,
+			FromMember:      "BCEL",
+			ToMember:        "LDB",
+			LogAmountLak:    8.3,
+			IsNightHour:     1,
+			TxCnt60s:        14,
+			TxCnt300s:       28,
 			OutflowRatio60m: 0.96,
-			AlertEligible:  1,
-			MatchedRules:   []string{"R002", "R019"},
-			SampleReason:   "ALERT",
+			AlertEligible:   1,
+			MatchedRules:    []string{"R002", "R019"},
+			SampleReason:    "ALERT",
 		})
 	}
 	sup := TrainSupervisedActiveModel(recs, nil)
-	if !sup.Promoted || sup.ValidationAUC < 0.90 {
-		t.Fatalf("expected Supervised Active-Learning model promoted with AUC >= 0.90, got promoted=%v auc=%.4f fp=%.4f",
+	if sup.Promoted || !sup.ChallengerReady || sup.ValidationAUC < 0.90 {
+		t.Fatalf("expected proxy challenger held from serving with diagnostic AUC >= 0.90, got promoted=%v auc=%.4f fp=%.4f",
 			sup.Promoted, sup.ValidationAUC, sup.NormalFPRate)
 	}
 	psiStable := ComputeAmountPSI(baseAmts, liveAmts)
@@ -841,7 +841,7 @@ func TestFiveBrainEnsembleAndTacticalA005A006A007A008(t *testing.T) {
 		Result:      "OK",
 	}
 	dBase := Wave1Decision{Score: 60, MatchedRules: []string{"R029"}, ReasonCodes: []string{"R029_NIGHT_HIGH_LAK"}}
-	dFuse, _ := eval.EvaluateTacticalAndFusion(td, nil, nil, evF, FeatureSnapshotRecord{}, 80, 90, dBase)
+	dFuse, _ := eval.EvaluateTacticalAndFusion(td, nil, nil, evF, FeatureSnapshotRecord{RuleScore: 60}, 80, 90, dBase)
 	if !dFuse.AlertEligible || dFuse.Score != 100 {
 		t.Fatalf("expected A005 5-brain convergence Score=100, got %+v", dFuse)
 	}
@@ -861,19 +861,19 @@ func TestRoadmapActiveLearningUncertaintyAndAutoRollback(t *testing.T) {
 	lf, _ := os.Create(livePath)
 	for i := 0; i < 150; i++ {
 		hRec := FeatureSnapshotRecord{
-			Contract: CoreFeatureSnapContract, CapturedAtUtc: "2026-12-20T10:00:00Z",
+			Contract: CoreFeatureSnapContract, CapturedAtUtc: "2026-12-20T10:00:00Z", TxTimeLao: "2026-12-20 17:00:00",
 			SourceID: int64(i + 1), FromMember: "BCEL", ToMember: "LDB",
 			SenderPrefix12: fmt.Sprintf("%012x", i+1), LogAmountLak: 4.8, AmountMinor: 63000 * 100,
-			Currency: "LAK", SampleReason: "HISTORICAL_1PCT",
+			Currency: "LAK", SampleReason: "HISTORICAL_1PCT", FeatureMethod: CoreHistoricalFeatureMethod, PopulationSample: true,
 		}
 		hb, _ := json.Marshal(hRec)
 		hf.Write(append(hb, '\n'))
 
 		lRec := FeatureSnapshotRecord{
-			Contract: CoreFeatureSnapContract, CapturedAtUtc: "2026-12-26T10:00:00Z",
+			Contract: CoreFeatureSnapContract, CapturedAtUtc: "2026-12-26T10:00:00Z", TxTimeLao: "2026-12-26 17:00:00",
 			SourceID: int64(1000 + i), FromMember: "BCEL", ToMember: "LDB",
 			SenderPrefix12: fmt.Sprintf("%012x", 1000+i), LogAmountLak: 7.7, AmountMinor: 50_000_000 * 100,
-			Currency: "LAK", AnomalyScore: 72, RuleScore: 60, SampleReason: "ELEVATED",
+			Currency: "LAK", AnomalyScore: 72, RuleScore: 60, SampleReason: "ELEVATED", PopulationSample: true,
 		}
 		lb, _ := json.Marshal(lRec)
 		lf.Write(append(lb, '\n'))
@@ -912,7 +912,7 @@ func TestRoadmapActiveLearningUncertaintyAndAutoRollback(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RunQualityAndSupervisedCycle: %v", err)
 	}
-	if !rep.AutoRollbackTriggered || rep.DriftStatus != "SIGNIFICANT_DRIFT" || rep.SupervisedStatus != "ROLLBACK_PROTECTED" {
+	if !rep.AutoRollbackTriggered || rep.DriftStatus != "SIGNIFICANT_DRIFT" || rep.SupervisedStatus != "ROLLBACK_RESTORED_PENDING_RELOAD" {
 		t.Fatalf("expected PSI auto-rollback triggered, got %+v", rep)
 	}
 	if rep.UncertaintyQueueCount == 0 {

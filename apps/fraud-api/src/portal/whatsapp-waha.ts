@@ -594,7 +594,7 @@ function buildConciseRuleDetail(
     case "A005": {
       const parts: string[] = [];
       if (num("FUSION_BRAINS") > 0) parts.push(`ສອດຄ່ອງ ${num("FUSION_BRAINS")} ມິຕິ (ຄະແນນ ${num("FUSION_SCORE")}/100)`);
-      else if (num("SUP_CONF") > 0) parts.push(`ຄວາມໝັ້ນໃຈ ${num("SUP_CONF")}% ຕາມຮູບແບບຄວາມສ່ຽງ`);
+      else if (num("SUP_CONF") > 0) parts.push(`ຄະແນນຮູບແບບຄວາມສ່ຽງ ${num("SUP_CONF")}/100`);
       if (num("RATIO_MED") >= 3) parts.push(`ສູງກວ່າເດີມ ${num("RATIO_MED")} ເທົ່າ`);
       if (outBanks15) parts.push(`ປາຍທາງ: ${outBanks15}`);
       return parts.join(" · ");
@@ -1260,9 +1260,10 @@ export class WahaWhatsAppPortalService {
   ): string {
     const from = String(alert.from_member ?? "UNKNOWN").trim();
     const to = String(alert.to_member ?? "UNKNOWN").trim();
+    const inquiry = Array.isArray(alert.reason_codes) && alert.reason_codes.includes("FACT:EVENT_KIND=INQUIRY");
     const sourceId = String(alert.source_id ?? "").trim();
     const eventId = String(alert.event_id ?? "").trim();
-    const reqId = sourceId ? `${from}-${sourceId}` : eventId ? `EV-${eventId}` : alert.id;
+    const reqId = inquiry ? `INQUIRY-${alert.id}` : sourceId ? `${from}-${sourceId}` : eventId ? `EV-${eventId}` : alert.id;
     const ccy = String(alert.currency || "LAK").trim().toUpperCase();
     const minor = Number(alert.amount_minor ?? 0);
     const majorAmount = minor / 100;
@@ -1395,12 +1396,15 @@ export class WahaWhatsAppPortalService {
       "🔴 *LAPNet | LMPS Secure — ແຈ້ງເຕືອນຄວາມສ່ຽງສູງ*",
       `\`ຄວາມສ່ຽງ: ສູງ (${score}/100)\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ — ໃຫ້ທະນາຄານພິຈາລະນາເປັນພິເສດ\``,
       "",
-      "*ລາຍການລ່າສຸດທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*",
+      inquiry ? "*ລາຍການສອບຖາມທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*" : "*ລາຍການລ່າສຸດທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*",
       `• *ເສັ້ນທາງ:* ${from} ➔ ${to}`,
-      `• *ຍອດໂອນລາຍການນີ້:* *${amountLabel}*`,
+      ...(inquiry ? [] : [`• *ຍອດໂອນລາຍການນີ້:* *${amountLabel}*`]),
       `• *ເວລາທຸລະກຳ:* ${formattedTime}`,
       `• *ເລກອ້າງອີງ:* ${refLine}`,
     ];
+    if (Number(facts.EVIDENCE_CONFLICTS ?? 0) > 0) {
+      lines.push("• *ຂໍ້ສັງເກດ:* ພົບຂໍ້ມູນຫຼັກຖານບາງສ່ວນບໍ່ກົງກັນ — ກະລຸນາກວດລາຍລະອຽດໃນ Portal");
+    }
     if (summaryLines.length > 0) {
       lines.push("", "*ພາບລວມສະສົມຂອງບັນຊີ (ໃນຮອບ 60 ນາທີ)*", ...summaryLines);
     }
@@ -1412,7 +1416,7 @@ export class WahaWhatsAppPortalService {
       lines.push(
         "",
         "*ເປີດເບິ່ງລາຍລະອຽດ:*",
-        `${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`,
+        inquiry ? `${portalBaseUrl.replace(/\/+$/, "")}/#alerts` : `${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`,
       );
     }
     return lines.join("\n");

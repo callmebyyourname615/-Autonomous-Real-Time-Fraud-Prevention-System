@@ -53,16 +53,16 @@ type timedOutRec struct {
 }
 
 // TacticalEnsembleDetector adds high-precision tactical fraud detectors + 5-Brain Meta-Ensemble Fusion:
-//  - A005: 5-Brain Multi-Signal Convergence (Rules + FingerprintV2 + IForest-256 + Supervised Active-Learning + GraphRisk)
-//  - A006: Reversal / Bounce Abuse Storm (>= 4 reversals >= 20M LAK in 30m, with destination-bank outage guard)
-//  - A007: Synchronized Multi-Bank Strike (>= 4 distinct senders across >= 2 banks hitting 1 receiver in 3 minutes >= 30M LAK)
-//  - A008: Rapid Account-Drain Cash-Out (15m outflow >= 10x sender p95 AND >= 3 distinct recipients AND >= 50M LAK)
+//   - A005: 5-Brain Multi-Signal Convergence (Rules + FingerprintV2 + IForest-256 + Supervised Active-Learning + GraphRisk)
+//   - A006: Reversal / Bounce Abuse Storm (>= 4 reversals >= 20M LAK in 30m, with destination-bank outage guard)
+//   - A007: Synchronized Multi-Bank Strike (>= 4 distinct senders across >= 2 banks hitting 1 receiver in 3 minutes >= 30M LAK)
+//   - A008: Rapid Account-Drain Cash-Out (15m outflow >= 10x sender p95 AND >= 3 distinct recipients AND >= 50M LAK)
 type TacticalEnsembleDetector struct {
-	sRev30m       map[string][]timedRevEvt
-	bankRev60s    map[string][]timedKey // destination-bank outage circuit breaker for reversals
-	bankRevCnt    map[string]map[string]int
-	rSync3m       map[string][]timedSyncIn
-	sDrain15m     map[string][]timedOutRec
+	sRev30m    map[string][]timedRevEvt
+	bankRev60s map[string][]timedKey // destination-bank outage circuit breaker for reversals
+	bankRevCnt map[string]map[string]int
+	rSync3m    map[string][]timedSyncIn
+	sDrain15m  map[string][]timedOutRec
 }
 
 func NewTacticalEnsembleDetector() *TacticalEnsembleDetector {
@@ -292,8 +292,9 @@ func (e *Wave2Evaluator) EvaluateTacticalAndFusion(
 		prob := sup.PredictProbVec(extractIForestVector(snap))
 		supScore = int(math.Round(prob * 100.0))
 	}
+	graphReady := graph != nil && (graph.SeedCount > 0 || len(graph.RiskyNodes) > 0)
 	graphScore := 0
-	if graph != nil {
+	if graphReady {
 		if n, ok := graph.Lookup(sHash); ok {
 			graphScore = int(math.Round(n.RiskScore * 100.0))
 		}
@@ -304,8 +305,13 @@ func (e *Wave2Evaluator) EvaluateTacticalAndFusion(
 		}
 	}
 
-	if !sAllowed && lak >= 10_000_000 {
-		brains := []int{score, behavScore, iforestScore, supScore, graphScore}
+	episodeExposure := lak
+	if snap.Outflow60mLak > episodeExposure {
+		episodeExposure = snap.Outflow60mLak
+	}
+	if !sAllowed && ccy == "LAK" && episodeExposure >= 10_000_000 {
+		baseScore := snap.RuleScore
+		brains := []int{baseScore, behavScore, iforestScore, supScore, graphScore}
 		agreeing := 0
 		for _, b := range brains {
 			if b >= 55 {
@@ -313,13 +319,17 @@ func (e *Wave2Evaluator) EvaluateTacticalAndFusion(
 			}
 		}
 		// Normalized Weighted Meta-Risk Score across active brains (prevents unpromoted/empty brains from diluting score)
-		wSum := 0.35*float64(score) + 0.28*float64(behavScore) + 0.27*float64(iforestScore)
-		wDen := 0.90
+		wSum := 0.35*float64(baseScore) + 0.28*float64(behavScore)
+		wDen := 0.63
+		if iforestScore >= 0 {
+			wSum += 0.27 * float64(iforestScore)
+			wDen += 0.27
+		}
 		if sup != nil && sup.Promoted {
 			wSum += 0.25 * float64(supScore)
 			wDen += 0.25
 		}
-		if graphScore > 0 {
+		if graphReady {
 			wSum += 0.15 * float64(graphScore)
 			wDen += 0.15
 		}
@@ -330,8 +340,8 @@ func (e *Wave2Evaluator) EvaluateTacticalAndFusion(
 				fmt.Sprintf("FACT:FUSION_BRAINS=%d", agreeing),
 				fmt.Sprintf("FACT:FUSION_SCORE=%d", metaScore),
 			)
-		} else if supScore >= 92 && score >= 50 {
-			addRule("A005", "A005_ACTIVE_LEARNING_CONFIRMED_RISK", 50)
+		} else if supScore >= 92 && baseScore >= 50 {
+			addRule("A005", "A005_ACTIVE_LEARNING_PATTERN_RISK", 50)
 			reasons = append(reasons, fmt.Sprintf("FACT:SUP_CONF=%d", supScore))
 		}
 	}

@@ -440,7 +440,10 @@ func RunTrainGraphRisk(baselinePath, feedbackPath, featureDir, outModelPath, sum
 	}
 	var alertRecs []FeatureSnapshotRecord
 	if featureDir != "" {
-		allRecs, _ := LoadFeatureSnapshotsFromDir(featureDir, 150000)
+		allRecs, err := LoadFeatureSnapshotsFromDir(featureDir, 150000)
+		if err != nil {
+			return summary, failure("CORE_GRAPH_FEATURE_READ_FAILED")
+		}
 		for _, r := range allRecs {
 			if r.AlertEligible == 1 {
 				alertRecs = append(alertRecs, r)

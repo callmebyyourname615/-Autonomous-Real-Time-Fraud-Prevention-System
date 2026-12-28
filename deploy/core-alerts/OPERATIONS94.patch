@@ -1,0 +1,56 @@
+--- a/trainer-hold.py
++++ b/trainer-hold.py
+@@ -50,6 +50,8 @@
+         saved = json.loads(path.read_text())
+         if saved['status'] == 'RESUMED':
+             return
++        if 'parent' in saved:
++            verify(saved['parent'])
+         for item in saved['processes']:
+             verify(item)
+         for item in reversed(saved['processes']):
+@@ -71,10 +73,6 @@
+         raise RuntimeError('UNRECOGNIZED_OR_PAUSED_AI_TRAINER')
+     held = []
+     try:
+-        if mode == 'hold':
+-            held.append(shell)
+-            journal({'status': 'HOLDING', 'processes': held})
+-            stop_verified(shell)
+         children_file = Path('/proc') / str(shell['pid']) / 'task' / str(shell['pid']) / 'children'
+         children = [identity(int(pid)) for pid in children_file.read_text().split()]
+         if len(children) != 1 or Path(children[0]['exe']).name != 'sleep' or children[0]['parent'] != shell['pid']:
+@@ -86,11 +84,17 @@
+         verify(child)
+         if mode == 'hold':
+             held.append(child)
+-            journal({'status': 'HOLDING', 'processes': held})
++            journal({'status': 'HOLDING', 'parent': shell, 'processes': held})
++            # tmux resumes a stopped pane shell; its stopped sleep child keeps it waiting.
+             stop_verified(child)
+-        verify(shell)
++            time.sleep(0.2)
++            if verify(child)['state'] not in ('T', 't'):
++                raise RuntimeError('TRAINER_SLEEP_DID_NOT_REMAIN_HELD')
++        current = verify(shell)
++        if current['state'] != 'S' or children_file.read_text().split() != [str(child['pid'])]:
++            raise RuntimeError('TRAINER_NOT_WAITING_ON_VERIFIED_SLEEP')
+         if mode == 'hold':
+-            journal({'status': 'HELD', 'processes': held})
++            journal({'status': 'HELD', 'parent': shell, 'processes': held})
+     except BaseException:
+         resumed = True
+         for item in reversed(held):
+@@ -100,10 +104,10 @@
+             except (OSError, RuntimeError):
+                 resumed = False
+         if held and resumed:
+-            journal({'status': 'RESUMED', 'processes': held})
++            journal({'status': 'RESUMED', 'parent': shell, 'processes': held})
+         raise
+     print('Legacy ai-trainer idle check passed.' if mode == 'check' else
+-          'Legacy ai-trainer held while idle; exact processes retained for rollback.')
++          'Legacy trainer sleep held; its waiting Bash and exact identities retained for rollback.')
+ 
+ 
+ if __name__ == '__main__':
