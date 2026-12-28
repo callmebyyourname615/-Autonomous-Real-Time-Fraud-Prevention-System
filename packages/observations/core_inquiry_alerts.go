@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,6 +19,8 @@ type pendingCoreInquiries struct {
 	Configuration string               `json:"configuration"`
 	Alerts        []shadowAlertPayload `json:"alerts"`
 }
+
+const maxPendingInquiryBytes = 8 * 1024 * 1024
 
 func inquiryAlert(event Wave3InquiryEvent, decision Wave3Decision) shadowAlertPayload {
 	identity := fmt.Sprintf("%s|%s|%s|%s|%s|%s|%s",
@@ -42,7 +45,7 @@ func loadPendingInquiries(path, configuration string) ([]shadowAlertPayload, err
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
-	if err != nil || info.Size() > 8*1024*1024 {
+	if err != nil || info.Size() > maxPendingInquiryBytes {
 		return nil, failure("INQUIRY_PENDING_READ_FAILED")
 	}
 	raw, err := os.ReadFile(path)
@@ -55,9 +58,23 @@ func loadPendingInquiries(path, configuration string) ([]shadowAlertPayload, err
 }
 
 func savePendingInquiries(path, configuration string, alerts []shadowAlertPayload) error {
-	raw, err := json.Marshal(pendingCoreInquiries{
-		Contract: "lmps-inquiry-pending-v1", Configuration: configuration, Alerts: alerts})
-	if err != nil || len(raw) > 8*1024*1024 || writeFileAtomic(path, raw, 0o600) != nil {
+	return saveNewPendingInquiries(path, configuration, alerts, len(alerts))
+}
+
+func saveNewPendingInquiries(path, configuration string, alerts []shadowAlertPayload, firstNew int) error {
+	pending := pendingCoreInquiries{Contract: "lmps-inquiry-pending-v1", Configuration: configuration, Alerts: alerts}
+	raw, err := json.Marshal(pending)
+	if err == nil && len(raw) > maxPendingInquiryBytes && firstNew < len(alerts) {
+		// Preserve the existing queue and alerts if optional evidence would exceed its bound.
+		for i := firstNew; i < len(alerts); i++ {
+			reasons := alerts[i].ReasonCodes
+			if len(reasons) > 0 && strings.HasPrefix(reasons[len(reasons)-1], decisionEvidenceFactPrefix) {
+				alerts[i].ReasonCodes = reasons[:len(reasons)-1]
+			}
+		}
+		raw, err = json.Marshal(pending)
+	}
+	if err != nil || len(raw) > maxPendingInquiryBytes || writeFileAtomic(path, raw, 0o600) != nil {
 		return failure("INQUIRY_PENDING_WRITE_FAILED")
 	}
 	return nil
