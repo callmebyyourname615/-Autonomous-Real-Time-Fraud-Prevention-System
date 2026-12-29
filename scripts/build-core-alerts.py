@@ -115,7 +115,8 @@ def build(args):
         source, payload = work / "source", work / "payload"
         payload.mkdir()
         exported = work / "source.zip"
-        command("git", "archive", "--format=zip", "--output", str(exported), args.commit)
+        command("git", "-c", "core.autocrlf=false", "-c", "core.eol=lf",
+                "archive", "--format=zip", "--output", str(exported), args.commit)
         with zipfile.ZipFile(exported) as bundle:
             bundle.extractall(source)
         node_version = "v" + (source / ".nvmrc").read_text().strip()
@@ -136,6 +137,7 @@ def build(args):
         deploy = source / "deploy/core-alerts"
         for name in ("install-core-alerts.sh", "upgrade-existing-core.py", "trainer-hold.py", "OPERATE.md"):
             shutil.copyfile(deploy / name, payload / name)
+        require(b"\r" not in (payload / "install-core-alerts.sh").read_bytes(), "INSTALLER_REQUIRES_CANONICAL_LF")
         verify = verifier(deploy / "upgrade-existing-core.py")
         files = verify.packet_entries(payload)
         manifest = {"contract": verify.PACKET_CONTRACT, "target": "linux/amd64", "sourceCommit": args.commit,

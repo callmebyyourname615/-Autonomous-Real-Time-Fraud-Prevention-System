@@ -81,6 +81,10 @@ def directory(path, private=False):
     return info
 
 
+def object_id(info):
+    return [info.st_dev, info.st_ino]
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -346,7 +350,8 @@ def stop(role, item, state, marker_token):
                 with os.fdopen(marker_fd, "wb") as handle:
                     actual = marker.lstat()
                     owned = os.fstat(handle.fileno())
-                    require((actual.st_dev, actual.st_ino) == (owned.st_dev, owned.st_ino), "CANDIDATE_STOP_MARKER_REPLACED")
+                    require(object_id(actual) == object_id(owned)
+                            and marker.read_bytes() == marker_token.encode("ascii"), "CANDIDATE_STOP_MARKER_REPLACED")
                     marker.unlink()
         else:
             signal.pidfd_send_signal(fd, signal.SIGTERM)
@@ -519,6 +524,9 @@ def preflight(release, work):
     endpoint = local_endpoint(portal["env"])
     health(endpoint)
     pinned = serving_context(worker, portal, candidate, config, state)
+    pinned[str(legacy)] = digest(legacy)
+    state_lock_id = object_id(regular(state / "controller.lock", 65536, private=True, root=True))
+    state_dir_id = object_id(directory(state, private=True))
 
     old = {}
     new = {}
@@ -534,6 +542,10 @@ def preflight(release, work):
         require(identity(snapshot(role)) == identity(item), "SERVICE_CHANGED_DURING_PREFLIGHT")
     new["worker"]["exe"] = str(release / WORKER)
     new["worker"]["argv"] = [str(release / WORKER), *worker["argv"][1:]]
+    original_worker = absolute(worker["exe"])
+    regular(original_worker, root=True)
+    require(digest(original_worker) == executables[old["worker"]["exe"]], "ORIGINAL_WORKER_ARTIFACT_CHANGED")
+    pinned[str(original_worker)] = executables[old["worker"]["exe"]]
     new["portal"]["argv"] = portal["argv"].copy()
     new["portal"]["argv"][portal_index] = str(release / "core-portal" / PORTAL)
     new["portal"]["env"] = portal["env"] | {"LMPS_SHADOW_WORKER_BIN": str(release / WORKER)}
@@ -579,6 +591,7 @@ def preflight(release, work):
     require(tmux_identity() == server, "TMUX_SERVER_CHANGED")
     return {"contract": JOURNAL_CONTRACT, "boot": BOOT.read_text().strip(), "server": server,
             "state": str(state), "config": str(config),
+            "stateLockId": state_lock_id, "stateDirId": state_dir_id,
             "configuration": checked["configuration"], "legacy": str(legacy), "endpoint": endpoint,
             "originals": originals, "old": old, "new": new, "pinned": pinned, "executables": executables,
             "trees": trees, "starts": {}, "stopToken": secrets.token_hex(24), "phase": "PREFLIGHT_PASSED"}
@@ -606,6 +619,7 @@ class Upgrade:
     def check_inputs(self):
         require(self.record["boot"] == BOOT.read_text().strip(), "ROLLBACK_BOOT_CHANGED")
         require(self.record["server"] == tmux_identity(), "TMUX_SERVER_CHANGED")
+        self.check_state_identity()
         verify_hold(Path(self.record["legacy"]))
         config = Path(self.record["config"])
         scope_hashes(config)
@@ -678,8 +692,15 @@ class Upgrade:
             time.sleep(0.1)
         raise Refused("CORE_LAUNCH_NOT_VERIFIED")
 
+    def check_state_identity(self):
+        require(object_id(directory(self.state, private=True)) == self.record["stateDirId"]
+                and object_id(regular(self.state / "controller.lock", 65536, private=True, root=True))
+                == self.record["stateLockId"], "CANDIDATE_STATE_IDENTITY_CHANGED")
+
     def take_lock(self):
-        self.lock.enter_context(acquire_lock(self.state / "controller.lock", existing=True))
+        fd = self.lock.enter_context(acquire_lock(self.state / "controller.lock", existing=True))
+        self.check_state_identity()
+        require(object_id(os.fstat(fd)) == self.record["stateLockId"], "CANDIDATE_LOCK_IDENTITY_CHANGED")
         require(not exists(self.state / "STOP"), "CANDIDATE_OPERATOR_STOP_PRESENT")
 
     def await_health(self):
@@ -724,7 +745,8 @@ class Upgrade:
             with pin("candidate", item) as fd:
                 wait_exit("candidate", item, fd)
         current = marker.lstat()
-        require((current.st_dev, current.st_ino) == (info.st_dev, info.st_ino), "CANDIDATE_STOP_MARKER_REPLACED")
+        require(object_id(current) == object_id(info)
+                and marker.read_bytes() == self.record["stopToken"].encode("ascii"), "CANDIDATE_STOP_MARKER_REPLACED")
         marker.unlink()
 
     def apply(self):
@@ -749,6 +771,7 @@ class Upgrade:
             self.await_health()
             self.lock.close()
             self.start("candidate", "new")
+            self.verify_candidate("new")
             self.guard()
             self.stage("APPLIED")
         except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, subprocess.SubprocessError) as error:
@@ -779,9 +802,7 @@ class Upgrade:
             self.lock.close()
             if pane("candidate") is None:
                 self.start("candidate", "old")
-            kind, item = self.identify("candidate")
-            require(kind in ("old", "original") and not item["dead"]
-                    and lock_owner(self.state / "controller.lock") == item["pid"], "OLD_CANDIDATE_NOT_RESTORED")
+            self.verify_candidate("old", "original")
             verify_hold(Path(self.record["legacy"]))
             self.stage("ROLLED_BACK")
         except (Refused, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, subprocess.SubprocessError) as error:
@@ -791,6 +812,12 @@ class Upgrade:
             raise Refused(code) from None
         finally:
             self.lock.close()
+
+    def verify_candidate(self, *allowed):
+        self.check_state_identity()
+        kind, item = self.identify("candidate")
+        require(kind in allowed and item and not item["dead"]
+                and lock_owner(self.state / "controller.lock") == item["pid"], "CANDIDATE_LOCK_OWNER_NOT_VERIFIED")
 
 
 def launch(work, kind, role):
