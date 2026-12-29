@@ -11,7 +11,7 @@ The owner assigned the Mac profile as coordinator and two Windows profiles to im
 
 ## Latest accepted source batch — WIN-04
 
-Both existing Windows implementations passed Mac combined review at 01f73161272a6b5840f577376d99a33169fcbf7b. See [contract](WIN04_REPLAY_AUDIT.md) and [review evidence](evidence/2026-12-29-win04-replay-review.json). A25ce10c and B4195c17 (on original869ef24) are held stable. Native Windows Plan checkpoint is pending A-only confirmation.
+Both existing Windows implementations passed Mac combined review at 01f73161272a6b5840f577376d99a33169fcbf7b. See [contract](WIN04_REPLAY_AUDIT.md) and [review evidence](evidence/2026-12-29-win04-replay-review.json). A25ce10c and B4195c17 (on original869ef24) are held stable. A confirmed native Plan synchronization in Issue1 comment8171941720: English HANDOFF-only append, complete558668-byte original-prefix hash retained, checker PASS before/after6/147,0/49,0/12, first open P00.01.1, no checkbox changes.
 
 The existing synthetic replay now reports exact raw input identity, all-row method inventory and explicit lineage/reference/accuracy limits. A private bounded one-shot runner freezes input/worker, validates the report and retains hashes/status/follow logs; insufficient labels is evaluationComplete=false. Go tests/vet/build, Python syntax/Ruff,18 legacy/audit comparisons and19 native runner cases passed. An actual Darwin process-cleanup defect was reproduced and fixed before acceptance, including native descendant/timeout/signal/unrelated-process retests. No serving policy/model/score/threshold or prior batch behavior change.
 
