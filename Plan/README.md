@@ -1,5 +1,8 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**WIN-04 authorized —29 December2026.** Reuse the existing chronological synthetic replay, add auditable input/method/metric limits and a bounded private one-shot runner. Two Windows profiles implement Go/Python; Mac reviews. Read [the contract](WIN04_REPLAY_AUDIT.md). Existing serving behavior and all live/bank/frontend boundaries remain unchanged.
+
+
 **WIN-03 source accepted, not deployed — 28 December 2026.** Both Windows implementations passed Mac combined review at dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77. Bounded per-wave readiness/family/provenance evidence is carried through the existing backend and WhatsApp paths with eligibility unchanged. See [the contract](WIN03_ALERT_EVIDENCE.md) and [actual review evidence](evidence/2026-12-28-win03-evidence-review.json). History/freshness remain unverified and fraud unconfirmed; target delivery and independent evaluation remain open.
 
 **Active GitHub coordination — 28 December 2026.** Owner assigns this Mac profile as coordinator with two Windows Codex profiles implementing disjoint task scopes with the Mac profile reviewing. Read [the coordination brief](GITHUB_AGENT_COORDINATION.md), [CURRENT](CURRENT.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1). WIN-01 score truthfulness is accepted in source. WIN-02 feature inspection/frozen-input source is now accepted after Mac native combined review; read [the exact contract](WIN02_HISTORICAL_INPUTS.md). Older sole-writer transfer tasks are superseded. Use isolated worktrees and the exact posted source base.

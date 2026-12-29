@@ -1,5 +1,12 @@
 # Work log and next steps
 
+## WIN-04 next-phase implementation authorized — 29 December2026
+
+- Owner requests continued implementation/recommendation. Existing chronological ReplayCoreTraining already has bounded synthetic input, case-overlap exclusion, known-at cutoffs and daily review comparison; reuse it. Next increment adds exact input hash/method inventory/explicit synthetic limits and one private frozen-input/worker runner. A Go/B Python scopes are pinned in WIN04_REPLAY_AUDIT.md before startup, preserving earlier accepted refs. No new testing framework, policy/model change, SQL/frontend/bank integration or target access.
+- Prior temporary coordinator worktree lost its .git link while preserving some files. Its accepted headabba06a was already pushed. Recovered a fresh isolated coordinator worktree under the shared workspace from the exact origin integration branch, preserving unrelated dirty main and all old paths; no reset/clean/prune. Native Windows remains implementation environment. Original Chrome Remote Desktop session required PIN; owner reconnected privately and confirmed ready. No PIN entered or requested in chat.
+- Publish exact brief/base, send both original existing profiles their new scope and verify actual ACKs. Mac reviews/integrates exact submissions with existing checks and disposable direct native replay/runner traces; no result is claimed before execution. Native Plan checkpoint follows acceptance. Last app01 historicalRows0/fraudAccuracyEstablished=false is unchanged; full-release environment limits and coherent delivery/target input inventory remain open.
+
+
 ## WIN-03 source accepted after both Windows implementations and combined review — 28 December 2026
 
 - Actual A ACK8144114174/READY8144339785 delivered8730d60842ca3315eb3e12119b56ccae1bc0b21d; B ACK8144273727/READY8144422920 delivered21d5a5a4fd92e96ff9ad87edb4d9853ffc84dec9. After the owner resumed, Mac verified and submitted B's preserved draft in its original existing Codex conversation, without duplicate prompt or unrelated WSL input. Both disjoint scopes are reviewed and integrated in source at dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77. All seven application files exactly match the isolated combined review. Original task branches are held stable; no main merge or target action.

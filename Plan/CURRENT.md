@@ -9,6 +9,10 @@ The owner assigned the Mac profile as coordinator and two Windows profiles to im
 - Scope renewal already completed. Do not rerun recovery/renewal/install commands as part of a source task. Legacy trainer is held for rollback; preserve it and other existing sessions.
 - The deployed shadow/outbox score100 remains a fixed marker. Accepted WIN-01 source carries and presents actual computed score evidence; that correction has not been deployed. Applied SQL remains immutable.
 
+## Active source batch — WIN-04
+
+Owner authorized the recommended next implementation29 December2026: reproducible chronological replay audit and private one-shot runner. Read [the pinned contract](WIN04_REPLAY_AUDIT.md) and latest exact Issue1 base. A owns additive Go report audit, B owns Python capture/invocation/manifest guards. No implementation ACK or result is claimed at this planning checkpoint. Existing synthetic replay remains synthetic; reference scores/features are caller supplied and point-in-time lineage unverified. No deployment, target read, model adoption, threshold or bank change. Master acceptance unchanged.
+
 ## Latest accepted source batch — WIN-03
 
 Both existing Windows profiles completed their disjoint scopes and Mac reviewed the actual combined application behavior. Source integration is dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77. See [the pinned contract](WIN03_ALERT_EVIDENCE.md) and [review evidence](evidence/2026-12-28-win03-evidence-review.json). A originals8730d60842ca3315eb3e12119b56ccae1bc0b21d and B21d5a5a4fd92e96ff9ad87edb4d9853ffc84dec9 remain held stable. A confirmed the independent native Windows Plan checkpoint in Issue1 comment8144543919: complete original-prefix hash retained, progress checker PASS before/after6/147,0/49,0/12, no checkbox changes.
