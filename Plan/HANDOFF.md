@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## WIN-05 release-readiness implementation authorized —29 December2026
+
+- Owner asked whether the new source can replace app01, then explicitly requested continued implementation. Current head527fe132 has failing hosted Sandbox checks52434650237/52434645139: both stop at gofmt in five existing Go files. Later checks have not run; earlier migration inventory/environment leads require actual diagnosis. Current installer rejects existing core-candidate-trainer and assumes the legacy trainer is idle, whereas last observed Core92 holds it for rollback. Do not rerun first-install/recovery/renewal helpers against the current target.
+- Two existing Windows profiles get the new disjoint [WIN05_RELEASE_READINESS](WIN05_RELEASE_READINESS.md) task: A actual CI repair, B repeatable coherent build and verified existing-Core92 upgrade/preflight/rollback. Mac publishes exact base, confirms actual ACKs and reviews combined source/hosted checks. Initial task publication is not implementation acceptance or a built release. Final Windows packet must bind the accepted integrated source after review. No app01 service/model/data/provider action occurred, and no real accuracy or phase approval is implied.
+
+
 ## WIN-04 accepted after reproducible replay and native process review —29 December2026
 
 - A ACK8171506111/READY8171578089 delivered25ce10c5e18171d97bbbe18a82e921e525e64bfa. B ACK8171524589 initially delivered869ef245b01597c4535446c20e694c04c7b76fef; Mac changes request8171729958 reproduced an actual Darwin normal-exit group-cleanup defect. B follow-up4195c176b4a60d9e95c5fdf5209d12809fcac3d7/READY8171849980 fixed it. Combined reviewed source is 01f73161272a6b5840f577376d99a33169fcbf7b; only the assigned Go replay report and Python runner changed. Original task refs stay stable; no new local agents or unrelated checkout edits.
