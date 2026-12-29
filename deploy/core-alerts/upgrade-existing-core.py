@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Guard the existing Core92 upgrade through install-core-alerts.sh."""
 
-import fcntl
 import hashlib
 import http.client
 import ipaddress
@@ -9,6 +8,7 @@ import json
 import os
 import platform
 import re
+import secrets
 import shlex
 import shutil
 import signal
@@ -18,9 +18,12 @@ import subprocess
 import sys
 import tempfile
 import time
-from contextlib import ExitStack, contextmanager, suppress
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+
+if os.name == "posix":
+    import fcntl
 
 HERE = Path(__file__).resolve().parent
 DEPLOY_ROOT = Path("/home/admin")
@@ -312,7 +315,7 @@ def no_children(proc):
     return not (proc / "task" / proc.name / "children").read_text().strip()
 
 
-def idle_state(item, state, stopped=False):
+def idle_state(item, state):
     require(not exists(state / "STOP") and not exists(state / "status.json.pending"), "CANDIDATE_STOP_OR_WRITE_PENDING")
     status = load(state / "status.json", private=True)
     require(status.get("contract") == "lmps-core-candidate-cycle-v1" and status.get("automaticActivation") is False
@@ -321,34 +324,33 @@ def idle_state(item, state, stopped=False):
     proc, fields = proc_state(item["pid"])
     require(fields[19] == item["start"] and fields[17] == "1" and no_children(proc)
             and lock_owner(state / "controller.lock") == item["pid"], "CANDIDATE_BUSY_OR_WRONG_LOCK")
-    if stopped:
-        require(fields[0] == "T", "CANDIDATE_PAUSE_NOT_CONFIRMED")
-    else:
-        require(fields[0] == "S" and (proc / "wchan").read_text().strip() == "hrtimer_nanosleep", "CANDIDATE_NOT_IDLE")
-    syscall = (proc / "syscall").read_text().strip()
-    # Linux amd64 nanosleep/clock_nanosleep, with the full interrupted syscall witness.
-    require(syscall.split()[:1] in (["35"], ["230"]), "CANDIDATE_NOT_IN_IDLE_SLEEP")
-    return syscall
+    require(fields[0] == "S" and (proc / "wchan").read_text().strip() == "hrtimer_nanosleep", "CANDIDATE_NOT_IDLE")
+    interval = (int(item["argv"][option(item["argv"], "--interval-seconds")])
+                if "--interval-seconds" in item["argv"] else 21600)
+    completed = datetime.fromisoformat(status["completedAtUtc"].replace("Z", "+00:00"))
+    age = (datetime.now(timezone.utc) - completed).total_seconds()
+    require(interval >= 300 and 0 <= age < interval - 120, "CANDIDATE_TOO_CLOSE_TO_NEXT_CYCLE")
 
 
-def stop(role, item, state):
+def stop(role, item, state, marker_token):
     with pin(role, item) as fd:
         if role == "candidate":
-            witness = idle_state(item, state)
-            signal.pidfd_send_signal(fd, signal.SIGSTOP)
+            idle_state(item, state)
+            marker = state / "STOP"
+            marker_fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
             try:
-                for _ in range(40):
-                    if proc_state(item["pid"])[1][0] == "T":
-                        break
-                    time.sleep(0.01)
-                require(idle_state(item, state, stopped=True) == witness, "CANDIDATE_IDLE_WITNESS_CHANGED")
-                signal.pidfd_send_signal(fd, signal.SIGTERM)
+                os.write(marker_fd, marker_token.encode("ascii"))
+                os.fsync(marker_fd)
+                wait_exit(role, item, fd)
             finally:
-                with suppress(ProcessLookupError):
-                    signal.pidfd_send_signal(fd, signal.SIGCONT)
+                with os.fdopen(marker_fd, "wb") as handle:
+                    actual = marker.lstat()
+                    owned = os.fstat(handle.fileno())
+                    require((actual.st_dev, actual.st_ino) == (owned.st_dev, owned.st_ino), "CANDIDATE_STOP_MARKER_REPLACED")
+                    marker.unlink()
         else:
             signal.pidfd_send_signal(fd, signal.SIGTERM)
-        wait_exit(role, item, fd)
+            wait_exit(role, item, fd)
 
 
 def verify_hold(path):
@@ -579,7 +581,7 @@ def preflight(release, work):
             "state": str(state), "config": str(config),
             "configuration": checked["configuration"], "legacy": str(legacy), "endpoint": endpoint,
             "originals": originals, "old": old, "new": new, "pinned": pinned, "executables": executables,
-            "trees": trees, "starts": {}, "phase": "PREFLIGHT_PASSED"}
+            "trees": trees, "starts": {}, "stopToken": secrets.token_hex(24), "phase": "PREFLIGHT_PASSED"}
 
 
 class Upgrade:
@@ -709,7 +711,21 @@ class Upgrade:
                 except Refused:
                     require(time.monotonic() < until, "ROLLBACK_CANDIDATE_BUSY_RETRY_WHEN_IDLE")
                     time.sleep(0.25)
-        stop(role, item, self.state)
+        stop(role, item, self.state, self.record["stopToken"])
+
+    def recover_owned_stop(self):
+        marker = self.state / "STOP"
+        if not exists(marker):
+            return
+        info = regular(marker, 48, private=True, root=True)
+        require(marker.read_bytes() == self.record["stopToken"].encode("ascii"), "CANDIDATE_OPERATOR_STOP_PRESENT")
+        _, item = self.identify("candidate")
+        if item and not item["dead"]:
+            with pin("candidate", item) as fd:
+                wait_exit("candidate", item, fd)
+        current = marker.lstat()
+        require((current.st_dev, current.st_ino) == (info.st_dev, info.st_ino), "CANDIDATE_STOP_MARKER_REPLACED")
+        marker.unlink()
 
     def apply(self):
         self.check_inputs()
@@ -747,6 +763,7 @@ class Upgrade:
         self.lock.close()
         try:
             self.check_inputs()
+            self.recover_owned_stop()
             current = {role: self.identify(role) for role in ROLES}
             for role in ("candidate", "portal", "worker"):
                 kind, item = current[role]
