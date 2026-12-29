@@ -3,6 +3,11 @@ set -Eeuo pipefail
 umask 077
 
 SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
+case "${1:-}" in
+  --upgrade-check|--upgrade|--upgrade-rollback|--verify-packet)
+    exec /usr/bin/python3 -I "$SOURCE_DIR/upgrade-existing-core.py" "$@"
+    ;;
+esac
 PKG=lmps-core-alerts
 HEALTH_URL=http://175.3.1.35:8887/api/portal/v1/health
 CURRENT_STAGE=preflight
