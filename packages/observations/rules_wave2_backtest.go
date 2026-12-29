@@ -17,31 +17,31 @@ const Wave2BacktestContract = "lmps-wave2-backtest-report-v1"
 // Wave2BacktestReport extends Wave1 metrics with per-rule individual signal episode counts
 // across all 33 rules (Wave 1 + Wave 2) so every rule's real-world burden is visible even when score < 100.
 type Wave2BacktestReport struct {
-	Contract                   string            `json:"contract"`
-	RulesContract              string            `json:"rulesContract"`
-	GeneratedAtUtc             time.Time         `json:"generatedAtUtc"`
-	PolicyVersion              string            `json:"policyVersion"`
-	PolicySHA256               string            `json:"policySha256"`
-	PolicyPurpose              string            `json:"policyPurpose"`
-	TotalDays                  int               `json:"totalDays"`
-	DraftDays                  []string          `json:"draftDays"`
-	HoldoutDays                []string          `json:"holdoutDays"`
-	FrozenBaselineSenders      int               `json:"frozenBaselineSenders"`
-	FrozenBaselineReceivers    int               `json:"frozenBaselineReceivers"`
-	TotalTransfersEvaluated    int64             `json:"totalTransfersEvaluated"`
-	TotalScore100Alerts        int64             `json:"totalScore100Alerts"`
-	TotalCooldownSuppressed    int64             `json:"totalCooldownSuppressed"`
-	Draft                      Wave1SplitMetrics `json:"draft"`
-	Holdout                    Wave1SplitMetrics `json:"holdout"`
-	DraftRuleSignalEpisodes    map[string]int    `json:"draftRuleSignalEpisodes"`
-	HoldoutRuleSignalEpisodes  map[string]int    `json:"holdoutRuleSignalEpisodes"`
-	Top5AlertEntityHubs        []Wave1HubShare   `json:"top5AlertEntityHubs"`
-	AlertMode                  string            `json:"alertMode"`
-	FraudAccuracy              string            `json:"fraudAccuracy"`
-	ScoringEnabled             bool              `json:"scoringEnabled"`
-	DispatchEnabled            bool              `json:"dispatchEnabled"`
-	BlockingEnabled            bool              `json:"blockingEnabled"`
-	ProductionReady            bool              `json:"productionReady"`
+	Contract                  string            `json:"contract"`
+	RulesContract             string            `json:"rulesContract"`
+	GeneratedAtUtc            time.Time         `json:"generatedAtUtc"`
+	PolicyVersion             string            `json:"policyVersion"`
+	PolicySHA256              string            `json:"policySha256"`
+	PolicyPurpose             string            `json:"policyPurpose"`
+	TotalDays                 int               `json:"totalDays"`
+	DraftDays                 []string          `json:"draftDays"`
+	HoldoutDays               []string          `json:"holdoutDays"`
+	FrozenBaselineSenders     int               `json:"frozenBaselineSenders"`
+	FrozenBaselineReceivers   int               `json:"frozenBaselineReceivers"`
+	TotalTransfersEvaluated   int64             `json:"totalTransfersEvaluated"`
+	TotalScore100Alerts       int64             `json:"totalScore100Alerts"`
+	TotalCooldownSuppressed   int64             `json:"totalCooldownSuppressed"`
+	Draft                     Wave1SplitMetrics `json:"draft"`
+	Holdout                   Wave1SplitMetrics `json:"holdout"`
+	DraftRuleSignalEpisodes   map[string]int    `json:"draftRuleSignalEpisodes"`
+	HoldoutRuleSignalEpisodes map[string]int    `json:"holdoutRuleSignalEpisodes"`
+	Top5AlertEntityHubs       []Wave1HubShare   `json:"top5AlertEntityHubs"`
+	AlertMode                 string            `json:"alertMode"`
+	FraudAccuracy             string            `json:"fraudAccuracy"`
+	ScoringEnabled            bool              `json:"scoringEnabled"`
+	DispatchEnabled           bool              `json:"dispatchEnabled"`
+	BlockingEnabled           bool              `json:"blockingEnabled"`
+	ProductionReady           bool              `json:"productionReady"`
 }
 
 // BacktestWave2TSV streams all 33 rules (Wave 1 + Wave 2) over an exported MariaDB TSV directory.
