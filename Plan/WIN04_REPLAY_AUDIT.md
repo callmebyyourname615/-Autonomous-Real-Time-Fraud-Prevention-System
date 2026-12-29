@@ -1,5 +1,7 @@
 # WIN-04: reproducible chronological Core replay
 
+Accepted in source after exact Windows submissions and Mac native combined review at 01f73161272a6b5840f577376d99a33169fcbf7b. See [review evidence](evidence/2026-12-29-win04-replay-review.json). This contract records the implemented scope; no live deployment or real accuracy acceptance follows.
+
 Owner authorized next-phase implementation on29 December2026. Both existing Windows profiles implement disjoint scopes; Mac reviews/integrates. Preserve accepted WIN01/WIN02/WIN03 branches and the running app01. This adds a runnable offline evaluation audit and one-shot private runner, not a new testing framework, serving classifier, fraud confirmation, automatic trainer, model adoption or notification gate.
 
 ## Findings and smallest complete outcome

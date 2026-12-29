@@ -220,3 +220,22 @@ The app01 seven-day scan remains evidence for the earlier trainer. Its historica
 ## Method references
 
 The [Fraud Detection Handbook on chronological validation](https://fraud-detection-handbook.github.io/fraud-detection-handbook/Chapter_5_ModelValidationAndSelection/ValidationStrategies.html) informs the separation of event periods and delayed outcomes. Its [top-K evaluation discussion](https://fraud-detection-handbook.github.io/fraud-detection-handbook/Chapter_4_PerformanceMetrics/TopKBased.html) informs fixed-capacity ranking. This plan adapts the unit of review to LMPS incidents and reports unresolved outcomes separately.
+
+
+## Reproducible private replay audit —29 December2026
+
+WIN-04 adds an audit to successful standalone replay results, including INSUFFICIENT_LABELS. It records the exact input byte hash, feature-method inventory, parsed split/freeze clocks and explicit synthetic/lineage/reference limits. Existing fitting and review-capacity results are preserved. See [the implemented contract](WIN04_REPLAY_AUDIT.md) and [combined review](evidence/2026-12-29-win04-replay-review.json).
+
+Run the new POSIX helper only with an explicit reviewed worker executable and a prepared synthetic batch in the existing input format. Native Windows uses WSL; no data/config/DB discovery occurs.
+
+```sh
+python3 scripts/run-core-replay.py \
+  --worker /absolute/reviewed-worker \
+  --input /absolute/synthetic.json \
+  --output-root /absolute/private-replay-reviews \
+  --max-seconds 300
+```
+
+The helper prints a follow command for the private progress.log. Each new run retains input.json, frozen-worker, worker.stdout.json, worker.stderr.log, manifest.json and status.json. Source files are preserved; input/worker copies and outputs are hashed. Output root must be private and source files regular/nonlinked/non-writable by group or others. The helper enforces input/worker/output/time/disk bounds and cleans up its owned processes on failure or interruption.
+
+COMPLETED means validated execution. Read reportStatus and evaluationComplete: INSUFFICIENT_LABELS keeps evaluationComplete=false. Every run retains activationAllowed=false and fraudAccuracyEstablished=false. Features/outcomes/reference scores remain caller-supplied synthetic inputs; a current method marker and artifact fingerprint do not attest point-in-time correctness, real fraud outcomes, a trusted build or the deployed Core. Do not promote a model or change routing from this report alone. No new model file or automatic trainer is created.

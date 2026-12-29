@@ -51,6 +51,8 @@ Extend the existing decision record/fact construction and preserve the rule cata
 
 ## 4. Evaluate without circular labels
 
+WIN-04 source increment 01f73161272a6b5840f577376d99a33169fcbf7b adds exact synthetic input/method/clock audit and a private one-shot reproducible runner around the existing chronological replay. Actual legacy-result and Go/runner checks passed; see [review evidence](evidence/2026-12-29-win04-replay-review.json). This is evaluation plumbing, not completion of representative datasets, independently verified outcomes, real accuracy/calibration or deployed-model comparison.
+
 - Freeze versioned training/validation datasets in chronological order, with features, preprocessing and thresholds fitted only from the training portion. Prevent the same case/episode and future knowledge leaking across the comparison.
 - Compare candidate and current decision behavior on the same eligible observations and review workload. Include data coverage/unavailable states, duplicate alerts, latency/input age and operational resources.
 - Use the existing synthetic replay for specified fraud-like and legitimate counterexamples. Regular55-second transfers alone do not establish a bot or fraud: a legitimate scheduled process can also be regular. Synthetic scenario success does not estimate real-world precision.

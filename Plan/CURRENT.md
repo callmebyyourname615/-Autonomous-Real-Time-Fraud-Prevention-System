@@ -9,9 +9,13 @@ The owner assigned the Mac profile as coordinator and two Windows profiles to im
 - Scope renewal already completed. Do not rerun recovery/renewal/install commands as part of a source task. Legacy trainer is held for rollback; preserve it and other existing sessions.
 - The deployed shadow/outbox score100 remains a fixed marker. Accepted WIN-01 source carries and presents actual computed score evidence; that correction has not been deployed. Applied SQL remains immutable.
 
-## Active source batch — WIN-04
+## Latest accepted source batch — WIN-04
 
-Owner authorized the recommended next implementation29 December2026: reproducible chronological replay audit and private one-shot runner. Read [the pinned contract](WIN04_REPLAY_AUDIT.md) and latest exact Issue1 base. A owns additive Go report audit, B owns Python capture/invocation/manifest guards. No implementation ACK or result is claimed at this planning checkpoint. Existing synthetic replay remains synthetic; reference scores/features are caller supplied and point-in-time lineage unverified. No deployment, target read, model adoption, threshold or bank change. Master acceptance unchanged.
+Both existing Windows implementations passed Mac combined review at 01f73161272a6b5840f577376d99a33169fcbf7b. See [contract](WIN04_REPLAY_AUDIT.md) and [review evidence](evidence/2026-12-29-win04-replay-review.json). A25ce10c and B4195c17 (on original869ef24) are held stable. Native Windows Plan checkpoint is pending A-only confirmation.
+
+The existing synthetic replay now reports exact raw input identity, all-row method inventory and explicit lineage/reference/accuracy limits. A private bounded one-shot runner freezes input/worker, validates the report and retains hashes/status/follow logs; insufficient labels is evaluationComplete=false. Go tests/vet/build, Python syntax/Ruff,18 legacy/audit comparisons and19 native runner cases passed. An actual Darwin process-cleanup defect was reproduced and fixed before acceptance, including native descendant/timeout/signal/unrelated-process retests. No serving policy/model/score/threshold or prior batch behavior change.
+
+All WIN01-WIN04 remain source only. Last observed target historicalRows0/fraudAccuracyEstablished=false is unchanged. Next is coherent delivery/actual authorized bounded target input inventory and representative chronological evaluation; adoption and bank work remain separate. No real accuracy or deployed-reference comparison is established by the synthetic replay.
 
 ## Latest accepted source batch — WIN-03
 

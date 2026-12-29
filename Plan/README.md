@@ -1,6 +1,6 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
-**WIN-04 authorized —29 December2026.** Reuse the existing chronological synthetic replay, add auditable input/method/metric limits and a bounded private one-shot runner. Two Windows profiles implement Go/Python; Mac reviews. Read [the contract](WIN04_REPLAY_AUDIT.md). Existing serving behavior and all live/bank/frontend boundaries remain unchanged.
+**WIN-04 source accepted, not deployed —29 December2026.** Both Windows Go/Python implementations passed Mac combined review at 01f73161272a6b5840f577376d99a33169fcbf7b. Existing synthetic replay now has an input/method/metric audit and a private bounded runner with hashes/status/follow logs. Read [the contract](WIN04_REPLAY_AUDIT.md) and [review evidence](evidence/2026-12-29-win04-replay-review.json). Synthetic results do not establish real fraud accuracy or serving-model readiness.
 
 
 **WIN-03 source accepted, not deployed — 28 December 2026.** Both Windows implementations passed Mac combined review at dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77. Bounded per-wave readiness/family/provenance evidence is carried through the existing backend and WhatsApp paths with eligibility unchanged. See [the contract](WIN03_ALERT_EVIDENCE.md) and [actual review evidence](evidence/2026-12-28-win03-evidence-review.json). History/freshness remain unverified and fraud unconfirmed; target delivery and independent evaluation remain open.
