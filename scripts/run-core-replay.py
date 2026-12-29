@@ -2,6 +2,8 @@
 """Run one private, offline Core replay with an explicit synthetic input and worker."""
 
 import argparse
+import ctypes
+import errno
 import hashlib
 import json
 import math
@@ -13,6 +15,7 @@ import shlex
 import signal
 import stat
 import subprocess
+import sys
 import time
 from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
@@ -320,9 +323,60 @@ def validate_report(raw, artifact, rows, compared):
     return report_status
 
 
+def darwin_group_has_exited(pgid):
+    try:
+        libproc = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+        list_group = libproc.proc_listpgrppids
+        pid_info = libproc.proc_pidinfo
+    except (AttributeError, OSError):
+        return False
+    list_group.argtypes = (ctypes.c_int, ctypes.c_void_p, ctypes.c_int)
+    pid_info.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_int)
+    pids = (ctypes.c_int * 64)()
+    count = list_group(pgid, pids, ctypes.sizeof(pids))
+    members = set(pids[:count])
+    if not 0 < count < len(pids) or pgid not in members:
+        return False
+    # PROC_PIDT_SHORTBSDINFO with arg=0 looks up live processes only.
+    info = ctypes.create_string_buffer(128)
+    for pid in members:
+        ctypes.set_errno(0)
+        if pid <= 0 or pid_info(pid, 13, 0, info, ctypes.sizeof(info)) != 0 or ctypes.get_errno() != errno.ESRCH:
+            return False
+    count = list_group(pgid, pids, ctypes.sizeof(pids))
+    return 0 < count < len(pids) and pgid in pids[:count] and members.issuperset(pids[:count])
+
+
 def group_signal(child, signum):
-    with suppress(ProcessLookupError):
+    if child.returncode is not None:
+        return
+    try:
         os.killpg(child.pid, signum)
+    except ProcessLookupError:
+        pass
+    except PermissionError as error:
+        # Darwin can deny a group signal when only unreaped members remain.
+        if sys.platform != "darwin" or error.errno != errno.EPERM or not darwin_group_has_exited(child.pid):
+            raise
+
+
+def stop_worker(child):
+    signal_error = None
+    for signum in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            group_signal(child, signum)
+        except OSError as error:
+            if signal_error is None:
+                signal_error = error
+        if signum == signal.SIGTERM:
+            time.sleep(0.25)
+    try:
+        child.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        if signal_error is None:
+            raise ReplayError("WORKER_REAP_TIMEOUT") from None
+    if signal_error is not None:
+        raise signal_error
 
 
 def run_worker(source, guard, captured):
@@ -368,13 +422,7 @@ def run_worker(source, guard, captured):
                     continue
         except BaseException:
             if child.returncode is None:
-                group_signal(child, signal.SIGTERM)
-                time.sleep(0.25)
-                group_signal(child, signal.SIGKILL)
-                try:
-                    child.wait(timeout=2)
-                except subprocess.TimeoutExpired:
-                    raise ReplayError("WORKER_REAP_TIMEOUT") from None
+                stop_worker(child)
             raise
         finally:
             child.stdout.close()
