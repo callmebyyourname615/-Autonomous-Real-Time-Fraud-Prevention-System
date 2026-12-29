@@ -2,6 +2,8 @@ package observations
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"math"
@@ -19,19 +21,45 @@ type coreTrainingReplayRow struct {
 }
 
 type CoreTrainingReplayReport struct {
-	ReviewComparison *coreReviewComparison `json:"reviewComparison,omitempty"`
-	Mode             string                `json:"mode"`
-	Status           string                `json:"status"`
-	TrainFraud       int                   `json:"trainFraud"`
-	TrainLegitimate  int                   `json:"trainLegitimate"`
-	ValidationFraud  int                   `json:"validationFraud"`
-	ValidationLegit  int                   `json:"validationLegitimate"`
-	Unknown          int                   `json:"unknown"`
-	OutsideWindows   int                   `json:"outsideWindows"`
-	LateOutcomes     int                   `json:"lateOutcomes"`
-	CaseOverlap      int                   `json:"caseOverlap"`
-	ValidationAUC    *float64              `json:"validationAuc"`
-	ValidationFPRate *float64              `json:"validationFpRateAt085"`
+	Audit            *coreTrainingReplayAudit `json:"audit,omitempty"`
+	ReviewComparison *coreReviewComparison    `json:"reviewComparison,omitempty"`
+	Mode             string                   `json:"mode"`
+	Status           string                   `json:"status"`
+	TrainFraud       int                      `json:"trainFraud"`
+	TrainLegitimate  int                      `json:"trainLegitimate"`
+	ValidationFraud  int                      `json:"validationFraud"`
+	ValidationLegit  int                      `json:"validationLegitimate"`
+	Unknown          int                      `json:"unknown"`
+	OutsideWindows   int                      `json:"outsideWindows"`
+	LateOutcomes     int                      `json:"lateOutcomes"`
+	CaseOverlap      int                      `json:"caseOverlap"`
+	ValidationAUC    *float64                 `json:"validationAuc"`
+	ValidationFPRate *float64                 `json:"validationFpRateAt085"`
+}
+
+type coreTrainingReplayAudit struct {
+	Contract                 string         `json:"contract"`
+	DataKind                 string         `json:"dataKind"`
+	InputSHA256              string         `json:"inputSha256"`
+	InputBytes               int            `json:"inputBytes"`
+	RowsRead                 int            `json:"rowsRead"`
+	TrainStartUTC            string         `json:"trainStartUtc"`
+	TrainEndUTC              string         `json:"trainEndUtc"`
+	ValidationStartUTC       string         `json:"validationStartUtc"`
+	ValidationEndUTC         string         `json:"validationEndUtc"`
+	FreezeAtUTC              string         `json:"freezeAtUtc"`
+	EventClock               string         `json:"eventClock"`
+	FeatureContract          string         `json:"featureContract"`
+	FeatureMethodCounts      map[string]int `json:"featureMethodCounts"`
+	FeaturePointInTime       string         `json:"featurePointInTime"`
+	ReferenceScores          string         `json:"referenceScores"`
+	CandidateKind            string         `json:"candidateKind"`
+	TrainingOrder            string         `json:"trainingOrder"`
+	CaseOverlapPolicy        string         `json:"caseOverlapPolicy"`
+	MetricBasis              string         `json:"metricBasis"`
+	ActivationAllowed        bool           `json:"activationAllowed"`
+	FraudAccuracyEstablished bool           `json:"fraudAccuracyEstablished"`
+	Limitations              []string       `json:"limitations"`
 }
 
 // ReplayCoreTraining fits the existing classifier in memory and emits aggregate diagnostics.
@@ -64,6 +92,7 @@ func ReplayCoreTraining(input io.Reader) (CoreTrainingReplayReport, error) {
 		return report, failure("CORE_TRAINING_INVALID_BATCH")
 	}
 
+	inputDigest := sha256.Sum256(body)
 	// Canonical ordering also makes equal-time training rows reproducible.
 	sort.Slice(batch.Rows, func(i, j int) bool { return batch.Rows[i].Snapshot.SourceID < batch.Rows[j].Snapshot.SourceID })
 	if batch.DailyReviewBudget > 0 && (strings.TrimSpace(batch.ReferenceVersion) == "" ||
@@ -75,6 +104,7 @@ func ReplayCoreTraining(input io.Reader) (CoreTrainingReplayReport, error) {
 	seen := make(map[int64]struct{}, len(batch.Rows))
 	validationCases := make(map[string]struct{})
 	eventTimes := make([]time.Time, len(batch.Rows))
+	methodCounts := map[string]int{"current": 0, "missing": 0, "other": 0}
 	for i, row := range batch.Rows {
 		at, ok := parseLaoWallTime(row.Snapshot.TxTimeLao)
 		caseID := strings.TrimSpace(row.CaseID)
@@ -103,10 +133,50 @@ func ReplayCoreTraining(input io.Reader) (CoreTrainingReplayReport, error) {
 				return report, failure("CORE_TRAINING_REFERENCE_SCORE_REQUIRED")
 			}
 		}
+		switch row.Snapshot.FeatureMethod {
+		case CoreHistoricalFeatureMethod:
+			methodCounts["current"]++
+		case "":
+			methodCounts["missing"]++
+		default:
+			methodCounts["other"]++
+		}
 		eventTimes[i] = at
 		if caseID != "" && !at.Before(batch.ValidationStart) && at.Before(batch.ValidationEnd) {
 			validationCases[caseID] = struct{}{}
 		}
+	}
+
+	referenceScores, referenceLimit := "NOT_REQUESTED", "REFERENCE_COMPARISON_NOT_REQUESTED"
+	if batch.DailyReviewBudget > 0 {
+		referenceScores, referenceLimit = "CALLER_SUPPLIED_SYNTHETIC", "REFERENCE_SCORES_CALLER_SUPPLIED"
+	}
+	report.Audit = &coreTrainingReplayAudit{
+		Contract:                 "lmps-core-training-replay-audit-v1",
+		DataKind:                 batch.Mode,
+		InputSHA256:              hex.EncodeToString(inputDigest[:]),
+		InputBytes:               len(body),
+		RowsRead:                 len(batch.Rows),
+		TrainStartUTC:            batch.TrainStart.UTC().Format(time.RFC3339Nano),
+		TrainEndUTC:              batch.TrainEnd.UTC().Format(time.RFC3339Nano),
+		ValidationStartUTC:       batch.ValidationStart.UTC().Format(time.RFC3339Nano),
+		ValidationEndUTC:         batch.ValidationEnd.UTC().Format(time.RFC3339Nano),
+		FreezeAtUTC:              batch.Freeze.UTC().Format(time.RFC3339Nano),
+		EventClock:               "TX_TIME_LAO_ASIA_VIENTIANE_V1",
+		FeatureContract:          CoreFeatureSnapContract,
+		FeatureMethodCounts:      methodCounts,
+		FeaturePointInTime:       "UNVERIFIED",
+		ReferenceScores:          referenceScores,
+		CandidateKind:            "IN_MEMORY_RETRAINED_SUPERVISED",
+		TrainingOrder:            "EVENT_TIME_THEN_SOURCE_ID",
+		CaseOverlapPolicy:        "EXCLUDE_TRAIN_CASES_SEEN_IN_VALIDATION",
+		MetricBasis:              "SYNTHETIC_BATCH_OUTCOMES_ONLY",
+		ActivationAllowed:        false,
+		FraudAccuracyEstablished: false,
+		Limitations: []string{
+			"FRAUD_ACCURACY_NOT_ESTABLISHED", "INPUT_FEATURE_LINEAGE_UNVERIFIED",
+			"NO_DEPLOYED_CORE_COMPARISON", referenceLimit, "SYNTHETIC_OUTCOMES_ONLY",
+		},
 	}
 
 	var train, validation []labeledSample
