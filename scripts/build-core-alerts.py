@@ -121,7 +121,8 @@ def build(args):
         node_version = "v" + (source / ".nvmrc").read_text().strip()
         go_version = re.search(r"^go ([0-9.]+)$", (source / "go.mod").read_text(), re.MULTILINE).group(1)
         go_env = os.environ | {"GOOS": "linux", "GOARCH": "amd64", "GOAMD64": "v1", "CGO_ENABLED": "0",
-                               "GOFLAGS": "", "GOEXPERIMENT": "", "GOWORK": "off", "GOTOOLCHAIN": "local", "GOENV": "off"}
+                               "GOFLAGS": "", "GOEXPERIMENT": "", "GOWORK": "off",
+                               "GOTOOLCHAIN": "go" + go_version, "GOENV": "off"}
         require(command("go", "version", cwd=source, env=go_env, capture=True).split()[2] == "go" + go_version
                 and command("node", "--version", capture=True).strip() == node_version, "PINNED_GO_AND_NODE_REQUIRED")
         command("go", "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w",

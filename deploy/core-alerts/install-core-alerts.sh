@@ -8,6 +8,10 @@ case "${1:-}" in
     exec /usr/bin/python3 -I "$SOURCE_DIR/upgrade-existing-core.py" "$@"
     ;;
 esac
+if [[ -e "$SOURCE_DIR/release.json" ]]; then
+  printf '%s\n' 'ERROR: Use the coherent packet --upgrade-check or --upgrade entrypoint.' >&2
+  exit 1
+fi
 PKG=lmps-core-alerts
 HEALTH_URL=http://175.3.1.35:8887/api/portal/v1/health
 CURRENT_STAGE=preflight
