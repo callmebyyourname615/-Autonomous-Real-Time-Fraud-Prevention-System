@@ -71,7 +71,7 @@ def archive_packet(out, payload, files):
         for name in sorted(files):
             path = payload / name
             item = tarfile.TarInfo(name)
-            item.mode = 0o755 if name in ("fraud-worker-linux-amd64", "install-core-alerts.sh") else 0o644
+            item.mode = 0o755 if name == "fraud-worker-linux-amd64" else 0o644
             item.size = path.stat().st_size
             with path.open("rb") as source:
                 tar.addfile(item, source)
@@ -83,6 +83,8 @@ def verify_extraction(archive, root, names, verify, manifest):
     with tarfile.open(archive, "r:gz") as tar:
         for item in tar:
             require(item.isfile() and item.name in names and item.name not in seen, "ARCHIVE_INVENTORY_MISMATCH")
+            expected = manifest["artifacts"].get(item.name, {}).get("mode", "0644")
+            require(item.mode == int(expected, 8), "ARCHIVE_ARTIFACT_MODE_MISMATCH")
             seen.add(item.name)
             output = root / item.name
             output.parent.mkdir(parents=True, exist_ok=True)
