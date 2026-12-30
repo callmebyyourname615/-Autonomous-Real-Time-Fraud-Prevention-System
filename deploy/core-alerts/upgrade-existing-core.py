@@ -138,6 +138,12 @@ def checksum_text(files, manifest_hash):
     return "".join(f"{sha}  {name}\n" for name, sha in sorted(entries.items()))
 
 
+def supported_node(version):
+    match = re.fullmatch(r"v(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})",
+                         version) if isinstance(version, str) else None
+    return bool(match and (24, 24, 0) <= tuple(map(int, match.groups())) < (25, 0, 0))
+
+
 def verify_packet(root, check_mode=True, allow_rollout=False):
     files = packet_entries(root, allow_rollout)
     manifest_path = root / "release.json"
@@ -146,6 +152,7 @@ def verify_packet(root, check_mode=True, allow_rollout=False):
             and re.fullmatch(r"[0-9a-f]{40}", manifest.get("sourceCommit", ""))
             and manifest.get("purpose") in ("REHEARSAL", "REVIEWED_DELIVERY")
             and manifest.get("artifacts") == files, "PACKET_MANIFEST_MISMATCH")
+    require(supported_node(manifest.get("buildNode")), "PACKET_NODE_VERSION_UNSUPPORTED")
     require((root / "SHA256SUMS").read_bytes() == checksum_text(files, digest(manifest_path)).encode(),
             "PACKET_CHECKSUM_MISMATCH")
     with (root / WORKER).open("rb") as stream:
@@ -497,34 +504,86 @@ def context(item, copied_exe):
     return {key: item[key] for key in ("argv", "cwd", "env")} | {"exe": str(copied_exe)}
 
 
+def release_directory(path):
+    require(path.parent == DEPLOY_ROOT and path.name.startswith("lmps-core-alerts."), "UNRECOGNIZED_CORE_RELEASE")
+    directory(path, private=True)
+
+
+def started_as(record, role, kind, item):
+    saved = record["starts"].get(role, {})
+    return saved.get("kind") == kind and all(saved.get(key) == item[key] for key in ("pane", "pid", "start")) \
+        and match_context(item, record[kind][role])
+
+
+def inherited_hold(root, originals, paths, server):
+    restored = set()
+    for path, expected in zip(paths, (f"old-worker/{WORKER}", f"old-portal/core-portal/{PORTAL}",
+                                       f"old-candidate/{CANDIDATE}")):
+        for parent in path.parents:
+            if parent.name == ".rollout":
+                require(path.relative_to(parent).as_posix() == expected, "INVALID_RESTORED_CORE_ENTRYPOINT")
+                restored.add(parent)
+                break
+    require(len(restored) <= 1, "MIXED_RESTORED_CORE_CONTEXT")
+    work = next(iter(restored)) if restored else root / ".rollout"
+    release_directory(work.parent)
+    directory(work, private=True)
+    journal = work / "upgrade.json"
+    if not restored and not exists(journal):
+        require(paths == (root / WORKER, root / "core-portal" / PORTAL, root / CANDIDATE), "MIXED_ACTIVE_CORE_RELEASE")
+        legacy = work / "held-trainer.json"
+        verify_hold(legacy)
+        return legacy, digest(legacy)
+
+    record = load(journal, private=True)
+    require(record.get("contract") == JOURNAL_CONTRACT and record.get("boot") == BOOT.read_text().strip()
+            and record.get("server") == server, "INVALID_PREVIOUS_UPGRADE_RECORD")
+    if restored:
+        require(record.get("phase") == "ROLLED_BACK" and all(
+            started_as(record, role, "old", item) or (identity(item) == identity(record["originals"][role])
+                and match_context(item, record["originals"][role])) for role, item in originals.items()),
+            "RESTORED_CORE_CONTEXT_NOT_VERIFIED")
+    else:
+        require(record.get("phase") == "APPLIED"
+                and paths == (root / WORKER, root / "core-portal" / PORTAL, root / CANDIDATE)
+                and all(started_as(record, role, "new", item) for role, item in originals.items()),
+                "APPLIED_CORE_CONTEXT_NOT_VERIFIED")
+    legacy = absolute(record["legacy"])
+    require(legacy.name == "held-trainer.json" and legacy.parent.name == ".rollout", "INVALID_INHERITED_LEGACY_HOLD")
+    release_directory(legacy.parent.parent)
+    directory(legacy.parent, private=True)
+    verify_hold(legacy)
+    expected = record["pinned"].get(str(legacy))
+    require(digest(legacy) == expected, "INHERITED_LEGACY_HOLD_CHANGED")
+    return legacy, expected
+
+
 def preflight(release, work):
     server = tmux_identity()
     originals = {role: snapshot(role) for role in ROLES}
     require(all(item and not item["dead"] for item in originals.values()), "THREE_LIVE_CORE_PANES_REQUIRED")
     worker, portal, candidate = (originals[role] for role in ROLES)
-    old_root = absolute(worker["exe"]).parent
-    directory(old_root, private=True)
-    require(old_root.parent == DEPLOY_ROOT and old_root.name.startswith("lmps-core-alerts.")
-            and Path(worker["exe"]).name == WORKER and Path(portal["exe"]).name in ("node", "nodejs")
+    current_worker = absolute(worker["exe"])
+    original_worker = absolute(portal["env"].get("LMPS_SHADOW_WORKER_BIN", ""))
+    old_root = original_worker.parent
+    release_directory(old_root)
+    require(current_worker.name == original_worker.name == WORKER and Path(portal["exe"]).name in ("node", "nodejs")
             and re.fullmatch(r"python3(?:\.[0-9]+)?", Path(candidate["exe"]).name), "UNRECOGNIZED_CORE92_CONTEXT")
     portal_index = entry(portal, PORTAL)
     candidate_index = entry(candidate, CANDIDATE)
-    require(file_in_context(portal, portal_index) == old_root / "core-portal" / PORTAL
-            and file_in_context(candidate, candidate_index) == old_root / CANDIDATE
-            and portal["env"].get("LMPS_SHADOW_WORKER_BIN") == worker["exe"], "MIXED_ACTIVE_CORE_RELEASE")
+    old_backend = file_in_context(portal, portal_index).parent
+    old_script = file_in_context(candidate, candidate_index)
     require(worker["argv"][option(worker["argv"], "-observation-action")] == "run-shadow-rules"
             and "--once" not in candidate["argv"]
-            and candidate["argv"][option(candidate["argv"], "--worker")] == worker["exe"], "WRONG_ACTIVE_CORE_COMMAND")
+            and candidate["argv"][option(candidate["argv"], "--worker")] == str(original_worker), "WRONG_ACTIVE_CORE_COMMAND")
     state = absolute(candidate["argv"][option(candidate["argv"], "--state-dir")])
     config = absolute(worker["argv"][option(worker["argv"], "-observation-config")])
-    legacy = old_root / ".rollout" / "held-trainer.json"
-    directory(legacy.parent, private=True)
-    verify_hold(legacy)
+    legacy, hold_digest = inherited_hold(old_root, originals, (current_worker, old_backend / PORTAL, old_script), server)
     idle_state(candidate, state)
     endpoint = local_endpoint(portal["env"])
     health(endpoint)
     pinned = serving_context(worker, portal, candidate, config, state)
-    pinned[str(legacy)] = digest(legacy)
+    pinned[str(legacy)] = hold_digest
     state_lock_id = object_id(regular(state / "controller.lock", 65536, private=True, root=True))
     state_dir_id = object_id(directory(state, private=True))
 
@@ -542,7 +601,6 @@ def preflight(release, work):
         require(identity(snapshot(role)) == identity(item), "SERVICE_CHANGED_DURING_PREFLIGHT")
     new["worker"]["exe"] = str(release / WORKER)
     new["worker"]["argv"] = [str(release / WORKER), *worker["argv"][1:]]
-    original_worker = absolute(worker["exe"])
     regular(original_worker, root=True)
     require(digest(original_worker) == executables[old["worker"]["exe"]], "ORIGINAL_WORKER_ARTIFACT_CHANGED")
     pinned[str(original_worker)] = executables[old["worker"]["exe"]]
@@ -553,24 +611,28 @@ def preflight(release, work):
     new["candidate"]["argv"][candidate_index] = str(release / CANDIDATE)
     new["candidate"]["argv"][option(candidate["argv"], "--worker")] = str(release / WORKER)
 
-    old_backend = old_root / "core-portal"
-    old_script = old_root / CANDIDATE
+    saved_backend = work / "old-portal" / "core-portal"
+    saved_script = work / "old-candidate" / CANDIDATE
     regular(old_script)
-    shutil.copyfile(old_script, work / "old-candidate" / CANDIDATE)
-    old_code = tree_snapshot(old_backend, work / "old-portal" / "core-portal")
-    pinned[str(old_script)] = digest(old_script)
-    require(digest(work / "old-candidate" / CANDIDATE) == pinned[str(old_script)], "CANDIDATE_SNAPSHOT_CHANGED")
+    shutil.copyfile(old_script, saved_script)
+    old_code = tree_snapshot(old_backend, saved_backend)
+    old_script_digest = digest(old_script)
+    require(digest(saved_script) == old_script_digest, "CANDIDATE_SNAPSHOT_CHANGED")
+    pinned[str(saved_script)] = old_script_digest
+    old["portal"]["argv"] = portal["argv"].copy()
+    old["portal"]["argv"][portal_index] = str(saved_backend / PORTAL)
+    old["candidate"]["argv"] = candidate["argv"].copy()
+    old["candidate"]["argv"][candidate_index] = str(saved_script)
     static_root = absolute(portal["env"]["LMPS_PORTAL_STATIC_DIR"])
     policy_root = absolute(portal["env"].get("LMPS_REPO_ROOT", "")) / "infra"
-    trees = {str(old_backend): old_code, str(static_root): tree_snapshot(static_root),
+    trees = {str(saved_backend): old_code, str(static_root): tree_snapshot(static_root),
              str(policy_root): tree_snapshot(policy_root)}
     version = run([old["portal"]["exe"], "--version"]).decode().strip()
-    require(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", version) and int(version.split(".")[0][1:]) >= 22,
-            "PORTAL_NODE_VERSION_UNSUPPORTED")
+    require(supported_node(version), "PORTAL_NODE_VERSION_UNSUPPORTED")
     run([old["candidate"]["exe"], "-I", "-c", "import sys; sys.exit(sys.version_info < (3, 11))"])
-    run([old["portal"]["exe"], "--check", str(work / "old-portal" / "core-portal" / PORTAL)])
+    run([old["portal"]["exe"], "--check", str(saved_backend / PORTAL)])
     run([old["portal"]["exe"], "--check", new["portal"]["argv"][portal_index]])
-    run([old["candidate"]["exe"], "-I", str(work / "old-candidate" / CANDIDATE), "--help"])
+    run([old["candidate"]["exe"], "-I", str(saved_script), "--help"])
     run([old["candidate"]["exe"], "-I", str(release / CANDIDATE), "--help"])
     run([old["candidate"]["exe"], "-I", str(release / "run-core-replay.py"), "--help"])
     run([old["worker"]["exe"], "-h"])
@@ -594,6 +656,8 @@ def preflight(release, work):
             "stateLockId": state_lock_id, "stateDirId": state_dir_id,
             "configuration": checked["configuration"], "legacy": str(legacy), "endpoint": endpoint,
             "originals": originals, "old": old, "new": new, "pinned": pinned, "executables": executables,
+            "originalCode": {"backend": str(old_backend), "tree": old_code,
+                             "controller": str(old_script), "sha256": old_script_digest},
             "trees": trees, "starts": {}, "stopToken": secrets.token_hex(24), "phase": "PREFLIGHT_PASSED"}
 
 
@@ -635,6 +699,13 @@ class Upgrade:
         worker, portal, candidate = (self.record["originals"][role] for role in ROLES)
         stable = serving_context(worker, portal, candidate, config, self.state)
         require(all(self.record["pinned"].get(name) == value for name, value in stable.items()), "SERVING_CONTEXT_CHANGED")
+
+    def check_original_code(self):
+        sources = self.record["originalCode"]
+        controller = Path(sources["controller"])
+        regular(controller)
+        require(digest(controller) == sources["sha256"] and tree_snapshot(Path(sources["backend"])) == sources["tree"],
+                "ORIGINAL_CORE_CODE_CHANGED")
 
     def identify(self, role):
         original = self.record["originals"][role]
@@ -751,6 +822,7 @@ class Upgrade:
 
     def apply(self):
         self.check_inputs()
+        self.check_original_code()
         for role in ROLES:
             require(self.identify(role)[0] == "original", "PREFLIGHT_PROCESS_CHANGED")
         health(self.record["endpoint"])
@@ -765,6 +837,7 @@ class Upgrade:
                 if role == "candidate":
                     self.take_lock()
                     self.check_inputs()
+                    self.check_original_code()
             self.check_inputs()
             self.start("worker", "new")
             self.start("portal", "new")
@@ -827,6 +900,15 @@ def launch(work, kind, role):
     require(record["contract"] == JOURNAL_CONTRACT and record["boot"] == BOOT.read_text().strip(), "INVALID_LAUNCH_RECORD")
     item = record[kind][role]
     regular(Path(item["exe"]), root=True)
+    if kind == "old":
+        require(digest(Path(item["exe"])) == record["executables"][item["exe"]], "ROLLBACK_EXECUTABLE_CHANGED")
+        if role == "portal":
+            backend = file_in_context(item, entry(item, PORTAL)).parent
+            require(tree_snapshot(backend) == record["trees"][str(backend)], "ROLLBACK_BACKEND_CHANGED")
+        if role == "candidate":
+            controller = file_in_context(item, entry(item, CANDIDATE))
+            regular(controller, root=True)
+            require(digest(controller) == record["pinned"][str(controller)], "ROLLBACK_CONTROLLER_CHANGED")
     os.chdir(item["cwd"])
     env = item["env"].copy()
     for key in ("TMUX", "TMUX_PANE"):
