@@ -1,5 +1,7 @@
 # WIN-05: coherent Core alert upgrade readiness
 
+**Current review, 30 December 2026:** source414e0deb72aa214fb4b0f53bca436e028692b16a has green Ubuntu/Windows hosted checks and verified native Windows delivery35. Final handoff awaits A's complete normal-clone development check/audit after reproducing the linked-worktree Go provenance setup issue. Keep the packet/source stable and follow the latest Issue1 instruction. Actual target preflight/deployment, capacity/provider receipt and fraud accuracy remain open. See [review evidence](evidence/2026-12-30-win05-readiness-review.json).
+
 Owner continuation,29 December2026. Mac coordinates/reviews; the same two Windows profiles implement disjoint scopes from the exact Issue1 base. Read AGENTS, this brief and current Plan/HANDOFF. WIN01–04 source is accepted, not deployed. No target action or main merge is assigned.
 
 ## WINDOWS_A — CI repair
