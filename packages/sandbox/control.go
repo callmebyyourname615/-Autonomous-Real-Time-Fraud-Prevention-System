@@ -293,7 +293,7 @@ func (s Store) Reconcile(ctx context.Context, proof Reconciliation, body, signat
 	}
 	sourceDigest := sha256.Sum256(lock)
 	source := "SIM-REC-" + hex.EncodeToString(sourceDigest[:20])
-	if err := applyOutcome(ctx, tx, proof.RequestID, proof.State, source); err != nil {
+	if err := applyOutcome(ctx, tx, proof.RequestID, previous, proof.State, source); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO sandbox.mock_reconciliations
