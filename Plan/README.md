@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**WIN-05 corrected source integrated for hosted validation —30 December2026.** A9e8e01d and B ad26e4d are combined at ac2a4b0c. Mac all12 PostgreSQL scenarios passed as seven plus five after a local tsc setup correction;33 scanner controls, secret scans and Go vulnerability checks passed. Exact hosted CI and retained Windows failure diagnostics remain pending. Read [HANDOFF](HANDOFF.md) and [review evidence](evidence/2026-12-30-win05-readiness-review.json). No final packet or target action.
+
 **WIN-05 reviewed components integrated; corrective checks still running —30 December2026.** Guarded repeatable upgrade/rollback source and the earlier formatting/inventory fixes are merged at343792f8. B's follow-up is reviewed; A's actual locking/payload/scanner correction remains in progress, including an unexplained first modified-source503 requiring evidence. Read [HANDOFF](HANDOFF.md) and [review evidence](evidence/2026-12-30-win05-readiness-review.json). No full release acceptance, final Windows delivery or target action is claimed.
 
 

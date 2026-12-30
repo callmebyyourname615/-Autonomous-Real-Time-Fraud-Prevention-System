@@ -1,12 +1,13 @@
 {
   "batch": "WIN-05",
-  "status": "REVIEWED_COMPONENTS_INTEGRATED_FULL_RELEASE_PENDING",
+  "status": "CORRECTED_SOURCE_INTEGRATED_HOSTED_CHECKS_PENDING",
   "date": "2026-12-30",
   "taskBase": "d0f90c71a0fc299d93e5cdf3c4eeb48b3095e4a3",
   "submissions": {
-    "WINDOWS_A": "463dcdf27de969fdf201aaa9b1f65328284048e5",
+    "WINDOWS_A": "9e8e01dfee07238de7602846a8db70570ec67e42",
     "WINDOWS_B": "ad26e4dc375faefcd84d6ed7bba0fc239d39c151",
-    "WINDOWS_B_INITIAL": "14abf04e2aaced10de8e535b4f499682930464e0"
+    "WINDOWS_B_INITIAL": "14abf04e2aaced10de8e535b4f499682930464e0",
+    "WINDOWS_A_INITIAL": "463dcdf27de969fdf201aaa9b1f65328284048e5"
   },
   "disposableCombinedReview": "0f2789a1f7e59922ce288429c2356b4780c4e463",
   "macObserved": {
@@ -44,32 +45,63 @@
       "result": "PASS; source review and Ruff passed",
       "adaptation": "Lineage cases exercise synthetic journal/filesystem logic with current-user UID and verify_hold mocked; not native Linux process, hold or signal proof",
       "artifactLimit": "New verifier checked the previously built rehearsal packet; that old archive is not relabelled as corrected source"
-    }
+    },
+    "correctedGoChecks": "Go1.26.12 relevant sandbox/observations/worker tests and vet passed on corrected combined source",
+    "correctedPostgres": {
+      "result": "All12 existing PostgreSQL scenarios passed serially with --race; seven plus five after correcting a local dependency setup failure, not a single uninterrupted all12 invocation",
+      "environment": "macOS arm64, PostgreSQL18.3, Go1.26.12, Python3.13.5, pinned Node24.24.0; differs from hosted Python3.14.11 and Windows PG18.7",
+      "firstInvocationPassed": [
+        "clean",
+        "upgrade",
+        "process",
+        "partitions",
+        "queries",
+        "restore",
+        "failures"
+      ],
+      "setupStop": "cases stopped before its Node toolchain work because isolated review node_modules lacked tsc; installed the existing exact lockfile dependencies, no code/assertion change",
+      "remainingInvocationPassed": [
+        "cases",
+        "pitr",
+        "core",
+        "case-runtime",
+        "linkage"
+      ],
+      "cleanup": "Owned disposable clusters and services cleaned up by existing harness; no target connection",
+      "limit": "These passes do not explain or invalidate the separate retained Windows nondeterministic failures"
+    },
+    "correctedScannerCases": {
+      "count": 33,
+      "result": "PASS",
+      "controls": "7 exact benign, 7 wrong paths, 7 changed values/descriptions, 7 appended same-line keys, 2 other generic credentials, 2 other detector credentials, 1 private key",
+      "setupCorrection": "Initial disposable scanner harness used absolute paths; rerun used cwd=temp and dir . to match the actual security script; no application edit"
+    },
+    "correctedSecurity": "Pinned Gitleaks8.30.1 canary/current tree/full397-commit history and govulncheck passed; Ruff0.17.7 passed for changed Python sources"
   },
   "windowsReportedOnly": {
     "WINDOWS_A": "41/41 WSL unit cases, Ruff, Go race, populated PostgreSQL18.7 upgrade and separate process/partitions/failures/cases/core/case-runtime/linkage scenarios passed. Full clean scenario failed with503, missing deterministic sequence and diagnostic40P01/timeouts. Queries/restore/PITR fixtures fail ACTIVITY_SOURCE_INVALID",
     "WINDOWS_B": "14 root WSL tmux/procfs/pidfd/flock/signal switch cases with synthetic fixtures; actual extracted worker/replay/inspector/3 candidate stages on96 synthetic rows and loopback Portal passed; two native Windows rehearsal archives byte-identical at the same source",
-    "WINDOWS_B_CORRECTION": "25 actual root WSL helper cases including two upgrades, saved-source rollback after original script removal, and re-upgrade from restored context; real Node24.24.0 with synthetic worker/controller/Portal topology and explicit version/failure/drift injection. Native Windows17-artifact new-source rehearsal and real extracted worker/replay/candidate stages/Portal passed; hash2d2922eb837dacdbdc8a780c6675a5863e65c92c522ec96637406f61ea3783f8. Not final delivery"
+    "WINDOWS_B_CORRECTION": "25 actual root WSL helper cases including two upgrades, saved-source rollback after original script removal, and re-upgrade from restored context; real Node24.24.0 with synthetic worker/controller/Portal topology and explicit version/failure/drift injection. Native Windows17-artifact new-source rehearsal and real extracted worker/replay/candidate stages/Portal passed; hash2d2922eb837dacdbdc8a780c6675a5863e65c92c522ec96637406f61ea3783f8. Not final delivery",
+    "WINDOWS_A_CORRECTION": "Submitted IN_PROGRESS9e8e01d. Residual first100-retry503 without SQLSTATE; cases role-setup connection timeout; core missed expiry checkpoint and core/linkage uncertainty503. Later separate scenario passes do not establish cause. First pg-full.log overwritten; failure transcript recovered, source hashes reconstructed rather than contemporaneous. Source held for review; no assertion/timeout changes."
   },
-  "requiredCorrections": [
-    "A: reproduce and correct shared sandbox transaction lock ordering without changing financial/idempotency/expiry/outbox guarantees; preserve immutable SQL",
-    "A: correct only existing query-plan/restore/PITR synthetic payload fields to the current migration014 contract, retaining assertions/scenarios",
-    "A: implement and verify narrowly reviewed benign scanner metadata handling while retaining all default rules, canary, working-tree and complete-history checks"
-  ],
+  "requiredCorrections": [],
   "coordination": {
     "resumeAndClaimsIssueComment": "8212347874",
     "nodeAndPacketReviewIssueComment": "8212395439",
-    "remoteInput": "Both corrective prompts were actually submitted to the original two Windows profiles and ACKed. No replacement agents; current A source/checks pending. No further remote input needed while checks run",
+    "remoteInput": "Owner resumed. Actual B bounded diagnostic prompt submitted in its original conversation; screen shows working. A source held, no new suite or edits assigned.",
     "aFollowupAck": "8212759126",
     "bFollowupAck": "8212830985",
     "bCorrectionReady": "8213154065",
     "bCorrectionReview": "8213195435",
     "nativeCleanFailure": "8212763000",
     "aResidual503Review": "8213017199",
-    "parallelSourceReviewRequest": "8213093440"
+    "parallelSourceReviewRequest": "8213093440",
+    "aCorrectivePush": "8213390371",
+    "bReadOnlyDiagnostic": "8213424847",
+    "ownerResume": "8224064049"
   },
   "limits": [
-    "Reviewed components integrated on the working branch only; full release acceptance, hosted green CI, final Windows delivery and main merge remain pending",
+    "Corrected combined source integrated for hosted validation only; release acceptance, final Windows delivery and main merge pending",
     "No app01/connected DB/provider/serving-model/policy/frontend action",
     "Mac did not run Linux root tmux process switching; those cases are Windows-agent reports",
     "Full chronological accuracy, live reference coverage, target capacity and provider receipt remain unverified",
@@ -82,5 +114,44 @@
     "B hash-verified saved backend/controller scripts actually used by rollback",
     "B validates restored-context journal mapping for the next upgrade",
     "B packet and active Node version gates enforce stable >=24.24.0 <25"
+  ],
+  "correctedSourceIntegration": "ac2a4b0c9990ce08059a14755534db5c281435b9",
+  "correctedDisposableReview": "eebc01665676f747e9994abe4c7ff2bda09e5e7f",
+  "correctedSourceReview": {
+    "payment": "Both existing callers lock the request row before the shared outcome mutation. State UPDATE takes the existing account lock before event/outbox scheduling; all changes remain in the same transaction. Reconciliation evidence and financial/idempotency/UNKNOWN guards remain.",
+    "fixtures": "Only existing query-plan, restore and PITR synthetic payload fields were brought into agreement with migration014; no assertions, timeouts or SQL changed.",
+    "scanner": "Default Gitleaks rules retained; only generic-api-key at two exact relative paths AND seven exact published metadata lines is suppressed. Explicit same config used for canary, tree and full history."
+  },
+  "privateLocalEvidence": {
+    "native-clean-before.log": {
+      "bytes": 10780,
+      "digest": "fef3d39af2935cc6b335b13e927b528c668851421f24aaef9cbe16fb590da131"
+    },
+    "native-clean-after.log": {
+      "bytes": 9376,
+      "digest": "ede81116b0c6d3e58c1aff09d1ccb131ca4e43e99450a9e59b7c0bd6dbb3af46"
+    },
+    "native-migrations-after.log": {
+      "bytes": 16735,
+      "digest": "6eea2509fa60a613d2735c8e715468f9aac6dbcab39e176ff5465a01943c7b33"
+    },
+    "native-remaining-after.log": {
+      "bytes": 2730,
+      "digest": "57292322c540af6a7ba58203bdf948fab6ce0998983149af55c8b50b9f875245"
+    },
+    "native-security-after.log": {
+      "bytes": 296,
+      "digest": "e016f206b8c79ba8f389f46b9db4c10e17cff851f3a4cecb93dafe51d326773f"
+    },
+    "scanner-results.json": {
+      "bytes": 3608,
+      "digest": "edbf323005eeae96043edd06d5dc114a98b9e7d92e56b6c169606ba6848301f2"
+    }
+  },
+  "remainingAcceptance": [
+    "Exact integrated hosted Ubuntu and Windows workflow results",
+    "Bounded read-only review of retained Windows residual diagnostics; unresolved causes must remain explicit",
+    "Final native Windows packet from accepted exact integrated source and fresh extraction/runtime verification",
+    "Native Windows Plan HANDOFF-only checkpoint after acceptance"
   ]
 }
