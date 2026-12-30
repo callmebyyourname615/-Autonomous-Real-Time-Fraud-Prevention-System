@@ -24,7 +24,10 @@ def check_restore(sql, env, temporary, pg_bin):
             CASE WHEN label='UNKNOWN' THEN 'SIM-BANK-B' ELSE 'SIM-BANK-A' END,
             'SIM-TRANSFER','SIM-RESTORE-'||label,
             encode(sha256(convert_to(label,'UTF8')),'hex'),'SIM-SENDER','LAK',clock_timestamp(),
-            convert_to(jsonb_build_object('mode','SYNTHETIC','reference','SIM-RESTORE-'||label)::text,'UTF8'),
+            convert_to(jsonb_build_object('mode','SYNTHETIC','reference','SIM-RESTORE-'||label,
+                'member',CASE WHEN label='UNKNOWN' THEN 'SIM-BANK-B' ELSE 'SIM-BANK-A' END,
+                'service','SIM-TRANSFER','sender','SIM-SENDER','currency','LAK',
+                'receiver','SIM-RECIPIENT','amountLak',100)::text,'UTF8'),
             decode(repeat('53',128),'hex'),CASE WHEN label='BLOCK' THEN 'BLOCK' ELSE 'ALLOW' END,
             CASE WHEN label='BLOCK' THEN 'BLOCKED' WHEN label='UNKNOWN' THEN 'UNKNOWN' ELSE 'SUCCESS' END,
             jsonb_build_object('requestId','SIM-RESTORE-'||label,'mode','SYNTHETIC','state',
@@ -74,7 +77,9 @@ def check_restore(sql, env, temporary, pg_bin):
         INSERT INTO sandbox.mock_requests
             SELECT 'SIM-RESTORE-LATE',member,service,'SIM-RESTORE-LATE',
                 encode(sha256(convert_to('SIM-RESTORE-LATE','UTF8')),'hex'),sender,currency,clock_timestamp(),
-                convert_to('{"mode":"SYNTHETIC","reference":"SIM-RESTORE-LATE"}','UTF8'),signature,action,'READY',
+                convert_to(jsonb_build_object('mode','SYNTHETIC','reference','SIM-RESTORE-LATE',
+                    'member',member,'service',service,'sender',sender,'currency',currency,
+                    'receiver','SIM-RECIPIENT','amountLak',100)::text,'UTF8'),signature,action,'READY',
                 decision||'{"requestId":"SIM-RESTORE-LATE","state":"READY"}'::jsonb
             FROM sandbox.mock_requests WHERE request_id='SIM-RESTORE-ALLOW';
         INSERT INTO sandbox.mock_events(event_id,request_id,kind,state)

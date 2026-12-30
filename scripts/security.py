@@ -15,11 +15,12 @@ def main():
     version = subprocess.check_output(["gitleaks", "version"], text=True).strip()
     if version != "8.30.1":
         raise RuntimeError("Use Gitleaks 8.30.1")
+    config = ["--config", str(ROOT / ".gitleaks.toml")]
     # Verify that the scanner rejects a synthetic canary, with output redacted.
     canary = (b"-----BEGIN " + b"PRIVATE KEY-----\n" + b"synthetic" * 10
               + b"\n-----END " + b"PRIVATE KEY-----\n")
     check = subprocess.run(
-        ["gitleaks", "stdin", "--redact=100", "--no-banner"], input=canary,
+        ["gitleaks", "stdin", *config, "--redact=100", "--no-banner"], input=canary,
         capture_output=True, check=False,
     )
     if check.returncode != 1:
@@ -41,11 +42,11 @@ def main():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         subprocess.run(
-            ["gitleaks", "dir", directory, "--redact=100", "--no-banner",
+            ["gitleaks", "dir", ".", *config, "--redact=100", "--no-banner",
              "--report-format=json", "--report-path", str(report)],
-            cwd=ROOT, check=True,
+            cwd=directory, check=True,
         )
-    subprocess.run(["gitleaks", "git", "--redact=100", "--no-banner"], cwd=ROOT, check=True)
+    subprocess.run(["gitleaks", "git", *config, "--redact=100", "--no-banner"], cwd=ROOT, check=True)
     # Package loaders must use the selected toolchain, not an older Go launcher.
     go_root = subprocess.check_output(["go", "env", "GOROOT"], cwd=ROOT, text=True).strip()
     env = {**os.environ, "PATH": str(Path(go_root) / "bin") + os.pathsep + os.environ["PATH"]}

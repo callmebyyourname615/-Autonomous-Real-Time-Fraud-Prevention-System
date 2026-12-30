@@ -363,30 +363,34 @@ func (s Store) Outcome(ctx context.Context, id, state, source string) (resultErr
 		return err
 	}
 	defer rollback(tx)
-	if err := applyOutcome(ctx, tx, id, state, source); err != nil {
+	var previous string
+	if err := tx.QueryRow(ctx, `SELECT state FROM sandbox.mock_requests WHERE request_id=$1 FOR UPDATE`, id).Scan(&previous); err != nil {
+		return err
+	}
+	if err := applyOutcome(ctx, tx, id, previous, state, source); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
 }
 
-func applyOutcome(ctx context.Context, tx pgx.Tx, id, state, source string) error {
-	var previous string
-	if err := tx.QueryRow(ctx, `SELECT state FROM sandbox.mock_requests WHERE request_id=$1 FOR UPDATE`, id).Scan(&previous); err != nil {
-		return err
-	}
+// Both callers hold the request row lock and have checked their respective evidence.
+func applyOutcome(ctx context.Context, tx pgx.Tx, id, previous, state, source string) error {
 	if previous == state {
 		return nil
 	}
 	if previous != "SENDING" && previous != "UNKNOWN" {
 		return errors.New("outcome cannot replace this financial state")
 	}
-	if err := event(ctx, tx, id+":"+source, id, "OUTCOME", state); err != nil {
+	// The state trigger takes the account lock. Take it before a successful
+	// outcome schedules analysis jobs, in the same order as Decide.
+	updated, err := tx.Exec(ctx, `UPDATE sandbox.mock_requests SET state=$2 WHERE request_id=$1`, id, state)
+	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE sandbox.mock_requests SET state=$2 WHERE request_id=$1`, id, state); err != nil {
-		return err
+	if updated.RowsAffected() != 1 {
+		return errors.New("outcome state update failed")
 	}
-	return nil
+	return event(ctx, tx, id+":"+source, id, "OUTCOME", state)
 }
 
 type MockHandler struct {
