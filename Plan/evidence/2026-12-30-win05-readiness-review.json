@@ -1,0 +1,64 @@
+{
+  "batch": "WIN-05",
+  "status": "CHANGES_REQUESTED_NOT_ACCEPTED",
+  "date": "2026-12-30",
+  "taskBase": "d0f90c71a0fc299d93e5cdf3c4eeb48b3095e4a3",
+  "submissions": {
+    "WINDOWS_A": "463dcdf27de969fdf201aaa9b1f65328284048e5",
+    "WINDOWS_B": "14abf04e2aaced10de8e535b4f499682930464e0"
+  },
+  "disposableCombinedReview": "0f2789a1f7e59922ce288429c2356b4780c4e463",
+  "macObserved": {
+    "goFormatting": "All five Go diffs equal gofmt of their original bytes; no semantic change",
+    "goChecks": "Go1.26.12 observations, sandbox and worker tests/vet passed on the same application source",
+    "existingManifestUnitCases": 4,
+    "existingManifestUnitResult": "PASS; malformed/order/hash/missing/extra/non-file/normalization controls retained",
+    "pythonAndShell": "Python3.13.5 imports, Ruff0.17.7 for changed Python files, Bash installer syntax and clean diff passed",
+    "nativePostgres": "PostgreSQL18.3 on macOS arm64, populated upgrade through18 migrations, injected migration rollback, unchanged legacy binary, current writer compatibility and10 invalid-data constraints passed;4 decisions/events/outbox rows retained; owned cluster cleaned up",
+    "packetBuild": "Actual clean exact-source Linux amd64 worker and standalone backend built with Go1.26.12 and Node24.24.0; fresh extraction passed verifier",
+    "packetPurpose": "REHEARSAL",
+    "packetSource": "0f2789a1f7e59922ce288429c2356b4780c4e463",
+    "packetArchiveSha256": "cf84001f74c2ceb26de09786c9e760be2de485652f5f4358093370f3a4787b2a",
+    "packetArtifacts": 17,
+    "packetCases": [
+      "fresh extraction and archive companion digest",
+      "changed payload refused",
+      "missing payload refused",
+      "unexpected payload refused",
+      "symlink payload refused",
+      "writable payload refused",
+      "invalid source revision shape refused",
+      "restored original packet verified"
+    ],
+    "setupCorrections": [
+      "An initial packet invocation supplied a malformed revision; builder refused before work; rerun used actual git rev-parse HEAD",
+      "Historical frontend source is in the separate MonitorPortal checkout, not apps/fraud-web at the reviewed Core commit"
+    ],
+    "scannerReview": "Pinned Gitleaks8.30.1 reproduced7 full-history findings. Six published manifest digests independently match the six actual MonitorPortal source file hashes; seventh is the published synthetic review-description line. Exact rule/path/full-line handling and negative controls requested; no scanner remediation accepted yet"
+  },
+  "windowsReportedOnly": {
+    "WINDOWS_A": "41/41 WSL unit cases, Ruff, Go race, populated PostgreSQL18.7 upgrade and separate process/partitions/failures/cases/core/case-runtime/linkage scenarios passed. Full clean scenario failed with503, missing deterministic sequence and diagnostic40P01/timeouts. Queries/restore/PITR fixtures fail ACTIVITY_SOURCE_INVALID",
+    "WINDOWS_B": "14 root WSL tmux/procfs/pidfd/flock/signal switch cases with synthetic fixtures; actual extracted worker/replay/inspector/3 candidate stages on96 synthetic rows and loopback Portal passed; two native Windows rehearsal archives byte-identical at the same source"
+  },
+  "requiredCorrections": [
+    "A: reproduce and correct shared sandbox transaction lock ordering without changing financial/idempotency/expiry/outbox guarantees; preserve immutable SQL",
+    "A: correct only existing query-plan/restore/PITR synthetic payload fields to the current migration014 contract, retaining assertions/scenarios",
+    "A: implement and verify narrowly reviewed benign scanner metadata handling while retaining all default rules, canary, working-tree and complete-history checks",
+    "B: preserve the verified legacy hold record/reference required by a second successive upgrade; prove two upgrades and rollback with the real helper",
+    "B: ensure rollback actually uses/protects the saved backend/controller source rather than describing unused copies as independent rollback",
+    "B: reject unsupported Node runtime versions; current minimum22 contradicts declared >=24.24.0 <25 and tested pinned24.24.0"
+  ],
+  "coordination": {
+    "resumeAndClaimsIssueComment": "8212347874",
+    "nodeAndPacketReviewIssueComment": "8212395439",
+    "remoteInput": "Owner explicitly still using Windows; pause input until fresh readiness. New follow-up ACKs not observed. No replacement agents spawned"
+  },
+  "limits": [
+    "No acceptance, hosted green CI, final Windows delivery or main merge",
+    "No app01/connected DB/provider/serving-model/policy/frontend action",
+    "Mac did not run Linux root tmux process switching; those cases are Windows-agent reports",
+    "Full chronological accuracy, live reference coverage, target capacity and provider receipt remain unverified",
+    "Last observed app01 historicalRows0, fraudAccuracyEstablished=false and automaticActivation=false remain unchanged; scope expiry2027-01-04T03:40:11.090011Z is a last-observed value, not a fresh target check",
+    "Master acceptance remains6/147 tasks,0/49 subphases,0/12 phases"
+  ]
+}

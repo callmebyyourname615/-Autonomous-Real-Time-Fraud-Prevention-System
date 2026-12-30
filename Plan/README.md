@@ -1,5 +1,8 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**WIN-05 review requires corrections —30 December2026.** Both Windows submissions are available, but neither batch acceptance nor a final delivery is claimed. Mac built and verified a coherent17-artifact rehearsal from their combined source; existing migration-manifest checks and local populated upgrade/rollback passed. Full Windows PostgreSQL checks found a transaction-locking failure and three stale synthetic payload paths. Release review additionally requires consecutive-upgrade hold retention, rollback source handling and the declared Node runtime gate. See [the review evidence](evidence/2026-12-30-win05-readiness-review.json) and [current brief](WIN05_RELEASE_READINESS.md). The owner is using the Windows screen; remote input is paused pending fresh readiness.
+
+
 **WIN-04 source accepted, not deployed —29 December2026.** Both Windows Go/Python implementations passed Mac combined review at 01f73161272a6b5840f577376d99a33169fcbf7b. Existing synthetic replay now has an input/method/metric audit and a private bounded runner with hashes/status/follow logs. Read [the contract](WIN04_REPLAY_AUDIT.md) and [review evidence](evidence/2026-12-29-win04-replay-review.json). Synthetic results do not establish real fraud accuracy or serving-model readiness.
 
 
