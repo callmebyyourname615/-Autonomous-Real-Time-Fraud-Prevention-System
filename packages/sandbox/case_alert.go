@@ -69,7 +69,9 @@ func RuntimeCaseAlertDelivery(config *NoticeConfiguration, read func(string) ([]
 			return uncertain
 		}
 		if response.StatusCode != http.StatusOK {
-			var rejection struct{ Code string `json:"code"` }
+			var rejection struct {
+				Code string `json:"code"`
+			}
 			if !lookup && decodeControl(raw, &rejection) == nil &&
 				((response.StatusCode == 400 && rejection.Code == "INVALID_INPUT") ||
 					(response.StatusCode == 401 && rejection.Code == "SIGNATURE_REQUIRED") ||

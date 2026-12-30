@@ -161,7 +161,14 @@ def check_migrations(pg_bin, race=False, scenario="clean"):
 
 
 def check_upgrade(sql, env, temporary, migrations, race):
-    if list(migrations) != ["001_shadow.sql", "002_mock_requests.sql", "003_mock_outbox.sql", "004_mock_access.sql", "005_mock_reconciliation.sql", "006_recovery_index.sql", "007_case_notice_context.sql", "008_verified_outcomes.sql", "009_frozen_datasets.sql", "010_dispatch_control.sql", "011_dispatch_status.sql", "012_account_activity.sql"]:
+    if list(migrations) != [
+        "001_shadow.sql", "002_mock_requests.sql", "003_mock_outbox.sql", "004_mock_access.sql",
+        "005_mock_reconciliation.sql", "006_recovery_index.sql", "007_case_notice_context.sql",
+        "008_verified_outcomes.sql", "009_frozen_datasets.sql", "010_dispatch_control.sql",
+        "011_dispatch_status.sql", "012_account_activity.sql", "013_score100_alerts.sql",
+        "014_activity_counters.sql", "015_behavior_analysis.sql", "016_analysis_operations.sql",
+        "017_alert_delivery.sql", "018_alert_delivery_recovery.sql",
+    ]:
         raise AssertionError("Review the compatibility sequence when adding a migration")
     binary = temporary / ("schema002.exe" if os.name == "nt" else "schema002")
     subprocess.run(["go", "build", "-trimpath", "-o", str(binary), "./tests/fixtures/schema002"],
@@ -210,8 +217,14 @@ def check_upgrade(sql, env, temporary, migrations, race):
                 "009_frozen_datasets.sql": "SELECT to_regclass('outcome_store.dataset_builds') IS NULL;",
                 "010_dispatch_control.sql": "SELECT to_regnamespace('dispatch_control') IS NULL;",
                 "011_dispatch_status.sql": "SELECT to_regprocedure('dispatch_control.status(text,text,text,bigint,bigint,timestamp with time zone)') IS NULL;",
+                "012_account_activity.sql": "SELECT to_regprocedure('sandbox.serialize_account_activity()') IS NULL;",
+                "013_score100_alerts.sql": "SELECT to_regclass('sandbox.score100_alerts') IS NULL;",
+                "014_activity_counters.sql": "SELECT to_regclass('sandbox.account_attempts') IS NULL;",
+                "015_behavior_analysis.sql": "SELECT to_regclass('sandbox.successful_flows') IS NULL;",
+                "016_analysis_operations.sql": "SELECT to_regclass('sandbox.analysis_publications') IS NULL;",
+                "017_alert_delivery.sql": "SELECT to_regclass('sandbox.alert_deliveries') IS NULL;",
+                "018_alert_delivery_recovery.sql": "SELECT to_regprocedure('sandbox.alert_delivery_version()') IS NULL;",
             }
-            rollback_sentinel["012_account_activity.sql"] = "SELECT to_regprocedure('sandbox.serialize_account_activity()') IS NULL;"
             assert sql(rollback_sentinel[name]) == "t"
         sql(source)
         assert snapshot() == original

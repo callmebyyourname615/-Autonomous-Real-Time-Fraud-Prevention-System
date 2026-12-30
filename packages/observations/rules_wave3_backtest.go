@@ -26,37 +26,37 @@ type Wave3ResultCount struct {
 // Wave3BacktestReport reports Zero-PII burden and empirical telemetry for all 8 Wave 3 rules
 // (Inquiry: R016, R046, R047, R048; Off-Path Graph: R041, R042, R044, C006) across 52.4M rows.
 type Wave3BacktestReport struct {
-	Contract                  string             `json:"contract"`
-	RulesContract             string             `json:"rulesContract"`
-	GeneratedAtUtc            time.Time          `json:"generatedAtUtc"`
-	PolicyVersion             string             `json:"policyVersion"`
-	PolicySHA256              string             `json:"policySha256"`
-	PolicyPurpose             string             `json:"policyPurpose"`
-	TotalDays                 int                `json:"totalDays"`
-	DraftDays                 []string           `json:"draftDays"`
-	HoldoutDays               []string           `json:"holdoutDays"`
-	TotalTransfersEvaluated   int64              `json:"totalTransfersEvaluated"`
-	TotalInquiriesEvaluated   int64              `json:"totalInquiriesEvaluated"`
+	Contract                   string             `json:"contract"`
+	RulesContract              string             `json:"rulesContract"`
+	GeneratedAtUtc             time.Time          `json:"generatedAtUtc"`
+	PolicyVersion              string             `json:"policyVersion"`
+	PolicySHA256               string             `json:"policySha256"`
+	PolicyPurpose              string             `json:"policyPurpose"`
+	TotalDays                  int                `json:"totalDays"`
+	DraftDays                  []string           `json:"draftDays"`
+	HoldoutDays                []string           `json:"holdoutDays"`
+	TotalTransfersEvaluated    int64              `json:"totalTransfersEvaluated"`
+	TotalInquiriesEvaluated    int64              `json:"totalInquiriesEvaluated"`
 	InquiryTransferRefMatches  int64              `json:"inquiryTransferRefMatches"`
 	BankOutageSuppressions     int64              `json:"bankOutageSuppressions"`
 	GraphEdgesIndexed          int64              `json:"graphEdgesIndexed"`
 	GraphNodesIndexed          int                `json:"graphNodesIndexed"`
 	GraphBidirectionalAccounts int                `json:"graphBidirectionalAccounts"`
 	GraphSnapshotAgeSecMax     int64              `json:"graphSnapshotAgeSecondsMax"`
-	TotalScore100Alerts       int64              `json:"totalScore100Alerts"`
-	TotalCooldownSuppressed   int64              `json:"totalCooldownSuppressed"`
-	Draft                     Wave1SplitMetrics  `json:"draft"`
-	Holdout                   Wave1SplitMetrics  `json:"holdout"`
-	DraftRuleSignalEpisodes   map[string]int     `json:"draftRuleSignalEpisodes"`
-	HoldoutRuleSignalEpisodes map[string]int     `json:"holdoutRuleSignalEpisodes"`
-	Top15InquiryResultCodes   []Wave3ResultCount `json:"top15InquiryResultCodes"`
-	Top5AlertEntityHubs       []Wave1HubShare    `json:"top5AlertEntityHubs"`
-	AlertMode                 string             `json:"alertMode"`
-	FraudAccuracy             string             `json:"fraudAccuracy"`
-	ScoringEnabled            bool               `json:"scoringEnabled"`
-	DispatchEnabled           bool               `json:"dispatchEnabled"`
-	BlockingEnabled           bool               `json:"blockingEnabled"`
-	ProductionReady           bool               `json:"productionReady"`
+	TotalScore100Alerts        int64              `json:"totalScore100Alerts"`
+	TotalCooldownSuppressed    int64              `json:"totalCooldownSuppressed"`
+	Draft                      Wave1SplitMetrics  `json:"draft"`
+	Holdout                    Wave1SplitMetrics  `json:"holdout"`
+	DraftRuleSignalEpisodes    map[string]int     `json:"draftRuleSignalEpisodes"`
+	HoldoutRuleSignalEpisodes  map[string]int     `json:"holdoutRuleSignalEpisodes"`
+	Top15InquiryResultCodes    []Wave3ResultCount `json:"top15InquiryResultCodes"`
+	Top5AlertEntityHubs        []Wave1HubShare    `json:"top5AlertEntityHubs"`
+	AlertMode                  string             `json:"alertMode"`
+	FraudAccuracy              string             `json:"fraudAccuracy"`
+	ScoringEnabled             bool               `json:"scoringEnabled"`
+	DispatchEnabled            bool               `json:"dispatchEnabled"`
+	BlockingEnabled            bool               `json:"blockingEnabled"`
+	ProductionReady            bool               `json:"productionReady"`
 }
 
 // multiFileTSVStream streams rows sequentially across sorted page TSV files in O(1) I/O memory.
@@ -575,19 +575,19 @@ func BacktestWave3TSV(exportDir string, policyBytes []byte, draftDaysArg int, ve
 		GraphNodesIndexed:          len(eval.graphNodeRoles),
 		GraphBidirectionalAccounts: biNodes,
 		GraphSnapshotAgeSecMax:     maxGraphAge,
-		TotalScore100Alerts:       totalAlerts,
-		TotalCooldownSuppressed:   draftAcc.suppr + holdAcc.suppr,
-		Draft:                     buildSplit(draftDays, draftAcc),
-		Holdout:                   buildSplit(holdoutDays, holdAcc),
-		DraftRuleSignalEpisodes:   draftAcc.sigEps,
-		HoldoutRuleSignalEpisodes: holdAcc.sigEps,
-		Top15InquiryResultCodes:   resList,
-		Top5AlertEntityHubs:       top5,
-		AlertMode:                 wave1AlertAction,
-		FraudAccuracy:             "UNAVAILABLE_NO_LABELS",
-		ScoringEnabled:            false,
-		DispatchEnabled:           false,
-		BlockingEnabled:           false,
-		ProductionReady:           false,
+		TotalScore100Alerts:        totalAlerts,
+		TotalCooldownSuppressed:    draftAcc.suppr + holdAcc.suppr,
+		Draft:                      buildSplit(draftDays, draftAcc),
+		Holdout:                    buildSplit(holdoutDays, holdAcc),
+		DraftRuleSignalEpisodes:    draftAcc.sigEps,
+		HoldoutRuleSignalEpisodes:  holdAcc.sigEps,
+		Top15InquiryResultCodes:    resList,
+		Top5AlertEntityHubs:        top5,
+		AlertMode:                  wave1AlertAction,
+		FraudAccuracy:              "UNAVAILABLE_NO_LABELS",
+		ScoringEnabled:             false,
+		DispatchEnabled:            false,
+		BlockingEnabled:            false,
+		ProductionReady:            false,
 	}, nil
 }
