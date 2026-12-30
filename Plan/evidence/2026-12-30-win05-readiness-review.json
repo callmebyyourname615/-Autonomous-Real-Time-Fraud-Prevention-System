@@ -1,6 +1,6 @@
 {
   "batch": "WIN-05",
-  "status": "PACKET_VERIFIED_NORMAL_CLONE_NATIVE_CHECK_PENDING",
+  "status": "ENGINEERING_SOURCE_AND_PACKET_ACCEPTED_TARGET_PREFLIGHT_PENDING",
   "date": "2026-12-30",
   "taskBase": "d0f90c71a0fc299d93e5cdf3c4eeb48b3095e4a3",
   "submissions": {
@@ -84,7 +84,14 @@
       "remedy": "Assigned a fresh normal clone of exact414e0de, default-auto gateway metadata assertion, then one existing native development check/audit; no provenance/code/global-tool change",
       "limit": "The original failed Windows unit bundle was cleaned; its precise failed field remains unobserved. Differential proves the setup behavior, not recovered original binary metadata."
     },
-    "buildInputCountCorrection": "Independently counted actual dev.py observation inputs:10 SQL plus1 JSON,11 total, all canonical LF. The separate producer15 source contract matches its pinned digest. Earlier Windows12-embed claim is corrected, not retained as an actual count."
+    "buildInputCountCorrection": "Independently counted actual dev.py observation inputs:10 SQL plus1 JSON,11 total, all canonical LF. The separate producer15 source contract matches its pinned digest. Earlier Windows12-embed claim is corrected, not retained as an actual count.",
+    "independentCurrentWorker": {
+      "source": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+      "method": "Independent macOS arm64 review build from exact canonical git archive using the reviewed builder Go environment/flags; this is not a Windows delivery or direct Windows filesystem access",
+      "bytes": 13926562,
+      "digest": "93e5f35af3b3c7a0d94be6a6d77bbe284526eaa5a1b2ab7f3c79f42503d66d13",
+      "matchesReportedDelivery35Worker": true
+    }
   },
   "windowsReportedOnly": {
     "WINDOWS_A": "41/41 WSL unit cases, Ruff, Go race, populated PostgreSQL18.7 upgrade and separate process/partitions/failures/cases/core/case-runtime/linkage scenarios passed. Full clean scenario failed with503, missing deterministic sequence and diagnostic40P01/timeouts. Queries/restore/PITR fixtures fail ACTIVITY_SOURCE_INVALID",
@@ -115,13 +122,24 @@
       "traceLimit": "The unique log and source record were retained; harness temporary directories cleaned. No rerun or workaround. Hosted results remain a separate pass."
     },
     "WINDOWS_A_NORMAL_CLONE": "ACK8225079746: clean exact414e0de normal clone with .git directory and clone-local LF settings; pinned Go1.26.12/Node24.24.0/npm11.21.3/Python3.14.11. Original refs/logs/packet35 preserved. Observed original profile subsequently report disposable default-auto gateway assertion PASS with vcs=git, exact revision and modified=false. Full native dev.py test and audit remain pending.",
-    "WINDOWS_B_NAMED_LOG_REVIEW": "8225113014: read only11 specifically named files at the now-explicit private lab. All8 retained log digests match their recorded values now. First100-retry503 is a six-line transcript capture; original log overwritten, source hashes reconstructed later. Second run100 retries passed at0.61s then cases role-setup connection timeout. Core expiry-lock checkpoint and Core/linkage uncertainty503 captured; later separate passes retained. File mtimes describe order only, not per-stage timing or proof of overlap. No captured SQLSTATE or evidence establishing owned process/port/cleanup timing. Residual causes unresolved; no test/rebuild/source/packet/target change."
+    "WINDOWS_B_NAMED_LOG_REVIEW": "8225113014: read only11 specifically named files at the now-explicit private lab. All8 retained log digests match their recorded values now. First100-retry503 is a six-line transcript capture; original log overwritten, source hashes reconstructed later. Second run100 retries passed at0.61s then cases role-setup connection timeout. Core expiry-lock checkpoint and Core/linkage uncertainty503 captured; later separate passes retained. File mtimes describe order only, not per-stage timing or proof of overlap. No captured SQLSTATE or evidence establishing owned process/port/cleanup timing. Residual causes unresolved; no test/rebuild/source/packet/target change.",
+    "WINDOWS_A_NORMAL_CLONE_RESULT": {
+      "issueComment": "8225713490",
+      "result": "PASS",
+      "source": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+      "environment": "Native Windows/amd64, Go1.26.12, Node24.24.0, npm11.21.3, Python3.14.11, pinned Python/lockfile Node dependencies",
+      "provenance": "Default-auto disposable gateway and actual release setup passed; correct module/git/exact revision/modified=false in a normal clone",
+      "development": "Single existing dev.py test exit0: build, gofmt, Go tests/vet, Node contracts,26 AI passes,40 auxiliary unit passes+1 skip, release provenance, replay/mTLS and Plan progress",
+      "audit": "npm audit --audit-level=high exit0;0 vulnerabilities",
+      "preservation": "Original linked-worktree failure logs and source refs retained; no assertion, timeout, code, global setting or packet change",
+      "limit": "The cleaned original failed unit binary remains unavailable; this setup correction does not explain earlier PG residuals"
+    }
   },
   "requiredCorrections": [],
   "coordination": {
     "resumeAndClaimsIssueComment": "8212347874",
     "nodeAndPacketReviewIssueComment": "8212395439",
-    "remoteInput": "Owner resumed. Actual B bounded diagnostic prompt submitted in its original conversation; screen shows working. A source held, no new suite or edits assigned.",
+    "remoteInput": "Both original Windows profiles completed their assigned verification/metadata work. A native checkpoint reported, B source/packet held stable; no substitute agents or next automatic task.",
     "aFollowupAck": "8212759126",
     "bFollowupAck": "8212830985",
     "bCorrectionReady": "8213154065",
@@ -145,10 +163,15 @@
     "aProvenanceDiagnostic": "8224887394",
     "normalCloneCorrection": "8224960080",
     "normalCloneAck": "8225079746",
-    "namedOldLogsDiagnostic": "8225113014"
+    "namedOldLogsDiagnostic": "8225113014",
+    "independentPayloadReview": "8225549126",
+    "nativeNormalClonePass": "8225713490",
+    "conditionalNativeCheckpoint": "8225642357",
+    "engineeringAcceptance": "8225784668",
+    "nativeCheckpoint": "8225803651"
   },
   "limits": [
-    "Exact414e0de hosted checks and packet35 static/runtime verification passed. Linked-worktree VCS omission was independently reproduced; normal-clone metadata assertion now passes, full native check pending. Final handoff, main merge and target deployment remain held.",
+    "Engineering source414e0de, packet35 and normal-clone native verification accepted; native Plan checkpoint complete. Main merge, upload/deployment and target/provider/model action have not occurred.",
     "No app01/connected DB/provider/serving-model/policy/frontend action",
     "Mac did not run Linux root tmux process switching; those cases are Windows-agent reports",
     "Full chronological accuracy, live reference coverage, target capacity and provider receipt remain unverified",
@@ -209,13 +232,32 @@
     "vcs-worktree-probe.json": {
       "bytes": 764,
       "digest": "4ba60243a23cdbf795359a8143a1badecb4d6e901a397027ed47cc486d0e8df5"
+    },
+    "independent-worker-414e0de.json": {
+      "bytes": 404,
+      "digest": "f729a0c2fa2b893cf02ac4ce1d4c9dc0e433ad1f5a0e399e5c2612f91bc8e6b9"
+    },
+    "delivery35-complete-manifest-comparison.json": {
+      "bytes": 4248,
+      "digest": "e1aad12b8707a2d239d19fd9374a8e5db43baae5df58e528a022778f590c5021"
+    },
+    "metadata-security-checkpoint.log": {
+      "bytes": 301,
+      "digest": "fe1365370fb85b12de4e41b7b2cff1374947296b2a038e52135be7f1351138cb"
+    },
+    "hosted-52778677504.json": {
+      "bytes": 11511,
+      "digest": "357d63beddd39c43a0746d474d2c255c439a84dfd419fd189fabf94ae50deca5"
+    },
+    "hosted-52778688652.json": {
+      "bytes": 11511,
+      "digest": "05f79dfb654bae9526f0db557befcd05301b75ed24b5c11e0d676e6c361123d3"
     }
   },
   "remainingAcceptance": [
-    "A normal-clone default-auto gateway metadata assertion and one complete native development/audit result",
-    "Review of named retained old Windows synthetic diagnostics with original limitations preserved",
-    "A-only native Plan HANDOFF checkpoint after final engineering acceptance",
-    "Operator target preflight and separate operational acceptance; real fraud accuracy remains open"
+    "Actual authorized target preflight, current tool/scope/process/state compatibility and operational launch decision",
+    "Real alert evidence/provider receipt, target capacity and independent chronological fraud accuracy",
+    "Original member/UAT/phase approvals remain open; engineering checks do not complete them"
   ],
   "acceptedSourceForPacket": "414e0deb72aa214fb4b0f53bca436e028692b16a",
   "hostedChecks": {
@@ -249,8 +291,30 @@
     "purpose": "REVIEWED_DELIVERY",
     "artifactCount": 17,
     "staticReport": "8224794301",
-    "runtime": "PASS Windows-agent report8224868619: actual extracted Linux worker help,96-row replay/audit with INSUFFICIENT_LABELS, inspector/candidate actions, dispatch-disabled loopback Portal; final archive checksum rechecked",
-    "coordinatorManifestComparison": "16/17 entries independently match exact Git source (six) and existing compiled Mac same-application JavaScript (ten); Linux worker not independently rebuilt. Reported Windows manifest is not direct coordinator Windows filesystem/archive access.",
+    "runtime": "PASS report8224868619: actual extracted Linux worker/replay/inspector/candidate/dispatch-disabled Portal paths on96 synthetic rows; final checksum rechecked. Packet unchanged.",
+    "coordinatorManifestComparison": "All17 reported entries match independent coordinator source/build output: six exact Git source components, ten existing compiled Mac same-application JavaScript entries and one fresh Mac review build of Linux worker from exact canonical414e0de archive. Archive/Windows filesystem/runtime access remains agent-reported.",
     "runtimeEnvironment": "Native builder Python3.11.4/Go1.26.12/Node24.24.0; actual Ubuntu WSL2 smoke Python3.14.4. Root switch25 cases are separate earlier agent-reported evidence."
+  },
+  "additionalHostedCheckpoint": {
+    "source": "c64b3307fa5e5ee8bd673de8f6beaf01fe0f4083",
+    "change": "Documentation/checkpoint only; application/check source matches414e0de",
+    "runs": [
+      52778677504,
+      52778688652
+    ],
+    "result": "SUCCESS both Ubuntu/Windows jobs in both workflows; same existing checks including Linux PostgreSQL"
+  },
+  "acceptedPacketSource": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+  "nativePlanCheckpoint": {
+    "issueComment": "8225803651",
+    "scope": "English append only to authoritative existing Desktop/Plan/HANDOFF.md",
+    "beforeBytes": 559973,
+    "originalPrefixDigest": "6bb8a07fd239576645e941383a2814c2a8235137fdbb1eb6375e77b125d9fef1",
+    "prefixPreserved": "Reported byte-for-byte equality and matching original-prefix digest",
+    "afterBytes": 563276,
+    "afterDigest": "2e2f12c77c449005e25d79885a5a246b8a4fcae063e4165d370b97730ee9185a",
+    "checkerBeforeAfter": "PASS identical output:6/147 tasks,0/49 subphases,0/12 phases, firstP00.01.1",
+    "otherFiles": "All phase file hashes, README and checker unchanged",
+    "verificationLimit": "Actual Windows A report reviewed by coordinator; not direct Mac access to the native filesystem"
   }
 }
