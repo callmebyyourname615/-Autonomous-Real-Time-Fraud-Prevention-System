@@ -1,5 +1,8 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**WIN-05 reviewed components integrated; corrective checks still running —30 December2026.** Guarded repeatable upgrade/rollback source and the earlier formatting/inventory fixes are merged at343792f8. B's follow-up is reviewed; A's actual locking/payload/scanner correction remains in progress, including an unexplained first modified-source503 requiring evidence. Read [HANDOFF](HANDOFF.md) and [review evidence](evidence/2026-12-30-win05-readiness-review.json). No full release acceptance, final Windows delivery or target action is claimed.
+
+
 **WIN-05 review requires corrections —30 December2026.** Both Windows submissions are available, but neither batch acceptance nor a final delivery is claimed. Mac built and verified a coherent17-artifact rehearsal from their combined source; existing migration-manifest checks and local populated upgrade/rollback passed. Full Windows PostgreSQL checks found a transaction-locking failure and three stale synthetic payload paths. Release review additionally requires consecutive-upgrade hold retention, rollback source handling and the declared Node runtime gate. See [the review evidence](evidence/2026-12-30-win05-readiness-review.json) and [current brief](WIN05_RELEASE_READINESS.md). The owner is using the Windows screen; remote input is paused pending fresh readiness.
 
 
