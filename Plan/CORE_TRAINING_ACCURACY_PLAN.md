@@ -239,3 +239,50 @@ python3 scripts/run-core-replay.py \
 The helper prints a follow command for the private progress.log. Each new run retains input.json, frozen-worker, worker.stdout.json, worker.stderr.log, manifest.json and status.json. Source files are preserved; input/worker copies and outputs are hashed. Output root must be private and source files regular/nonlinked/non-writable by group or others. The helper enforces input/worker/output/time/disk bounds and cleans up its owned processes on failure or interruption.
 
 COMPLETED means validated execution. Read reportStatus and evaluationComplete: INSUFFICIENT_LABELS keeps evaluationComplete=false. Every run retains activationAllowed=false and fraudAccuracyEstablished=false. Features/outcomes/reference scores remain caller-supplied synthetic inputs; a current method marker and artifact fingerprint do not attest point-in-time correctness, real fraud outcomes, a trusted build or the deployed Core. Do not promote a model or change routing from this report alone. No new model file or automatic trainer is created.
+
+## Synthetic alert decision comparison
+
+Run both Isolation Forest candidates through the same Wave 1+2 transfer scoring code as the shadow worker. Use the same Wave 2 policy and synthetic event stream for both arms.
+
+```bash
+go run ./apps/fraud-worker -core-alert-replay \
+  infra/wave2-bcel-policy.candidate.json reference-model.json.gz candidate-model.json.gz \
+  < synthetic-alerts.json > comparison.json
+```
+
+Supply two explicit candidate artifacts produced by `train-ai-model`. The SHA-256 values in the report identify the uncompressed model JSON, matching the training summaries. The report also hashes the policy and the input batch. Artifact origin and the windows used to train the supplied models must be established separately.
+
+Generate a batch with a scheduled payout, a burst to new recipients and an unknown case.
+
+```bash
+python3 - <<'PYGEN' > synthetic-alerts.json
+from datetime import datetime, timedelta, timezone
+import json
+
+start = datetime(2026, 12, 26, 12, tzinfo=timezone.utc)
+
+def row(source, at, sender, receiver, amount, case="", expected=""):
+    return dict(sourceId=source, transactionAt=at.isoformat(),
+                fromMember="LDB", toMember="BCEL", sender="SIM-" + sender,
+                receiver="SIM-" + receiver, amountMinor=amount * 100,
+                result="OK", caseId=case, expected=expected)
+
+rows = [row(99, start - timedelta(days=1), "warmup", "warmup-payee", 430000)]
+for i in range(12):
+    at = start + timedelta(seconds=55 * i)
+    rows.append(row(i + 1, at, "payer", "recurring-payee", 430000,
+                    "SIM-scheduled-payout", "ROUTINE"))
+    rows.append(row(i + 101, at + timedelta(minutes=30), "burst", f"payee-{i}",
+                    430000 + 100000 * i, "SIM-new-destinations", "REVIEW"))
+rows.append(row(300, start + timedelta(hours=2), "unknown", "payee", 120000,
+                "SIM-unknown", "UNKNOWN"))
+print(json.dumps(dict(mode="SYNTHETIC", evaluationStart=start.isoformat(),
+                      dailyReviewBudget=1, rows=rows)))
+PYGEN
+```
+
+Use positive, unique source IDs and ISO 8601 timestamps with an offset. Amounts are in LAK minor units. Use distinct member codes from the evaluator's member set and SIM-prefixed synthetic accounts and case IDs. The CLI accepts at most 10,000 events and 8 MiB of input. It replays events in transaction time order and breaks ties by source ID. Optional `requestAt` and `responseAt` must appear together in order, with the response no later than the transaction. `result` is `OK` or `FAILED`. Set `shouldRevert` for reversal scenarios.
+
+Rows before `evaluationStart` build in-memory history and cooldown state without scoring them in the report. Leave their case and expected outcome unset. Each evaluation case has one consistent synthetic outcome, `REVIEW`, `ROUTINE` or `UNKNOWN`. Each arm fills up to the same daily review capacity from eligible alerts in chronological order, resetting at midnight in Vientiane. It counts rows and distinct reviewed cases by outcome and measures first-alert delay from the first evaluation transfer in each case. Keep alert eligibility, the simulated review selection and the time to first alert separate when reading the results.
+
+The per-transaction output shows scores immediately before and after A002, the Isolation Forest score, final score, matched rules and in-memory cooldown. The replay builds its own synthetic baseline and limits evaluation to Wave 1+2 transfer scoring with in-memory cooldown. Treat its outcome counts as scenario diagnostics. Real fraud accuracy requires approved independent outcomes.

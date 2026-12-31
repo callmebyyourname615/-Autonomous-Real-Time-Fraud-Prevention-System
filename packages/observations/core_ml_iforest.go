@@ -573,8 +573,12 @@ func LoadIForestModel(path string) (*CoreIForestModel, error) {
 		return nil, err
 	}
 	defer gz.Close()
+	return decodeIForestModel(json.NewDecoder(gz))
+}
+
+func decodeIForestModel(decoder *json.Decoder) (*CoreIForestModel, error) {
 	var m CoreIForestModel
-	if err := json.NewDecoder(gz).Decode(&m); err != nil {
+	if err := decoder.Decode(&m); err != nil {
 		return nil, err
 	}
 	if m.Contract != CoreIForestContract || len(m.Trees) == 0 {

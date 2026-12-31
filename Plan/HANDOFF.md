@@ -1,5 +1,13 @@
 # Work log and next steps
 
+## Offline Wave 1+2 decision comparison — 31 December 2026
+
+- The operator reported Delivery 35's fresh history run completed with 2,580,497 trained transfers across four days and 25,821 historical features. The isolated live-only and live-plus-history comparison held 45,171 live rows constant, selected 260 distinct additional historical rows and reported amount drift as `STABLE`. Both quality reports remained `PROXY_CHALLENGER_ONLY` and `fraudAccuracyEstablished=false`.
+- The new offline `-core-alert-replay` compares two explicit Isolation Forest artifacts against the same synthetic transfer stream. The shadow worker and replay share the Wave 1+2 scorer. The replay reports the A002 score change, eligibility and cooldown per transfer, first alert by case and review outcomes under equal daily capacity. Use the [command and input contract](CORE_TRAINING_ACCURACY_PLAN.md#synthetic-alert-decision-comparison).
+- A disposable CLI trace used 25 evaluation rows and deliberately different synthetic calibrations. The reference raised one eligible alert and used its one daily review slot for a `REVIEW` case. The candidate raised three eligible alerts and used its slot for a `ROUTINE` case. The `REVIEW` case's first alert moved from 495 to 220 seconds, showing why first-alert time and review outcomes need separate checks. Equal and reversed artifacts, reversed input order, invalid input and corrupt model controls passed. No real outcomes or serving artifacts were used.
+- The full Go suite, worker and observations race tests, targeted vet and Linux amd64 build passed locally. The repository Plan checker reports 6/147 tasks, 0/49 subphases and 0/12 phases.
+- Next, use the same synthetic scenario stream with the two private operational candidate artifacts in an authorized offline environment. Review routine payouts, novel destinations and unknowns separately before proposing any scoring change. Release and bank outcome approval remain pending.
+
 ## Delivery 35 on app01 — 31 December 2026
 
 - The operator verified Delivery 35 and applied source `414e0deb72aa214fb4b0f53bca436e028692b16a` on app01. The reported installer reached `APPLIED` and `CORE_UPGRADE_VERIFIED` after starting the worker, Portal, and candidate controller. A separate operator health check returned `AVAILABLE`, `HIGH_RISK_ALERT_ONLY`, and `blockingEnabled: false`. Keep the printed rollback command and journal on app01.

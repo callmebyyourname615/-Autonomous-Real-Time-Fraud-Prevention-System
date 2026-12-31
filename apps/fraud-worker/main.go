@@ -73,7 +73,21 @@ func main() {
 	wave3Dir := flag.String("wave3-backtest-dir", "", "offline read-only Wave 3 (8 inquiry + off-path graph rules) backtest over an exported MariaDB TSV directory")
 	wave3Policy := flag.String("wave3-policy", "", "JSON policy file for Wave 3 backtest (lmps-wave3-policy-v1)")
 	coreTraining := flag.Bool("core-training-replay", false, "fit and evaluate Core on a synthetic labeled batch from stdin")
+	coreAlerts := flag.Bool("core-alert-replay", false, "compare two Isolation Forest artifacts on synthetic Wave 1+2 events from stdin; arguments: policy reference-model candidate-model")
 	flag.Parse()
+	if *coreAlerts {
+		if flag.NFlag() != 1 || flag.NArg() != 3 {
+			log.Fatal("core-alert-replay requires only policy, reference-model and candidate-model arguments")
+		}
+		report, err := observations.ReplayCoreAlerts(os.Stdin, flag.Arg(0), flag.Arg(1), flag.Arg(2))
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *coreTraining {
 		if flag.NFlag() != 1 || flag.NArg() != 0 {
 			log.Fatal("core-training-replay must be used alone")

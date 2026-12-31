@@ -310,6 +310,7 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 	evalW3 := NewWave3Evaluator(w3Pol)
 	sharpDet := NewAdvancedSharpDetector()
 	tacticalDet := NewTacticalEnsembleDetector()
+	transferEvaluator := wave2TransferEvaluator{wave2: evalW2, sharp: sharpDet, tactical: tacticalDet}
 
 	allMembers := strings.ToLower(strings.TrimSpace(os.Getenv("LMPS_SHADOW_ALL_MEMBERS"))) != "false"
 	if allMembers {
@@ -790,34 +791,15 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 				kind: "TRANSFER", provenance: provenance, window: &record.WindowSeconds,
 				signalsReadable: transferEvidence.signalsReadable,
 			}
-			// Evaluate Wave 1+2 (33 transfer rules) + Portal feedback overlay (R001/R009/R010/C003 + FP allowlist)
-			// + Phase 1 Behavioral Fingerprint v2 (24h clock, p95, corridor, Smart Bot Entropy, A001)
-			// + Phase 3 Isolation Forest AI (A002) + Phase 4 Multi-Bank Graph Risk Propagation (R008/R043/R045/C004)
-			d2 := evalW2.Evaluate(Wave2Event{
+			scored := transferEvaluator.evaluate(Wave2Event{
 				Wave1Event:         w1Ev,
 				RequestTimeParsed:  reqTime,
 				ResponseTimeParsed: respTime,
-			}, recordBaseline)
-			d2 = evalW2.ApplyCoreFeedback(feedbackState, w1Ev, d2)
-			d2 = evalW2.ApplyMemberSignals(signalStore, w1Ev, d2)
-			baseRuleScore := d2.Score
-			d2, behav := evalW2.EvaluateBehavioralV2(evalW2.fpV2, w1Ev, d2, r.SourceID, r.SourceTxtime)
-			d2, aiScore := evalW2.ApplyIForestOverlay(mlModel, w1Ev, behav.Snapshot, d2)
-			if aiScore > behav.Snapshot.AnomalyScore {
-				behav.Snapshot.AnomalyScore = aiScore
-			}
-			d2 = evalW2.ApplyGraphRiskOverlay(graphRisk, w1Ev, d2)
-			d2 = evalW2.EvaluateAdvancedSharp(sharpDet, mlModel, w1Ev, behav.Snapshot, d2)
-			behav.Snapshot.RuleScore = baseRuleScore
-			fusionIForestScore := aiScore
-			if mlModel == nil {
-				fusionIForestScore = -1
-			}
-			d2, supScore := evalW2.EvaluateTacticalAndFusion(tacticalDet, supModel, graphRisk, w1Ev, behav.Snapshot, behav.AnomalyScore, fusionIForestScore, d2)
-			if supScore > behav.Snapshot.AnomalyScore {
-				behav.Snapshot.AnomalyScore = supScore
-			}
-			d2 = evalW2.AppendAlertFactCodes(w1Ev, d2, graphRisk)
+			}, r.SourceID, r.SourceTxtime, recordBaseline, wave2TransferInputs{
+				feedback: feedbackState, signals: signalStore, iforest: mlModel, graph: graphRisk, supervised: supModel,
+			})
+			d2 := evalW2.AppendAlertFactCodes(w1Ev, scored.decision, graphRisk)
+			behav := scored.behavior
 			if d2.AlertEligible && redisState != nil && d2.AlertEntityHash != "" {
 				cdSec := int64(evalW2.policy.Wave1.EpisodeCooldownSeconds)
 				if redisState.HasActiveCooldown(shadowCooldownKey(d2.AlertEntityHash, d2.MatchedRules), txTime.In(wave1LaoZone).Unix(), cdSec) {
@@ -949,8 +931,8 @@ func runShadowRules(ctx context.Context, pool *pgxpool.Pool, c *Configuration) e
 			if graphRisk != nil && (graphRisk.SeedCount > 0 || len(graphRisk.RiskyNodes) > 0) {
 				record.Sources["graph"] = "LOADED"
 			}
-			record.ComponentScore = map[string]int{"baseRules": baseRuleScore, "behavior": behav.AnomalyScore,
-				"iforest": aiScore, "supervised": supScore}
+			record.ComponentScore = map[string]int{"baseRules": scored.baseRuleScore, "behavior": behav.AnomalyScore,
+				"iforest": scored.iforestScore, "supervised": scored.supervisedScore}
 			receiverHash := EntityHash(w1Ev.ToMember, w1Ev.ToAccount)
 			if _, exists := evalW2.frozenRecvMedians[receiverHash]; exists {
 				record.Sources["receiverBaseline"] = "AVAILABLE"
