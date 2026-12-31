@@ -4,13 +4,13 @@
 import argparse
 import hashlib
 import os
-from pathlib import Path
 import platform
 import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
+from pathlib import Path
 
 
 def sha256(path):

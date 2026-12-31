@@ -2,15 +2,15 @@
 """Compare a completed app01 candidate pair using synthetic transfer scenarios."""
 
 import argparse
-from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import stat
 import subprocess
 import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 
 def require(condition, code):
