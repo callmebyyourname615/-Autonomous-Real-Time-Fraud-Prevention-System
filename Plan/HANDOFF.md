@@ -1,5 +1,11 @@
 # Work log and next steps
 
+## Delivery 35 on app01 — 31 December 2026
+
+- The operator verified Delivery 35 and applied source `414e0deb72aa214fb4b0f53bca436e028692b16a` on app01. The reported installer reached `APPLIED` and `CORE_UPGRADE_VERIFIED` after starting the worker, Portal, and candidate controller. A separate operator health check returned `AVAILABLE`, `HIGH_RISK_ALERT_ONLY`, and `blockingEnabled: false`. Keep the printed rollback command and journal on app01.
+- Preflight first rejected group-writable favicon assets, then identified the active Portal's Node 18.19.1 runtime. The operator removed group write from the affected favicon assets, verified an isolated Node 24.24.0 binary against the published archive digest, and confirmed Portal health after the runtime switch before applying Delivery 35.
+- Next, inspect the first candidate cycle on the deployed release for stage exit codes and compatible historical coverage. Record the next genuine WhatsApp alert's arrival and compare the visible score, evidence statement, and available timing and amounts with the corresponding Portal alert. Candidate cycle results, recipient delivery, target capacity, and real fraud accuracy still need evidence. Preserve the operator's private records and the existing phase checklist.
+
 ## WIN-05 engineering source and packet35 accepted — 30 December 2026
 
 - Reviewed source414e0deb72aa214fb4b0f53bca436e028692b16a and the coherent Windows packet are accepted for engineering scope. A9e8e01d supplies the shared transactional account-before-job outcome ordering, three existing payload repairs and exact-seven scanner handling; B ad26e4d supplies repeatable source-bound packaging and guarded existing-Core92 upgrade/rollback. Both original task refs and all prior accepted refs remain stable. No main merge or live action.

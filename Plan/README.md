@@ -1,5 +1,7 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**Delivery 35 running on app01 — 31 December 2026.** The operator reported `CORE_UPGRADE_VERIFIED` and a healthy Portal in `HIGH_RISK_ALERT_ONLY` mode with blocking disabled. Review the first deployed candidate cycle and the next genuine WhatsApp alert. [Operational handoff](HANDOFF.md#delivery-35-on-app01--31-december-2026)
+
 **WIN-05 engineering source and packet35 accepted — 30 December 2026.** Source414e0de passed hosted Ubuntu/Windows checks and the complete native Windows normal-clone development/audit run. Delivery35 passed actual packaged compatibility checks; all17 reported payload entries match independent Mac source/build output. Native Plan HANDOFF was appended with its full original prefix and6/147,0/49,0/12 preserved. See [the operator handoff](WIN05_RELEASE_READINESS.md), [HANDOFF](HANDOFF.md) and [review evidence](evidence/2026-12-30-win05-readiness-review.json). Target preflight/launch and real fraud-accuracy evidence remain open; no deployment or main merge occurred.
 
 **WIN-04 source accepted, not deployed —29 December2026.** Both Windows Go/Python implementations passed Mac combined review at 01f73161272a6b5840f577376d99a33169fcbf7b. Existing synthetic replay now has an input/method/metric audit and a private bounded runner with hashes/status/follow logs. Read [the contract](WIN04_REPLAY_AUDIT.md) and [review evidence](evidence/2026-12-29-win04-replay-review.json). Synthetic results do not establish real fraud accuracy or serving-model readiness.

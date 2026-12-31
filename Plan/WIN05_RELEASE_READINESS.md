@@ -1,5 +1,7 @@
 # WIN-05: coherent Core alert upgrade readiness
 
+**Target checkpoint, 31 December 2026:** Delivery 35 is running on app01. The operator observed `CORE_UPGRADE_VERIFIED` and verified Portal health in `HIGH_RISK_ALERT_ONLY` mode with blocking disabled. The first deployed candidate cycle and genuine WhatsApp receipt are the next checks. [Operational handoff](HANDOFF.md#delivery-35-on-app01--31-december-2026)
+
 **Accepted engineering checkpoint, 30 December 2026:** source414e0deb72aa214fb4b0f53bca436e028692b16a has green hosted Ubuntu/Windows and full native Windows normal-clone development/audit checks. Native Windows delivery35 is verified; all17 reported payload hashes match independent Mac source/build output. The authoritative native Plan checkpoint preserved its complete original prefix and6/147,0/49,0/12. Both task branches/packet remain stable. Actual target preflight/deployment, capacity/provider receipt and fraud accuracy remain open. See [review evidence](evidence/2026-12-30-win05-readiness-review.json).
 
 Owner continuation,29 December2026. Mac coordinates/reviews; the same two Windows profiles implement disjoint scopes from the exact Issue1 base. Read AGENTS, this brief and current Plan/HANDOFF. WIN01–04 source is accepted, not deployed. No target action or main merge is assigned.
