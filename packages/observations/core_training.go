@@ -17,9 +17,10 @@ import (
 )
 
 const (
-	CoreBaselineContract = "lmps-core-baseline-v1"
-	CoreFeedbackContract = "lmps-core-feedback-v1"
-	CoreTrainingContract = "lmps-core-training-v1"
+	CoreBaselineContract        = "lmps-core-baseline-v1"
+	CoreFeedbackContract        = "lmps-core-feedback-v1"
+	CoreTrainingContract        = "lmps-core-training-v1"
+	CoreHistoricalFeatureMethod = "WAVE2_POINT_IN_TIME_V1"
 
 	maxBaselineAccounts = 250000
 	maxBaselinePeers    = 128
@@ -35,17 +36,17 @@ var allLapnetMembers = []string{
 
 // Wave2BaselineSnapshot stores a Zero-PII persistent behavioral baseline (SHA-256 hashed entities only).
 type Wave2BaselineSnapshot struct {
-	Contract         string              `json:"contract"`
-	TrainedAtUtc     string              `json:"trainedAtUtc"`
-	Source           string              `json:"source"`
-	TrainedTransfers int64               `json:"trainedTransfers"`
-	DaysCovered      int                 `json:"daysCovered"`
-	SenderMedians    map[string]int64    `json:"senderMedians"`
-	SenderKnownPairs map[string][]string `json:"senderKnownPairs"`
-	SenderHourlyRate map[string]int      `json:"senderHourlyRate"`
-	SenderCcys       map[string][]string `json:"senderCcys"`
-	RecvMedians      map[string]int64    `json:"recvMedians"`
-	RecvSenders      map[string][]string `json:"recvSenders"`
+	Contract         string                   `json:"contract"`
+	TrainedAtUtc     string                   `json:"trainedAtUtc"`
+	Source           string                   `json:"source"`
+	TrainedTransfers int64                    `json:"trainedTransfers"`
+	DaysCovered      int                      `json:"daysCovered"`
+	SenderMedians    map[string]int64         `json:"senderMedians"`
+	SenderKnownPairs map[string][]string      `json:"senderKnownPairs"`
+	SenderHourlyRate map[string]int           `json:"senderHourlyRate"`
+	SenderCcys       map[string][]string      `json:"senderCcys"`
+	RecvMedians      map[string]int64         `json:"recvMedians"`
+	RecvSenders      map[string][]string      `json:"recvSenders"`
 	ReceiveOnly      []string                 `json:"receiveOnly"`
 	LastSeenEpoch    map[string]int64         `json:"lastSeenEpoch"`
 	FingerprintV2    *BehavioralFingerprintV2 `json:"fingerprintV2,omitempty"`
@@ -53,29 +54,32 @@ type Wave2BaselineSnapshot struct {
 
 // CoreTrainingSummary stores compact Zero-PII telemetry for /api/portal/v1/health.
 type CoreTrainingSummary struct {
-	Contract             string `json:"contract"`
-	TrainedAtUtc         string `json:"trainedAtUtc"`
-	Source               string `json:"source"`
-	BaselineReady        bool   `json:"baselineReady"`
-	AllMembersEnabled    bool   `json:"allMembersEnabled"`
-	MemberCount          int    `json:"memberCount"`
-	TrainedTransfers     int64  `json:"trainedTransfers"`
-	DaysCovered          int    `json:"daysCovered"`
-	ProfiledSenders      int    `json:"profiledSenders"`
-	ProfiledReceivers    int    `json:"profiledReceivers"`
-	KnownPairsCount      int    `json:"knownPairsCount"`
-	ReceiveOnlyCount     int    `json:"receiveOnlyCount"`
-	TrackedLastSeen      int    `json:"trackedLastSeen"`
-	FingerprintV2Ready   bool   `json:"fingerprintV2Ready"`
-	SenderP95Count       int    `json:"senderP95Count"`
-	SenderHourClockCount int    `json:"senderHourClockCount"`
-	SenderCorridorsCount int    `json:"senderCorridorsCount"`
-	MerchantCandidates   int    `json:"merchantCandidates"`
-	FeatureSnapshots     int64  `json:"featureSnapshots"`
-	FeedbackLoaded       bool   `json:"feedbackLoaded"`
-	FeedbackWatchlist    int    `json:"feedbackWatchlist"`
-	FeedbackRestricted   int    `json:"feedbackRestricted"`
-	FeedbackAllowlist    int    `json:"feedbackAllowlist"`
+	FeatureMethod           string `json:"featureMethod,omitempty"`
+	SkippedLateTransfers    int64  `json:"skippedLateTransfers,omitempty"`
+	SkippedInvalidTransfers int64  `json:"skippedInvalidTransfers,omitempty"`
+	Contract                string `json:"contract"`
+	TrainedAtUtc            string `json:"trainedAtUtc"`
+	Source                  string `json:"source"`
+	BaselineReady           bool   `json:"baselineReady"`
+	AllMembersEnabled       bool   `json:"allMembersEnabled"`
+	MemberCount             int    `json:"memberCount"`
+	TrainedTransfers        int64  `json:"trainedTransfers"`
+	DaysCovered             int    `json:"daysCovered"`
+	ProfiledSenders         int    `json:"profiledSenders"`
+	ProfiledReceivers       int    `json:"profiledReceivers"`
+	KnownPairsCount         int    `json:"knownPairsCount"`
+	ReceiveOnlyCount        int    `json:"receiveOnlyCount"`
+	TrackedLastSeen         int    `json:"trackedLastSeen"`
+	FingerprintV2Ready      bool   `json:"fingerprintV2Ready"`
+	SenderP95Count          int    `json:"senderP95Count"`
+	SenderHourClockCount    int    `json:"senderHourClockCount"`
+	SenderCorridorsCount    int    `json:"senderCorridorsCount"`
+	MerchantCandidates      int    `json:"merchantCandidates"`
+	FeatureSnapshots        int64  `json:"featureSnapshots"`
+	FeedbackLoaded          bool   `json:"feedbackLoaded"`
+	FeedbackWatchlist       int    `json:"feedbackWatchlist"`
+	FeedbackRestricted      int    `json:"feedbackRestricted"`
+	FeedbackAllowlist       int    `json:"feedbackAllowlist"`
 }
 
 // CoreFeedbackSnapshot is written atomically by the Web Portal BFF and hot-reloaded by shadow-worker.
@@ -764,6 +768,8 @@ func (e *Wave2Evaluator) ApplyCoreFeedback(fb *CoreFeedbackState, ev Wave1Event,
 				dec.AlertEligible = false
 				dec.AlertAction = wave1NoAlertAction
 				dec.CooldownSuppressed = true
+				dec.SuppressionReason = "GOVERNED_ALLOWLIST"
+				dec.ReasonCodes = append(dec.ReasonCodes, "GOVERNED_ALLOWLIST_SUPPRESSION")
 				return dec
 			}
 		}
@@ -813,8 +819,13 @@ func (e *Wave2Evaluator) ApplyCoreFeedback(fb *CoreFeedbackState, ev Wave1Event,
 	sort.Strings(dec.MatchedRules)
 	dec.ReasonCodes = reasons
 
-	// If feedback lifted a sub-100 decision to Score==100, apply unified cooldown & emit ALERT_ONLY.
-	if score == 100 && !dec.AlertEligible && !dec.CooldownSuppressed {
+	// A new restriction can escalate an earlier velocity episode; repeated restrictions still cool down.
+	criticalRestriction := sRestricted || rRestricted
+	if score == 100 && (criticalRestriction || (!dec.AlertEligible && !dec.CooldownSuppressed)) {
+		dec.AlertEligible = false
+		dec.CooldownSuppressed = false
+		dec.AlertAction = wave1NoAlertAction
+		dec.SuppressionReason = ""
 		alertEntity := sHash
 		if rRestricted && !sRestricted {
 			alertEntity = rHash
@@ -827,7 +838,7 @@ func (e *Wave2Evaluator) ApplyCoreFeedback(fb *CoreFeedbackState, ev Wave1Event,
 		dec.AlertEntityHash = alertEntity
 		ts := ev.TxTime.In(wave1LaoZone).Unix()
 		if alertEntity != "" {
-			cdKey := "FB|" + alertEntity
+			cdKey := "FB|" + strings.TrimPrefix(shadowCooldownKey(alertEntity, dec.MatchedRules), "W2|")
 			if prev, ok := e.lastAlertEpoch[cdKey]; ok && (ts-prev) < int64(e.policy.Wave1.EpisodeCooldownSeconds) {
 				dec.CooldownSuppressed = true
 				return dec
@@ -897,10 +908,18 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 	if featureDir == "" {
 		featureDir = "/home/admin/lmps_portal_state/features"
 	}
-	featWriter := NewFeatureSnapshotWriter(featureDir)
-	if featWriter != nil {
-		_ = os.Remove(filepath.Join(featureDir, "features-historical.jsonl"))
+	if os.MkdirAll(featureDir, 0o700) != nil {
+		return summary, failure("CORE_TRAIN_FEATURE_DIRECTORY_FAILED")
 	}
+	stagingDir, err := os.MkdirTemp(featureDir, ".historical-")
+	if err != nil {
+		return summary, failure("CORE_TRAIN_FEATURE_DIRECTORY_FAILED")
+	}
+	defer os.RemoveAll(stagingDir)
+	featWriter := NewFeatureSnapshotWriter(stagingDir)
+	learner := evalW2.EnableOnlineLearning(0)
+	var lastFeatureTime, lastPruneTime time.Time
+	var skippedLate, skippedInvalid int64
 	var featureSnapsCount int64 = 0
 	var featBuf []FeatureSnapshotRecord
 
@@ -934,9 +953,6 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 		tx, err := pool.BeginTx(pageCtx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
 		if err != nil {
 			cancel()
-			if trained > 0 && ctx.Err() != nil {
-				break
-			}
 			return summary, failure("CORE_TRAIN_DB_UNAVAILABLE")
 		}
 		_, _ = tx.Exec(pageCtx, "SET LOCAL statement_timeout='170s'")
@@ -944,9 +960,6 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 		if err != nil {
 			_ = tx.Rollback(context.Background())
 			cancel()
-			if trained > 0 && ctx.Err() != nil {
-				break
-			}
 			return summary, failure("CORE_TRAIN_QUERY_FAILED")
 		}
 
@@ -975,10 +988,20 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 				continue
 			}
 			txTime, ok := parseLaoWallTime(r.SourceTxtime)
-			if !ok {
+			amtMinor, amountOK := ParseExactMinor(r.AmountText)
+			if !ok || !amountOK {
+				skippedInvalid++
 				continue
 			}
-			amtMinor, _ := ParseExactMinor(r.AmountText)
+			if !lastFeatureTime.IsZero() && txTime.Before(lastFeatureTime) {
+				skippedLate++
+				continue
+			}
+			if lastPruneTime.IsZero() || txTime.Sub(lastPruneTime) >= time.Hour {
+				evalW2.Prune(txTime.Unix() - 3600)
+				lastPruneTime = txTime
+			}
+			lastFeatureTime = txTime
 			w1Ev := Wave1Event{
 				SourceID:     strconv.FormatInt(r.SourceID, 10),
 				TxTime:       txTime,
@@ -992,16 +1015,23 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 				QRType:       r.SourceQRType,
 				ShouldRevert: r.ShouldRevert,
 			}
-			evalW2.RecordDraftSampleOnly(w1Ev)
+			decision := evalW2.Evaluate(Wave2Event{Wave1Event: w1Ev}, false)
+			_, behav := evalW2.EvaluateBehavioralV2(evalW2.fpV2, w1Ev, decision, r.SourceID, r.SourceTxtime)
+			evalW2.LearnOnlineEvent(learner, w1Ev)
 			trained++
-			if featWriter != nil && r.SourceID%100 == 0 {
-				_, behav := evalW2.EvaluateBehavioralV2(evalW2.fpV2, w1Ev, Wave1Decision{}, r.SourceID, r.SourceTxtime)
+			if r.SourceID%100 == 0 {
+				behav.Snapshot.PopulationSample = true
+				behav.Snapshot.FeatureMethod = CoreHistoricalFeatureMethod
 				behav.Snapshot.SampleReason = "HISTORICAL_1PCT"
 				featBuf = append(featBuf, behav.Snapshot)
 				if len(featBuf) >= 1000 {
-					if featWriter.AppendBatch("features-historical.jsonl", featBuf) == nil {
-						featureSnapsCount += int64(len(featBuf))
+					if featWriter.AppendBatch("features-historical.jsonl", featBuf) != nil {
+						rows.Close()
+						_ = tx.Rollback(context.Background())
+						cancel()
+						return summary, failure("CORE_TRAIN_FEATURE_WRITE_FAILED")
 					}
+					featureSnapsCount += int64(len(featBuf))
 					featBuf = featBuf[:0]
 				}
 			}
@@ -1011,25 +1041,31 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 		_ = tx.Rollback(context.Background())
 		cancel()
 		if rowsErr != nil {
-			if trained > 0 && ctx.Err() != nil {
-				log.Printf("core training stopped early on context end; saving %d trained transfers", trained)
-				break
-			}
 			return summary, failure("CORE_TRAIN_READ_FAILED")
 		}
 		if count < pageSize {
 			break
 		}
 		if trained%250000 < pageSize {
-			log.Printf("core training progress: trained_transfers=%d days_seen=%d", trained, evalW2.draftDaysCount)
+			log.Printf("core training progress: trained_transfers=%d days_seen=%d skipped_late=%d skipped_invalid=%d", trained, evalW2.draftDaysCount, skippedLate, skippedInvalid)
 		}
 	}
 
-	if featWriter != nil && len(featBuf) > 0 {
-		if featWriter.AppendBatch("features-historical.jsonl", featBuf) == nil {
-			featureSnapsCount += int64(len(featBuf))
+	if ctx.Err() != nil {
+		return summary, failure("CORE_TRAIN_CANCELLED")
+	}
+	if len(featBuf) > 0 {
+		if featWriter.AppendBatch("features-historical.jsonl", featBuf) != nil {
+			return summary, failure("CORE_TRAIN_FEATURE_WRITE_FAILED")
 		}
-		featBuf = nil
+		featureSnapsCount += int64(len(featBuf))
+	}
+	if trained == 0 || featureSnapsCount == 0 {
+		return summary, failure("CORE_TRAIN_INSUFFICIENT_HISTORY")
+	}
+	if os.Rename(filepath.Join(stagingDir, "features-historical.jsonl"),
+		filepath.Join(featureDir, "features-historical.jsonl")) != nil {
+		return summary, failure("CORE_TRAIN_FEATURE_PUBLISH_FAILED")
 	}
 
 	evalW2.FreezeBaseline()
@@ -1047,7 +1083,12 @@ func trainShadowBaseline(ctx context.Context, pool *pgxpool.Pool, c *Configurati
 	summary = evalW2.BuildTrainingSummary("HISTORICAL_PG_21D", trained, allMembers, fb)
 	summary.MerchantCandidates = merchRep.Count
 	summary.FeatureSnapshots = featureSnapsCount
-	_ = saveTrainingSummary(summaryPath, summary)
+	summary.FeatureMethod = CoreHistoricalFeatureMethod
+	summary.SkippedLateTransfers = skippedLate
+	summary.SkippedInvalidTransfers = skippedInvalid
+	if saveTrainingSummary(summaryPath, summary) != nil {
+		return summary, failure("CORE_TRAIN_SUMMARY_WRITE_FAILED")
+	}
 	return summary, nil
 }
 

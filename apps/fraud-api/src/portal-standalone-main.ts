@@ -202,6 +202,7 @@ function start() {
   const merchantCandidatesFile = stateDir ? join(stateDir, "merchant-candidates.json") : undefined;
   const mlSummaryFile = stateDir ? join(stateDir, "core-ml-summary.json") : undefined;
   const graphSummaryFile = stateDir ? join(stateDir, "core-graph-summary.json") : undefined;
+  const decisionReportFile = process.env.LMPS_SHADOW_DECISION_FILE || (stateDir ? join(stateDir, "core-decision-latest.json") : undefined);
   const qualityReportFile = stateDir ? join(stateDir, "core-quality-report.json") : undefined;
   const uncertaintyQueueFile = stateDir ? join(stateDir, "uncertainty-queue.json") : undefined;
   const signalsFile = stateDir ? join(stateDir, "member-signals.jsonl") : undefined;
@@ -323,7 +324,29 @@ function start() {
   const readCoreTrainingSummary = () => readJsonOpt(trainingSummaryFile);
   const readCoreMLSummary = () => readJsonOpt(mlSummaryFile);
   const readCoreGraphSummary = () => readJsonOpt(graphSummaryFile);
-  const readCoreQualityReport = () => readJsonOpt(qualityReportFile);
+  const readCoreDecisionReport = () => {
+    try {
+      if (!decisionReportFile || !existsSync(decisionReportFile)) return null;
+      const info = statSync(decisionReportFile);
+      return info.isFile() && info.size <= 8 * 1024 * 1024 ? readJsonOpt(decisionReportFile) : null;
+    } catch { return null; }
+  };
+  const readCoreQualityReport = () => {
+    const saved = readJsonOpt(qualityReportFile);
+    const report = saved ? { ...saved, fraudAccuracyEstablished: false,
+      labelBasis: saved.labelBasis ?? "LEGACY_PROXY_METRICS_UNVERIFIED" } : null;
+    if (!report || !report.rollbackSucceeded || !report.autoRollbackTriggered) return report;
+    const loaded = readCoreDecisionReport();
+    const loadedAt = Date.parse(loaded?.generatedAtUtc ?? "");
+    const age = Date.now() - loadedAt;
+    const expected = Object.entries(report.restoredModelDigests ?? {});
+    const acknowledged = loaded?.contract === "lmps-core-decision-batch-v1" &&
+      loaded.configuration === report.configuration && age >= 0 && age <= 120_000 &&
+      loadedAt >= Date.parse(report.generatedAtUtc) && expected.length > 0 &&
+      expected.every(([kind, digest]) => loaded.modelDigests?.[kind] === digest);
+    return { ...report, rollbackAcknowledged: acknowledged,
+      supervisedStatus: acknowledged ? "ROLLBACK_PROTECTED" : "ROLLBACK_RESTORED_PENDING_RELOAD" };
+  };
   const readUncertaintyQueue = () =>
     readJsonOpt(uncertaintyQueueFile) ?? { contract: "lmps-uncertainty-queue-v1", generatedAtUtc: null, count: 0, items: [] };
   const readTrainingHistory = () => {
@@ -549,6 +572,24 @@ function start() {
           getOrDefaultSession(req, res);
           const runs = readTrainingHistory();
           return sendJson(res, 200, { contract: "lmps-training-history-v1", count: runs.length, runs, ...SAFETY_ENVELOPE }, requestId);
+        }
+        if (method === "GET" && sub === "/training/decisions") {
+          const actor = toActor(requireSession(req));
+          const doc = readCoreDecisionReport();
+          if (!doc || doc.contract !== "lmps-core-decision-batch-v1" || !Array.isArray(doc.records)) {
+            return sendJson(res, 200, { contract: "lmps-core-decisions-v1", state: "UNAVAILABLE", records: [], ...SAFETY_ENVELOPE }, requestId);
+          }
+          const memberScope = new Set(actor.members.map((member) => member.toUpperCase()));
+          const records = doc.records.filter((row: any) => row &&
+            (memberScope.has(String(row.fromMember ?? "").trim().toUpperCase()) ||
+             memberScope.has(String(row.toMember ?? "").trim().toUpperCase())));
+          return sendJson(res, 200, {
+            contract: "lmps-core-decisions-v1", state: "AVAILABLE", generatedAtUtc: doc.generatedAtUtc,
+            fresh: Number.isFinite(Date.parse(doc.generatedAtUtc)) &&
+              Date.now() >= Date.parse(doc.generatedAtUtc) && Date.now() - Date.parse(doc.generatedAtUtc) <= 120_000,
+            modelVersions: doc.modelVersions, count: records.length, records,
+            ...SAFETY_ENVELOPE,
+          }, requestId);
         }
         // Phase 6.2 + Phase 1.1: Zero-PII Member Bank Intelligence & Inquiry Signal Ingest Webhook
         if (method === "POST" && sub === "/ingest/signals") {

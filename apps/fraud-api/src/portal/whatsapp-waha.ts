@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { type EvidenceFamily, readShadowAlertDecisionEvidence } from "./shadow-alert-evidence";
+import { readShadowAlertDecisionScore } from "./shadow-alert-score";
 import {
   WaCaller,
   WaConfiguration,
@@ -47,6 +49,7 @@ export type WaShadowAlertItem = {
   to_member?: string;
   currency?: string;
   amount_minor?: number;
+  // Legacy persisted shadow-alert marker.
   score?: number;
   alert_action?: string;
   entity_hash_prefix12?: string;
@@ -78,6 +81,21 @@ const PROVIDER: WaProvider = {
 };
 
 const DEFAULT_WAHA_SESSION = "default";
+
+const LAO_EVIDENCE_FAMILIES: Record<EvidenceFamily, string> = {
+  VELOCITY: "ຄວາມຖີ່ທຸລະກຳ",
+  AMOUNT: "ຈຳນວນເງິນ",
+  RECIPIENT_PATTERN: "ຮູບແບບຜູ້ຮັບ",
+  FLOW: "ການໄຫຼຂອງເງິນ",
+  TIMING: "ຈັງຫວະເວລາ",
+  HISTORY_BASELINE: "ພຶດຕິກຳໃນອະດີດ",
+  TRANSFER_GRAPH: "ເຄືອຂ່າຍການໂອນ",
+  EXTERNAL_INTELLIGENCE: "ຂໍ້ມູນພາຍນອກ",
+  DEVICE_AUTH: "ອຸປະກອນ ແລະ ການຢືນຢັນ",
+  INQUIRY_ACTIVITY: "ການສອບຖາມ",
+  IDENTITY_INTEGRITY: "ຄວາມຖືກຕ້ອງຂອງຕົວຕົນ",
+  UNKNOWN: "ບໍ່ລະບຸກຸ່ມ",
+};
 
 const LAO_PLAIN_RULE_EXPLANATIONS: Record<string, { title: string; why: string }> = {
   R001: { title: "ບັນຊີປາຍທາງຢູ່ໃນບັນຊີຈຳກັດສິດ/ບັນຊີດຳ", why: "ບັນຊີຜູ້ຮັບກົງກັບລາຍການຈຳກັດສິດ (Restriction List) ທີ່ຜູ້ດູແລລະບົບອະນຸມັດໄວ້ໃນ Web Portal" },
@@ -594,7 +612,7 @@ function buildConciseRuleDetail(
     case "A005": {
       const parts: string[] = [];
       if (num("FUSION_BRAINS") > 0) parts.push(`ສອດຄ່ອງ ${num("FUSION_BRAINS")} ມິຕິ (ຄະແນນ ${num("FUSION_SCORE")}/100)`);
-      else if (num("SUP_CONF") > 0) parts.push(`ຄວາມໝັ້ນໃຈ ${num("SUP_CONF")}% ຕາມຮູບແບບຄວາມສ່ຽງ`);
+      else if (num("SUP_CONF") > 0) parts.push(`ຄະແນນຮູບແບບຄວາມສ່ຽງ ${num("SUP_CONF")}/100`);
       if (num("RATIO_MED") >= 3) parts.push(`ສູງກວ່າເດີມ ${num("RATIO_MED")} ເທົ່າ`);
       if (outBanks15) parts.push(`ປາຍທາງ: ${outBanks15}`);
       return parts.join(" · ");
@@ -1260,9 +1278,13 @@ export class WahaWhatsAppPortalService {
   ): string {
     const from = String(alert.from_member ?? "UNKNOWN").trim();
     const to = String(alert.to_member ?? "UNKNOWN").trim();
+    const reasons = Array.isArray(alert.reason_codes)
+      ? alert.reason_codes.filter((reason) => typeof reason === "string")
+      : [];
+    const inquiry = reasons.includes("FACT:EVENT_KIND=INQUIRY");
     const sourceId = String(alert.source_id ?? "").trim();
     const eventId = String(alert.event_id ?? "").trim();
-    const reqId = sourceId ? `${from}-${sourceId}` : eventId ? `EV-${eventId}` : alert.id;
+    const reqId = inquiry ? `INQUIRY-${alert.id}` : sourceId ? `${from}-${sourceId}` : eventId ? `EV-${eventId}` : alert.id;
     const ccy = String(alert.currency || "LAK").trim().toUpperCase();
     const minor = Number(alert.amount_minor ?? 0);
     const majorAmount = minor / 100;
@@ -1273,9 +1295,12 @@ export class WahaWhatsAppPortalService {
     });
     const amountLabel = ccy === "LAK" ? `${amountNum} ກີບ (LAK)` : `${amountNum} ${ccy}`;
     const formattedTime = formatLaoDateTime(String(alert.source_txtime || alert.created_at || new Date().toISOString()));
-    const score = Number(alert.score ?? 100);
+    const score = readShadowAlertDecisionScore(alert.reason_codes);
+    const scoreLabel = score ? `${score.value}/100` : "ບໍ່ມີຂໍ້ມູນ";
+    const evidence = readShadowAlertDecisionEvidence(alert.reason_codes, alert.matched_rules);
+    const evidenceLabel = evidence?.data_readiness === "PARTIAL" ? "ມີບາງສ່ວນ" : "ບໍ່ມີຜົນປະເມີນ";
+    const familyLabels = evidence?.families.map((family) => LAO_EVIDENCE_FAMILIES[family]).join(", ");
     const rules = Array.isArray(alert.matched_rules) ? alert.matched_rules : [];
-    const reasons = Array.isArray(alert.reason_codes) ? alert.reason_codes : [];
     const entityHash = String(alert.entity_hash_prefix12 ?? "").trim();
     const ruleMap = new Map(ruleCatalog.map((r) => [r.id, r]));
     const facts = parseAlertFacts(reasons);
@@ -1393,14 +1418,20 @@ export class WahaWhatsAppPortalService {
     const refLine = entityHash ? `\`${reqId}\` · Hash: \`${entityHash}\`` : `\`${reqId}\``;
     const lines = [
       "🔴 *LAPNet | LMPS Secure — ແຈ້ງເຕືອນຄວາມສ່ຽງສູງ*",
-      `\`ຄວາມສ່ຽງ: ສູງ (${score}/100)\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ — ໃຫ້ທະນາຄານພິຈາລະນາເປັນພິເສດ\``,
+      `\`ຄວາມສ່ຽງ: ສູງ\` · \`ຄະແນນປະເມີນ: ${scoreLabel}\` · \`ແຈ້ງເຕືອນເທົ່ານັ້ນ — ໃຫ້ທະນາຄານພິຈາລະນາເປັນພິເສດ\``,
+      `• *ຫຼັກຖານປະເມີນ* ${evidenceLabel} · ຍັງບໍ່ຢືນຢັນການສໍ້ໂກງ`,
+      ...(familyLabels ? [`• *ກຸ່ມສັນຍານທີ່ອາດຊ້ອນກັນ* ${familyLabels}`] : []),
+      "• ຍັງຂາດຂໍ້ມູນຢືນຢັນຄວາມຄົບຖ້ວນຂອງປະຫວັດ ແລະ ຄວາມທັນສະໄໝຂອງຂໍ້ມູນ",
       "",
-      "*ລາຍການລ່າສຸດທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*",
+      inquiry ? "*ລາຍການສອບຖາມທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*" : "*ລາຍການລ່າສຸດທີ່ກະຕຸ້ນແຈ້ງເຕືອນ*",
       `• *ເສັ້ນທາງ:* ${from} ➔ ${to}`,
-      `• *ຍອດໂອນລາຍການນີ້:* *${amountLabel}*`,
+      ...(inquiry ? [] : [`• *ຍອດໂອນລາຍການນີ້:* *${amountLabel}*`]),
       `• *ເວລາທຸລະກຳ:* ${formattedTime}`,
       `• *ເລກອ້າງອີງ:* ${refLine}`,
     ];
+    if (Number(facts.EVIDENCE_CONFLICTS ?? 0) > 0) {
+      lines.push("• *ຂໍ້ສັງເກດ:* ພົບຂໍ້ມູນຫຼັກຖານບາງສ່ວນບໍ່ກົງກັນ — ກະລຸນາກວດລາຍລະອຽດໃນ Portal");
+    }
     if (summaryLines.length > 0) {
       lines.push("", "*ພາບລວມສະສົມຂອງບັນຊີ (ໃນຮອບ 60 ນາທີ)*", ...summaryLines);
     }
@@ -1412,7 +1443,7 @@ export class WahaWhatsAppPortalService {
       lines.push(
         "",
         "*ເປີດເບິ່ງລາຍລະອຽດ:*",
-        `${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`,
+        inquiry ? `${portalBaseUrl.replace(/\/+$/, "")}/#alerts` : `${portalBaseUrl.replace(/\/+$/, "")}/#transactions/${encodeURIComponent(reqId)}`,
       );
     }
     return lines.join("\n");

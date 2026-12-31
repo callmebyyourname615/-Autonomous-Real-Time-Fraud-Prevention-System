@@ -1,7 +1,6 @@
 package observations
 
 import (
-	"bufio"
 	"compress/gzip"
 	"encoding/json"
 	"math"
@@ -18,27 +17,43 @@ const (
 	CoreUncertaintyContract = "lmps-uncertainty-queue-v1"
 )
 
-// CoreSupervisedModel is a Phase 5 time-ordered Walk-Forward Active-Learning classifier
-// trained from verified Portal labels + restrictions + false-positive feedback + normal 1% snapshots.
+// CoreSupervisedModel stores classifier parameters and training provenance. Proxy training stays a challenger.
 type CoreSupervisedModel struct {
-	Contract       string                      `json:"contract"`
-	ModelVersion   string                      `json:"modelVersion"`
-	TrainedAtUtc   string                      `json:"trainedAtUtc"`
-	PositiveRows   int                         `json:"positiveRows"`
-	NegativeRows   int                         `json:"negativeRows"`
-	ValidationAUC  float64                     `json:"validationAuc"`
-	NormalFPRate   float64                     `json:"normalFpRate"`
-	Promoted       bool                        `json:"promoted"`
-	FeatureMeans   [iForestNumFeatures]float64 `json:"featureMeans"`
-	FeatureStds    [iForestNumFeatures]float64 `json:"featureStds"`
-	FeatureActive  [iForestNumFeatures]bool    `json:"featureActive"`
-	Weights        [iForestNumFeatures]float64 `json:"weights"`
-	Bias           float64                     `json:"bias"`
+	LabelBasis       string                      `json:"labelBasis,omitempty"`
+	ValidationMethod string                      `json:"validationMethod,omitempty"`
+	ChallengerReady  bool                        `json:"challengerReady"`
+	Contract         string                      `json:"contract"`
+	ModelVersion     string                      `json:"modelVersion"`
+	TrainedAtUtc     string                      `json:"trainedAtUtc"`
+	PositiveRows     int                         `json:"positiveRows"`
+	NegativeRows     int                         `json:"negativeRows"`
+	ValidationAUC    float64                     `json:"validationAuc"`
+	NormalFPRate     float64                     `json:"normalFpRate"`
+	Promoted         bool                        `json:"promoted"`
+	FeatureMeans     [iForestNumFeatures]float64 `json:"featureMeans"`
+	FeatureStds      [iForestNumFeatures]float64 `json:"featureStds"`
+	FeatureActive    [iForestNumFeatures]bool    `json:"featureActive"`
+	Weights          [iForestNumFeatures]float64 `json:"weights"`
+	Bias             float64                     `json:"bias"`
 }
 
 // CoreQualityReport tracks live drift (PSI), per-rule volume, top risky corridors, supervised challenger status,
 // Phase 5.1 Uncertainty Sampling queue count, and Phase 6.1 Auto-Rollback Safety Guard telemetry.
 type CoreQualityReport struct {
+	LabelBasis               string            `json:"labelBasis"`
+	ValidationMethod         string            `json:"validationMethod"`
+	FraudAccuracyEstablished bool              `json:"fraudAccuracyEstablished"`
+	Configuration            string            `json:"configuration,omitempty"`
+	RollbackAcknowledged     bool              `json:"rollbackAcknowledged"`
+	RestoredModelDigests     map[string]string `json:"restoredModelDigests,omitempty"`
+
+	PopulationRows            int     `json:"populationRows"`
+	AlertRateAvailable        bool    `json:"alertRateAvailable"`
+	AlertRateBasis            string  `json:"alertRateBasis"`
+	FeatureSampleAlertRatePct float64 `json:"featureSampleAlertRatePct"`
+	RollbackSucceeded         bool    `json:"rollbackSucceeded"`
+	RestoredModelVersion      string  `json:"restoredModelVersion,omitempty"`
+
 	Contract              string         `json:"contract"`
 	GeneratedAtUtc        string         `json:"generatedAtUtc"`
 	LiveRows              int            `json:"liveRows"`
@@ -176,19 +191,27 @@ func ComputeAmountPSI(baseVals, liveVals []float64) float64 {
 	return math.Round(psi*10000) / 10000
 }
 
-// TrainSupervisedActiveModel trains a class-balanced L2 logistic classifier with strict 75/25 walk-forward
-// time-ordered validation and Champion/Challenger promotion gates (AUC >= 0.75, NormalFP <= 1%).
+type labeledSample struct {
+	vec    [iForestNumFeatures]float64
+	y      int
+	weight float64
+	ts     string
+}
+
+// TrainSupervisedActiveModel fits an entity/rule-proxy challenger. Its metrics cannot authorize serving promotion.
 func TrainSupervisedActiveModel(records []FeatureSnapshotRecord, fb *CoreFeedbackState) *CoreSupervisedModel {
-	type labeledSample struct {
-		vec    [iForestNumFeatures]float64
-		y      int
-		weight float64
-		ts     string
-	}
 	samples := make([]labeledSample, 0, len(records))
 	posCnt, negCnt := 0, 0
 
 	for _, r := range records {
+		at, valid := parseLaoWallTime(r.TxTimeLao)
+		if !valid && r.TxTimeLao == "" && r.SampleReason != "HISTORICAL_1PCT" {
+			at, _ = time.Parse(time.RFC3339Nano, r.CapturedAtUtc)
+		}
+		if at.IsZero() {
+			continue
+		}
+		eventClock := at.UTC().Format("2006-01-02T15:04:05.000000000Z")
 		sPref := strings.ToLower(strings.TrimSpace(r.SenderPrefix12))
 		rPref := strings.ToLower(strings.TrimSpace(r.ReceiverPrefix12))
 		isFraudLbl := fb != nil && fb.Loaded && (fb.confirmedFraud[sPref] || fb.confirmedFraud[rPref])
@@ -197,66 +220,91 @@ func TrainSupervisedActiveModel(records []FeatureSnapshotRecord, fb *CoreFeedbac
 		isAllow := fb != nil && fb.Loaded && (fb.allowlist[sPref] || fb.allowlist[rPref])
 
 		if isFraudLbl {
-			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 1, weight: 4.0, ts: r.CapturedAtUtc})
+			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 1, weight: 4.0, ts: eventClock})
 			posCnt++
 		} else if isRestr {
-			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 1, weight: 3.0, ts: r.CapturedAtUtc})
+			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 1, weight: 3.0, ts: eventClock})
 			posCnt++
 		} else if isLegitLbl {
-			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 0, weight: 3.0, ts: r.CapturedAtUtc})
+			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 0, weight: 3.0, ts: eventClock})
 			negCnt++
 		} else if isAllow {
-			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 0, weight: 2.5, ts: r.CapturedAtUtc})
+			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 0, weight: 2.5, ts: eventClock})
 			negCnt++
 		} else if r.AlertEligible == 1 && len(r.MatchedRules) >= 2 {
 			// Weak-supervision positive only when >= 2 independent rules corroborated and NOT allowlisted/FP
-			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 1, weight: 1.5, ts: r.CapturedAtUtc})
+			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 1, weight: 1.5, ts: eventClock})
 			posCnt++
 		} else if r.SampleReason == "NORMAL_1PCT" || r.SampleReason == "HISTORICAL_1PCT" {
-			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 0, weight: 1.0, ts: r.CapturedAtUtc})
+			samples = append(samples, labeledSample{vec: extractIForestVector(r), y: 0, weight: 1.0, ts: eventClock})
 			negCnt++
 		}
 	}
 
 	model := &CoreSupervisedModel{
-		Contract:     CoreSupervisedContract,
-		ModelVersion: "SUP-" + time.Now().UTC().Format("20060102T150405Z"),
-		TrainedAtUtc: time.Now().UTC().Format(time.RFC3339),
-		PositiveRows: posCnt,
-		NegativeRows: negCnt,
-		Promoted:     false,
+		Contract:         CoreSupervisedContract,
+		LabelBasis:       "ENTITY_AND_RULE_PROXY",
+		ValidationMethod: "COMMON_EVENT_TIME_75_25",
+		ModelVersion:     "SUP-" + time.Now().UTC().Format("20060102T150405Z"),
+		TrainedAtUtc:     time.Now().UTC().Format(time.RFC3339),
+		PositiveRows:     posCnt,
+		NegativeRows:     negCnt,
+		Promoted:         false,
 	}
 	if posCnt < 8 || negCnt < 100 {
 		return model
 	}
 
-	// Time-ordered split: first 75% train, last 25% out-of-time validation (zero future leakage)
-	sort.Slice(samples, func(i, j int) bool { return samples[i].ts < samples[j].ts })
-	// Cap negatives for fast balanced optimization
-	var posList, negList []labeledSample
-	for _, s := range samples {
-		if s.y == 1 {
-			posList = append(posList, s)
+	// All classes share one event-time boundary. Equal-time rows stay on one side.
+	sort.SliceStable(samples, func(i, j int) bool { return samples[i].ts < samples[j].ts })
+	boundary := samples[len(samples)*3/4].ts
+	var trainSet, valSet []labeledSample
+	trainPos, trainNeg, valPos, valNeg := 0, 0, 0, 0
+	for _, sample := range samples {
+		if sample.ts < boundary {
+			trainSet = append(trainSet, sample)
+			if sample.y == 1 {
+				trainPos++
+			} else {
+				trainNeg++
+			}
 		} else {
-			negList = append(negList, s)
+			valSet = append(valSet, sample)
+			if sample.y == 1 {
+				valPos++
+			} else {
+				valNeg++
+			}
 		}
 	}
-	if len(negList) > 25000 {
-		step := len(negList) / 25000
-		sub := make([]labeledSample, 0, 25000)
-		for i := 0; i < len(negList) && len(sub) < 25000; i += step {
-			sub = append(sub, negList[i])
-		}
-		negList = sub
-	}
-	splitPos := (len(posList) * 3) / 4
-	splitNeg := (len(negList) * 3) / 4
-	if splitPos < 4 || len(posList)-splitPos < 2 || splitNeg < 50 {
+	if trainPos < 4 || trainNeg < 50 || valPos < 2 || valNeg < 1 {
 		return model
 	}
-	trainSet := append(append([]labeledSample{}, posList[:splitPos]...), negList[:splitNeg]...)
-	valSet := append(append([]labeledSample{}, posList[splitPos:]...), negList[splitNeg:]...)
+	if trainNeg > 25000 {
+		retained := make([]labeledSample, 0, trainPos+25000)
+		seen, kept := 0, 0
+		for _, sample := range trainSet {
+			if sample.y == 1 {
+				retained = append(retained, sample)
+				continue
+			}
+			seen++
+			if seen*25000/trainNeg > kept {
+				retained = append(retained, sample)
+				kept++
+			}
+		}
+		trainSet, trainNeg = retained, kept
+	}
+	fitCoreSupervised(model, trainSet, trainPos, trainNeg)
+	model.ValidationAUC, model.NormalFPRate = evaluateCoreSupervised(model, valSet)
+	model.ChallengerReady = model.ValidationAUC >= 0.75 && model.NormalFPRate <= 0.01
+	// Promotion needs transaction-level outcomes and a reviewed holdout. Bank workflow is deferred.
+	model.Promoted = false
+	return model
+}
 
+func fitCoreSupervised(model *CoreSupervisedModel, trainSet []labeledSample, positive, negative int) {
 	// Compute feature mean/std strictly on trainSet
 	var means, stds [iForestNumFeatures]float64
 	var active [iForestNumFeatures]bool
@@ -289,7 +337,7 @@ func TrainSupervisedActiveModel(records []FeatureSnapshotRecord, fb *CoreFeedbac
 	// Balanced batch gradient descent with L2 regularization
 	var w [iForestNumFeatures]float64
 	bias := -3.0
-	posBalance := float64(splitNeg) / math.Max(1.0, float64(splitPos)*4.0)
+	posBalance := float64(negative) / math.Max(1.0, float64(positive)*4.0)
 	if posBalance > 20.0 {
 		posBalance = 20.0
 	}
@@ -340,8 +388,9 @@ func TrainSupervisedActiveModel(records []FeatureSnapshotRecord, fb *CoreFeedbac
 	model.FeatureActive = active
 	model.Weights = w
 	model.Bias = math.Round(bias*10000) / 10000
+}
 
-	// Out-of-time validation
+func evaluateCoreSupervised(model *CoreSupervisedModel, valSet []labeledSample) (auc, falsePositiveRate float64) {
 	preds := make([]float64, len(valSet))
 	labels := make([]int, len(valSet))
 	valNeg, valFP := 0, 0
@@ -356,12 +405,11 @@ func TrainSupervisedActiveModel(records []FeatureSnapshotRecord, fb *CoreFeedbac
 			}
 		}
 	}
-	model.ValidationAUC = computeROC_AUC(preds, labels)
+	auc = computeROC_AUC(preds, labels)
 	if valNeg > 0 {
-		model.NormalFPRate = math.Round((float64(valFP)/float64(valNeg))*10000) / 10000
+		falsePositiveRate = math.Round((float64(valFP)/float64(valNeg))*10000) / 10000
 	}
-	model.Promoted = model.ValidationAUC >= 0.75 && model.NormalFPRate <= 0.01
-	return model
+	return auc, falsePositiveRate
 }
 
 func (m *CoreSupervisedModel) predictRaw(vec [iForestNumFeatures]float64) float64 {
@@ -411,7 +459,10 @@ func SaveSupervisedModel(path string, m *CoreSupervisedModel) error {
 		}
 		return ferr
 	}
-	backupModelFile(path)
+	if err := backupModelFile(path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
 	return os.Rename(tmp, path)
 }
 
@@ -496,7 +547,12 @@ func BuildUncertaintyQueue(records []FeatureSnapshotRecord, sup *CoreSupervisedM
 // Phase 5.1 Uncertainty Sampling queue, Phase 5 Supervised Active-Learning Challenger, and
 // Phase 6.1 Drift/Alert-Spike Auto-Rollback Safety Guard (Zero-PII, offline).
 func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualityPath string) (CoreQualityReport, error) {
+	return runQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualityPath, "")
+}
+
+func runQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualityPath, configuration string) (CoreQualityReport, error) {
 	rep := CoreQualityReport{
+		Configuration:    configuration,
 		Contract:         CoreQualityContract,
 		GeneratedAtUtc:   time.Now().UTC().Format(time.RFC3339),
 		RuleHitCounts:    map[string]int{},
@@ -513,7 +569,12 @@ func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualit
 		return rep, failure("CORE_QUALITY_READ_FAILED")
 	}
 	rep.HistoricalRows = len(histAmts)
-	rep.LiveRows = len(liveAmts)
+	rep.LiveRows = 0
+	for _, record := range allRecs {
+		if record.SampleReason != "HISTORICAL_1PCT" {
+			rep.LiveRows++
+		}
+	}
 
 	liveAlerts := 0
 	for _, r := range allRecs {
@@ -536,9 +597,35 @@ func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualit
 		}
 	}
 	if rep.LiveRows > 0 {
-		rep.LiveAlertRatePct = math.Round((float64(liveAlerts)/float64(rep.LiveRows))*10000) / 100
+		rep.FeatureSampleAlertRatePct = math.Round((float64(liveAlerts)/float64(rep.LiveRows))*10000) / 100
 	}
 
+	rep.AlertRateBasis = "POPULATION_COUNTERS_UNAVAILABLE"
+	var servingPopulation *CoreDecisionBatch
+	decisionPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_DECISION_FILE"))
+	if decisionPath == "" && qualityPath != "" {
+		decisionPath = filepath.Join(filepath.Dir(qualityPath), "core-decision-latest.json")
+	}
+	if configuration != "" && decisionPath != "" {
+		if info, err := os.Stat(decisionPath); err == nil && info.Size() <= 8*1024*1024 {
+			if raw, err := os.ReadFile(decisionPath); err == nil {
+				var population CoreDecisionBatch
+				if json.Unmarshal(raw, &population) == nil {
+					generated, clockErr := time.Parse(time.RFC3339Nano, population.GeneratedAtUtc)
+					age := time.Since(generated)
+					if clockErr == nil && age >= 0 && age <= 2*time.Minute &&
+						population.Contract == "lmps-core-decision-batch-v1" && population.Configuration == configuration &&
+						population.ScoredRows > 0 && population.AlertedRows >= 0 && population.AlertedRows <= population.ScoredRows {
+						servingPopulation = &population
+						rep.PopulationRows = population.ScoredRows
+						rep.AlertRateAvailable = true
+						rep.AlertRateBasis = "LATEST_COMMITTED_BATCH"
+						rep.LiveAlertRatePct = 100 * float64(population.AlertedRows) / float64(population.ScoredRows)
+					}
+				}
+			}
+		}
+	}
 	if len(histAmts) >= 100 && len(liveAmts) >= 100 {
 		rep.AmountPSI = ComputeAmountPSI(histAmts, liveAmts)
 		switch {
@@ -571,6 +658,8 @@ func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualit
 		fb, _ = LoadCoreFeedback(feedbackPath)
 	}
 	sup := TrainSupervisedActiveModel(allRecs, fb)
+	rep.LabelBasis = sup.LabelBasis
+	rep.ValidationMethod = sup.ValidationMethod
 	rep.SupervisedPosRows = sup.PositiveRows
 	rep.SupervisedAUC = sup.ValidationAUC
 	rep.SupervisedFPRate = sup.NormalFPRate
@@ -579,27 +668,49 @@ func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualit
 	rollbackReason := ""
 	if rep.DriftStatus == "SIGNIFICANT_DRIFT" {
 		rollbackReason = "PSI_SIGNIFICANT_DRIFT_GE_0.25"
-	} else if rep.LiveRows >= 200 && rep.LiveAlertRatePct > 15.0 {
+	} else if rep.AlertRateAvailable && rep.PopulationRows >= 200 && rep.LiveAlertRatePct > 15.0 {
 		rollbackReason = "LIVE_ALERT_RATE_SPIKE_GT_15PCT"
 	}
 	if rollbackReason != "" {
 		rep.AutoRollbackTriggered = true
 		rep.RollbackReason = rollbackReason
-		rep.SupervisedStatus = "ROLLBACK_PROTECTED"
+		rep.SupervisedStatus = "ROLLBACK_FAILED"
 		rep.SupervisedReady = false
-		_ = restoreModelBackup(supModelPath)
-		if iforestPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_ML_MODEL_FILE")); iforestPath != "" {
-			_ = restoreModelBackup(iforestPath)
+		rep.RestoredModelDigests = map[string]string{}
+		rep.RollbackSucceeded = restoreModelBackup(supModelPath, CoreSupervisedContract)
+		if restored, err := LoadSupervisedModel(supModelPath); err == nil && rep.RollbackSucceeded {
+			rep.RestoredModelVersion = restored.ModelVersion
+			rep.RestoredModelDigests["supervised"] = coreModelDigest(restored)
+		} else {
+			rep.RollbackSucceeded = false
 		}
-	} else {
-		rep.SupervisedReady = sup.Promoted
-		if sup.Promoted {
-			rep.SupervisedStatus = "PROMOTED"
-			if supModelPath != "" {
-				_ = SaveSupervisedModel(supModelPath, sup)
+		if iforestPath := strings.TrimSpace(os.Getenv("LMPS_SHADOW_ML_MODEL_FILE")); iforestPath != "" {
+			if !restoreModelBackup(iforestPath, CoreIForestContract) {
+				rep.RollbackSucceeded = false
+			} else if restored, err := LoadIForestModel(iforestPath); err == nil {
+				rep.RestoredModelDigests["iforest"] = coreModelDigest(restored)
+			} else {
+				rep.RollbackSucceeded = false
 			}
-		} else if sup.PositiveRows >= 8 {
-			rep.SupervisedStatus = "SHADOW_GATED"
+		}
+		if rep.RollbackSucceeded {
+			rep.SupervisedStatus = "ROLLBACK_RESTORED_PENDING_RELOAD"
+			rep.RollbackAcknowledged = servingPopulation != nil
+			for kind, digest := range rep.RestoredModelDigests {
+				if servingPopulation == nil || servingPopulation.ModelDigests[kind] != digest {
+					rep.RollbackAcknowledged = false
+				}
+			}
+			if rep.RollbackAcknowledged {
+				rep.SupervisedStatus = "ROLLBACK_PROTECTED"
+			}
+		}
+	} else if sup.PositiveRows >= 8 {
+		rep.SupervisedStatus = "PROXY_CHALLENGER_ONLY"
+		if supModelPath != "" {
+			if err := SaveSupervisedModel(supModelPath+".candidate", sup); err != nil {
+				return rep, failure("CORE_SUPERVISED_CANDIDATE_WRITE_FAILED")
+			}
 		}
 	}
 
@@ -612,57 +723,39 @@ func RunQualityAndSupervisedCycle(featureDir, feedbackPath, supModelPath, qualit
 	}
 	if uqPath != "" {
 		if raw, merr := json.MarshalIndent(uq, "", "  "); merr == nil {
-			_ = writeFileAtomic(uqPath, raw, 0o600)
+			if writeFileAtomic(uqPath, raw, 0o600) != nil {
+				return rep, failure("CORE_UNCERTAINTY_WRITE_FAILED")
+			}
 		}
 	}
 
 	if qualityPath != "" {
 		if raw, merr := json.MarshalIndent(rep, "", "  "); merr == nil {
-			_ = writeFileAtomic(qualityPath, raw, 0o600)
+			if writeFileAtomic(qualityPath, raw, 0o600) != nil {
+				return rep, failure("CORE_QUALITY_WRITE_FAILED")
+			}
 		}
+	}
+	if rep.SupervisedStatus == "ROLLBACK_FAILED" {
+		return rep, failure("CORE_MODEL_TRANSITION_FAILED")
 	}
 	return rep, nil
 }
 
 func loadAllFeatureFilesSplit(featureDir string, histAmts, liveAmts *[]float64, maxRows int) ([]FeatureSnapshotRecord, error) {
-	entries, err := os.ReadDir(featureDir)
+	records, err := LoadFeatureSnapshotsFromDir(featureDir, maxRows)
 	if err != nil {
 		return nil, err
 	}
-	files := make([]string, 0, len(entries))
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".jsonl") {
-			files = append(files, e.Name())
-		}
-	}
-	sort.Strings(files)
-	out := make([]FeatureSnapshotRecord, 0, 16384)
-	for _, name := range files {
-		isHist := name == "features-historical.jsonl"
-		f, err := os.Open(filepath.Join(featureDir, name))
-		if err != nil {
+	for _, record := range records {
+		if !record.PopulationSample || record.LogAmountLak <= 0 {
 			continue
 		}
-		sc := bufio.NewScanner(f)
-		sc.Buffer(make([]byte, 64*1024), 1024*1024)
-		for sc.Scan() {
-			var rec FeatureSnapshotRecord
-			if json.Unmarshal(sc.Bytes(), &rec) == nil && rec.Contract == CoreFeatureSnapContract {
-				out = append(out, rec)
-				if rec.LogAmountLak > 0 {
-					if isHist {
-						*histAmts = append(*histAmts, rec.LogAmountLak)
-					} else {
-						*liveAmts = append(*liveAmts, rec.LogAmountLak)
-					}
-				}
-				if maxRows > 0 && len(out) >= maxRows {
-					f.Close()
-					return out, nil
-				}
-			}
+		if record.SampleReason == "HISTORICAL_1PCT" {
+			*histAmts = append(*histAmts, record.LogAmountLak)
+		} else {
+			*liveAmts = append(*liveAmts, record.LogAmountLak)
 		}
-		f.Close()
 	}
-	return out, nil
+	return records, nil
 }

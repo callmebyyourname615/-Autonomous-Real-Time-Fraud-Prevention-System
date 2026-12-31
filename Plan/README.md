@@ -1,5 +1,34 @@
 # LMPS Secure · Real-time fraud prevention implementation plan
 
+**Delivery 35 running on app01 — 31 December 2026.** The operator reported `CORE_UPGRADE_VERIFIED` and a healthy Portal in `HIGH_RISK_ALERT_ONLY` mode with blocking disabled. Review the first deployed candidate cycle and the next genuine WhatsApp alert. [Operational handoff](HANDOFF.md#delivery-35-on-app01--31-december-2026)
+
+**WIN-05 engineering source and packet35 accepted — 30 December 2026.** Source414e0de passed hosted Ubuntu/Windows checks and the complete native Windows normal-clone development/audit run. Delivery35 passed actual packaged compatibility checks; all17 reported payload entries match independent Mac source/build output. Native Plan HANDOFF was appended with its full original prefix and6/147,0/49,0/12 preserved. See [the operator handoff](WIN05_RELEASE_READINESS.md), [HANDOFF](HANDOFF.md) and [review evidence](evidence/2026-12-30-win05-readiness-review.json). Target preflight/launch and real fraud-accuracy evidence remain open; no deployment or main merge occurred.
+
+**WIN-04 source accepted, not deployed —29 December2026.** Both Windows Go/Python implementations passed Mac combined review at 01f73161272a6b5840f577376d99a33169fcbf7b. Existing synthetic replay now has an input/method/metric audit and a private bounded runner with hashes/status/follow logs. Read [the contract](WIN04_REPLAY_AUDIT.md) and [review evidence](evidence/2026-12-29-win04-replay-review.json). Synthetic results do not establish real fraud accuracy or serving-model readiness.
+
+
+**WIN-03 source accepted, not deployed — 28 December 2026.** Both Windows implementations passed Mac combined review at dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77. Bounded per-wave readiness/family/provenance evidence is carried through the existing backend and WhatsApp paths with eligibility unchanged. See [the contract](WIN03_ALERT_EVIDENCE.md) and [actual review evidence](evidence/2026-12-28-win03-evidence-review.json). History/freshness remain unverified and fraud unconfirmed; target delivery and independent evaluation remain open.
+
+**Active GitHub coordination — 28 December 2026.** Owner assigns this Mac profile as coordinator with two Windows Codex profiles implementing disjoint task scopes with the Mac profile reviewing. Read [the coordination brief](GITHUB_AGENT_COORDINATION.md), [CURRENT](CURRENT.md) and [Issue1](https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1). WIN-01 score truthfulness is accepted in source. WIN-02 feature inspection/frozen-input source is now accepted after Mac native combined review; read [the exact contract](WIN02_HISTORICAL_INPUTS.md). Older sole-writer transfer tasks are superseded. Use isolated worktrees and the exact posted source base.
+
+**WIN-02 source accepted, not deployed — 28 December 2026.** Read-only selector diagnostics, private frozen per-cycle feature copies and explicit completed same-configuration history import are implemented. Real worker/controller synthetic traces passed; actual app01 history remains uninspected. See [review evidence](evidence/2026-12-28-win02-input-review.json). New controller and compatible worker must be packaged together; no automatic activation.
+
+**Core92 running; first candidate reports reviewed — 28 December 2026.** Actual candidate ML trained14364 selected rows; graph has750454 nodes/742317 edges/209 risk seeds. Quality reference has0 eligible historical population samples, so drift comparison is unavailable; supervised remains ENTITY_AND_RULE_PROXY/challenger-only and real accuracy is not established. Keep the current installation running. Next inspect historical feature availability/method and existing loop output before bounded regeneration; repeated file-based cycles alone do not fill that reference gap. No automatic adoption or bank workflow. Read [HANDOFF](HANDOFF.md).
+
+**Next evidence/accuracy implementation.** Source review found persisted shadow/outbox score100 is a fixed marker, while actual decision scores are separate. Start with truthful per-alert score/evidence transport and presentation, then historical input coverage and observed evidence assessment before any adoption. See [the concrete plan](ALERT_EVIDENCE_ACCURACY_IMPLEMENTATION.md). This is a proposal; live policy/model and bank deferral remain unchanged.
+
+**One Core alert upgrade package — 27 December 2026.** Independent alert/training engineering is implemented and locally verified for one app01 rollout. Read [the integrated scope, rollout and remaining target checks](CORE_ALERT_UPGRADE.md). Bank workflow and real accuracy acceptance remain deferred.
+
+**Training source checkpoint — 27 December 2026.** Historical feature generation reuses the serving calculator and model selection uses recent unique events. Native synthetic CLI verification passed. The integrated package contains a rebuilt worker; target rollout and real candidate evaluation remain pending. See [HANDOFF](HANDOFF.md).
+
+**Current owner direction — 27 December 2026.** Focus on Core alerts first. Bank-related integration and outcome workflows are deferred until the owner says to start. Continue independent alert and historical-training work within the current scope. See [HANDOFF](HANDOFF.md).
+
+**Continuous training.** The [continuous history helper](APP01_CONTINUOUS_TRAINING.md) runs isolated candidate training cycles with follow logs, retry and storage checks.
+
+**Historical training on app01.** Use the [historical training helper](APP01_HISTORY_TRAINING.md) to read retained observations into a fresh candidate baseline and anomaly model.
+
+**Core model accuracy.** The offline replay now supports a [daily review-capacity comparison](CORE_TRAINING_ACCURACY_PLAN.md#daily-review-capacity-comparison--27-december-2026) on synthetic inputs.  The [six-phase training plan](CORE_TRAINING_ACCURACY_PLAN.md) covers verified outcomes, chronological replay, fraud scenarios and detection at a fixed daily review capacity. Begin with the current Core baseline. This is a proposal for the existing system.
+
 **Current owner task, 26 December 2026.** Delivery 77 is running on app01 after the operator applied helper 79. Core health and `ALERT_ONLY` checks passed. The next step is to verify a newly generated alert and its detailed Lao message in WhatsApp. Windows SSH/VPN setup remains paused. See [the Delivery 77 handoff](WHATSAPP77_DEPLOY_HANDOFF.md).
 
 Owner33 source plan estimate1916871 exceeded unchanged100k guard. Adaptive clock windows20 focused checks PASS; new packet34 verified26+6 package/operator controls,20 focused runtime controls; exact archive/hash/uploader in CURRENT, no index/permission/guard bypass, exact day row cap and explicit per-slice snapshots. See [CURRENT](CURRENT.md).

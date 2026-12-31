@@ -1,0 +1,115 @@
+{
+  "recordedAtUtc": "2026-12-28T08:38:06.446424+00:00",
+  "task": "WIN-03A + WIN-03B",
+  "base": "f0718b6dd06853b2cc522f47392422faa85fc628",
+  "WINDOWS_A": {
+    "commit": "8730d60842ca3315eb3e12119b56ccae1bc0b21d",
+    "ackCommentId": 8144114174,
+    "readyCommentId": 8144339785
+  },
+  "WINDOWS_B": {
+    "commit": "21d5a5a4fd92e96ff9ad87edb4d9853ffc84dec9",
+    "ackCommentId": 8144273727,
+    "readyCommentId": 8144422920
+  },
+  "reviewedIntegrationSource": "dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77",
+  "sourceFiles": [
+    "apps/fraud-api/src/portal/shadow-alert-evidence.ts",
+    "apps/fraud-api/src/portal/shadow-rules-service.ts",
+    "apps/fraud-api/src/portal/whatsapp-waha.ts",
+    "packages/observations/core_alert_evidence.go",
+    "packages/observations/core_decision.go",
+    "packages/observations/core_inquiry_alerts.go",
+    "packages/observations/shadow_rules.go"
+  ],
+  "sourceSha256": {
+    "apps/fraud-api/src/portal/shadow-alert-evidence.ts": "e68b56e5ac9ec82ff04d3e739b6f419583b90dcdea93e5a9b617d34f38778c49",
+    "apps/fraud-api/src/portal/shadow-rules-service.ts": "3cc9ba6d9ac651f9d8b0ef16d3b37f964b2d911d7430fb346d2ca298c1e25855",
+    "apps/fraud-api/src/portal/whatsapp-waha.ts": "198d7994a6b88865666df72ca7f60244c62853ff44bc225bc48d3ab0d2c1a364",
+    "packages/observations/core_alert_evidence.go": "350a26d26ff3dc7f0090a1512c9d5509b1fe0c512e5ea9fa276d9f351313be26",
+    "packages/observations/core_decision.go": "593383c5ec2e2d5914e6758fa7eee083c49f0dc9e522291b6e805155d18329be",
+    "packages/observations/core_inquiry_alerts.go": "60746fd18ea830964b089ac2916a9f877ec0c42d50999b8a2f062b1fb63be1d8",
+    "packages/observations/shadow_rules.go": "87750819bbac9daf37ffca61496665e475400ec34849d6e183c776da8ac9aa0d"
+  },
+  "coordinatorReproduced": {
+    "existingGoObservationsAndWorker": "PASS pinned Go1.26.12 darwin/arm64 on exact A source",
+    "goVet": "PASS both changed Go packages",
+    "backendBuild": "PASS pinned Node24.24.0, TypeScript5.9.3 on exact combined source",
+    "existingNodeContracts": "PASS 6/6",
+    "disposableGoProducer": "PASS actual helpers, rule-family correlation, loaded/unavailable model snapshots, invalid metadata isolation, cross-wave/same-wave conflict retention, actual regular-cadence evaluation, inquiry legacy/retry and 8MiB queue fallback",
+    "strictConsumerContract": {
+      "result": "PASS",
+      "cases": 73,
+      "data": "Pinned synthetic reference payload; distinct from actual producer trace",
+      "boundaryBytesAccepted": 8192,
+      "boundaryBytesRejected": 8193
+    },
+    "combinedApplicationTrace": {
+      "result": "PASS",
+      "applicationProducedCases": {
+        "cadence": "PARTIAL",
+        "critical": "PARTIAL",
+        "graph": "PARTIAL",
+        "inquiry": "PARTIAL",
+        "legacy": null,
+        "loaded": "PARTIAL",
+        "merged": "PARTIAL",
+        "unknown": "UNAVAILABLE",
+        "wave1": "PARTIAL",
+        "wave3": "PARTIAL"
+      },
+      "independentScoreAndEvidence": true,
+      "scopedApi": true,
+      "legacyUntrustedViewsOverwritten": true,
+      "cumulativeAndRoundAmounts": true,
+      "inquiryNoTransferAmount": true,
+      "automaticRetryAndDeduplication": true,
+      "manualAuthCsrfAndScope": true,
+      "bothSendPaths": true,
+      "realNetworkCalls": 0,
+      "limits": [
+        "Synthetic Go producer JSON mapped through unchanged SQL read field names. Worker API and provider are stubs; no live DB, provider receipt or app01."
+      ]
+    },
+    "protectedSource": "PASS immutable shadow SQL, WIN01 score parser, WIN02 controller and owner frontend tree unchanged",
+    "constructionOrder": "PASS all five evidence construction sites; Wave1_2 before learning and inquiry before pending save",
+    "whitespaceAndBoundedAddedLineSecretPatterns": "PASS"
+  },
+  "agentReported": {
+    "WINDOWS_A": "Existing Go tests/vet/format plus disposable actual critical/cadence/feed/inquiry/R044/pre-learning/pending/cap traces; no live DB or combined TS claimed",
+    "WINDOWS_B": "Pinned backend build; 6/6 existing Node contracts; 95 named synthetic rejects, exact payload-size boundaries, scoped loopback API and provider/auth/retry stubs; no live provider or Go integration claimed"
+  },
+  "harnessCorrections": [
+    "Coordinator first Go test command used the integration base cwd; it was repeated on the exact A review worktree before acceptance.",
+    "An initial cross-binding negative fixture used Wave1_2 model states for Wave3, correctly causing omission before merge; corrected to Wave3 NOT_APPLICABLE context and reran.",
+    "Initial optional exact-size fixture padding could not reach8192 bytes; enlarged only the disposable allowed-field padding and reran73 checks successfully.",
+    "Unpinned system Node failed at loader startup; all runtime/build/contract evidence above uses the verified Node24.24.0 binary."
+  ],
+  "nativeWindowsPlan": {
+    "status": "CHECKPOINT_RECORDED",
+    "reportedBy": "WINDOWS_A",
+    "commentId": 8144543919,
+    "independentExistingPlan": true,
+    "originalPrefixBytes": 557542,
+    "originalPrefixSha256Preserved": true,
+    "readmeHandoffRead": true,
+    "existingProgressChecker": "PASS before and after",
+    "masterTasks": "6/147",
+    "masterSubphases": "0/49",
+    "masterPhases": "0/12",
+    "firstOpen": "P00.01.1",
+    "acceptanceCheckboxesChanged": false,
+    "nativeCheckpointAcceptedSource": "dfaab60bdb3b4f3b1be0d07a18b28215f54e1c77",
+    "nativeCheckpointReviewCommit": "1d19968c00273a4094a1c4193017c12fdcc72918",
+    "verificationLimit": "Actual Windows-agent confirmation; not direct Mac filesystem access."
+  },
+  "limitations": [
+    "Source only; WIN01/WIN02/WIN03 have not been deployed to app01.",
+    "Go-produced synthetic JSON mapped through unchanged SQL read-field names; no live DB commit or outbox/provider receipt proof.",
+    "Worker API/provider traces use stubs. No real bank/account data or network send.",
+    "Freshness and complete historical coverage remain UNVERIFIED; fraud UNCONFIRMED. No probability or notification gate introduced.",
+    "Last app01 quality historicalRows0/fraudAccuracyEstablished=false remains authoritative.",
+    "Existing broader release migration-inventory mismatch and pinned Python/dependency gaps from WIN02 remain open; full release suite is not certified.",
+    "Latest-batch decision record is not a complete nonalert ledger; no chronological fraud-accuracy acceptance or model adoption."
+  ]
+}

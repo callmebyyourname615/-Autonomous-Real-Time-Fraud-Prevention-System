@@ -72,7 +72,21 @@ func main() {
 	wave2Policy := flag.String("wave2-policy", "", "JSON policy file for Wave 2 backtest (lmps-wave2-policy-v1)")
 	wave3Dir := flag.String("wave3-backtest-dir", "", "offline read-only Wave 3 (8 inquiry + off-path graph rules) backtest over an exported MariaDB TSV directory")
 	wave3Policy := flag.String("wave3-policy", "", "JSON policy file for Wave 3 backtest (lmps-wave3-policy-v1)")
+	coreTraining := flag.Bool("core-training-replay", false, "fit and evaluate Core on a synthetic labeled batch from stdin")
 	flag.Parse()
+	if *coreTraining {
+		if flag.NFlag() != 1 || flag.NArg() != 0 {
+			log.Fatal("core-training-replay must be used alone")
+		}
+		report, err := observations.ReplayCoreTraining(os.Stdin)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *wave3Dir != "" || *wave3Policy != "" {
 		if *wave3Dir == "" || *wave3Policy == "" || *wave2Dir != "" || *wave2Policy != "" || *wave1Dir != "" || *wave1Policy != "" || *sourceConfig != "" || *config != "" || *supervised || *rules != "" || *ruleSignature != "" || *rulePublic != "" || flag.NArg() != 0 {
 			log.Fatal("wave3 backtest requires both -wave3-backtest-dir and -wave3-policy with no other mode")

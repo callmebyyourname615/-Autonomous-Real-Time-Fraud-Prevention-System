@@ -1,0 +1,27 @@
+[extend]
+useDefault = true
+
+# Issue 1, comment 8179349205. Six published SHA-256 values verified against MonitorPortal.
+[[allowlists]]
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^docs/portal/review-20261221/source-manifest\.json$']
+regexTarget = "line"
+regexes = [
+    '^\n?  "src/access-data\.ts": "32be951543834a4fdc26e37e95d8d886ae2e9f886e9d441c1df072db251c6fac",\r?$',
+    '^\n?  "src/access\.tsx": "5427f91b3ebf6a89afafdc17d129fb8c898b9bc858ae2b30e27a7ae0668be959",\r?$',
+    '^\n?  "src/components/ui/auth-fuse\.css": "56393a531682e6a32b7cfc64f2c136dca78dee0185040ed3ab4f86c6bf316f60",\r?$',
+    '^\n?  "src/components/ui/auth-fuse\.tsx": "41c22e0b299394f668c149212a5020cca616357fbfc9732291f09b9a65136caa",\r?$',
+    '^\n?  "src/tokens\.css": "8d8a47f5f4b863e93e6a5d27dd2ff8506571c0c249e587236c5147f682433e34",\r?$',
+    '^\n?  "src/tokens\.json": "e9c66a08a56d67ea75c5b67e347c790f5c206accee4f584548a90dc9e80cd192",\r?$',
+]
+
+# Same review. The generic rule matches part of this synthetic test description.
+[[allowlists]]
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['^Plan/evidence/2026-12-28-win02-input-review\.json$']
+regexTarget = "line"
+regexes = [
+    '^\n?    "WINDOWS_B": "49 WSL2/ext4 controller cases using a synthetic worker stub; native flock/signals/STOP/child reaping, appends/mutations/replacement/truncation and private import/error guards; limits/free-space injected for exhaustion; pinned Ruff and Windows/WSL syntax passed",\r?$',
+]

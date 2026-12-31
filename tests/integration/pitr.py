@@ -167,7 +167,9 @@ def check_pitr(sql, env, temporary, pg_bin):
         sql(f"""BEGIN;
             INSERT INTO sandbox.mock_requests VALUES('SIM-PITR-{label}','{member}','SIM-TRANSFER',
                 'SIM-PITR-{label}',encode(sha256(convert_to('{label}','UTF8')),'hex'),'SIM-SENDER','LAK',
-                clock_timestamp(),convert_to('{{"mode":"SYNTHETIC"}}','UTF8'),decode(repeat('53',128),'hex'),
+                clock_timestamp(),convert_to(jsonb_build_object('mode','SYNTHETIC','member','{member}',
+                    'service','SIM-TRANSFER','sender','SIM-SENDER','currency','LAK',
+                    'receiver','SIM-RECIPIENT','amountLak',100)::text,'UTF8'),decode(repeat('53',128),'hex'),
                 '{action}','{state}',jsonb_build_object('requestId','SIM-PITR-{label}','mode','SYNTHETIC',
                     'state','{initial}','action','{action}'));
             INSERT INTO sandbox.mock_events(event_id,request_id,kind,state)

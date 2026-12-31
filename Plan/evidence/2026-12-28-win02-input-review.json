@@ -1,0 +1,107 @@
+{
+  "recordedAtUtc": "2026-12-28T07:41:30.168217+00:00",
+  "task": "WIN-02A + WIN-02B",
+  "base": "12bcbecf19caa50b9e7c6d37473b087cd26405ef",
+  "WINDOWS_A": {
+    "commit": "f9c7c5bf82c0b617ffa6ef4c0261ff9cf968cc40",
+    "ackCommentId": 8142832276,
+    "readyCommentId": 8142907792
+  },
+  "WINDOWS_B": {
+    "commit": "27a31a18acc33b5a83477dfa68bc1113c0cec41e",
+    "ackCommentId": 8142846936,
+    "readyCommentId": 8143065219
+  },
+  "reviewedIntegrationSource": "b69be510fc4a8ba0354b16968bcdd690255bf455",
+  "sourceFiles": [
+    "packages/observations/core_feature_selection.go",
+    "packages/observations/worker.go",
+    "scripts/run-core-candidates.py"
+  ],
+  "coordinatorReproduced": {
+    "existingGoObservationsAndWorker": "PASS pinned Go1.26.12 darwin/arm64; initially also checked with Go1.27.0",
+    "nativeWorkerBuild": "PASS pinned Go1.26.12",
+    "pythonSyntax": "PASS Python3.13.5 macOS POSIX",
+    "existingRuffTarget": "PASS scripts/run-core-candidates.py",
+    "actualGoInspector": "PASS mixed filename/sample-reason guard, duplicate live preference, skipped contracts/legacy methods, population split, fixed malformed errors, no raw path/row, source hashes/mtimes unchanged and invalid DB environment ignored",
+    "combinedRealWorkerController": {
+      "result": "PASS",
+      "modelActionsPerPositiveCycle": 3,
+      "liveOnly": {
+        "selectedRows": 240,
+        "historicalPopulationRows": 0,
+        "livePopulationRows": 240,
+        "driftStatus": "INSUFFICIENT_LIVE_DATA"
+      },
+      "explicitSameConfigurationHistory": {
+        "selectedRows": 480,
+        "historicalPopulationRows": 240,
+        "livePopulationRows": 240,
+        "driftStatus": "STABLE"
+      },
+      "automaticActivation": false,
+      "fraudAccuracyEstablished": false,
+      "sourceHashesMtimesAndServingSentinelsPreserved": true,
+      "copiedHashesMatchManifest": true,
+      "destinationRegularSingleLinkCopies": true,
+      "dataKind": "SYNTHETIC_ONLY"
+    },
+    "rejectedBeforeFitting": [
+      "different history configuration",
+      "partial JSONL row",
+      "historical basename collision",
+      "old historical method",
+      "worker without inspection action"
+    ],
+    "fixtureCorrections": [
+      "Initial history metadata0644 correctly refused; corrected synthetic fixture to0600 and used fresh cycles",
+      "Repeated edge trace initially retained intentional malformed negative fixture; reran in a fresh disposable directory"
+    ],
+    "whitespace": "PASS",
+    "boundedAddedLineSecretPatterns": "PASS zero matches",
+    "protectedSqlMigrationsFrontendInstallerDiff": "NONE",
+    "masterPlanProgress": {
+      "tasks": 6,
+      "taskTotal": 147,
+      "subphases": 0,
+      "subphaseTotal": 49,
+      "phases": 0,
+      "phaseTotal": 12
+    }
+  },
+  "agentReportedOnly": {
+    "WINDOWS_A": "Ubuntu WSL2 real CLI;180003 rows capped180000; error/no-write and disposable selector-vs-quality traces",
+    "WINDOWS_B": "49 WSL2/ext4 controller cases using a synthetic worker stub; native flock/signals/STOP/child reaping, appends/mutations/replacement/truncation and private import/error guards; limits/free-space injected for exhaustion; pinned Ruff and Windows/WSL syntax passed",
+    "broaderSuiteLimits": "Windows migration-inventory failure (12 expected vs18) reproduced at exact base; release environment setup/missing psycopg and unavailable pinned Python3.14.11 blocked full release validation"
+  },
+  "limits": [
+    "No app01 inventory, DB or live-data access",
+    "No live historicalRows repair, deployment, new trainer, serving-model activation or provider receipt",
+    "Last target historicalRows0 remains authoritative; synthetic STABLE does not establish real drift or fraud accuracy",
+    "Inspection configuration is execution context, not per-row lineage attestation",
+    "Only feature inputs are frozen; baseline/feedback remain separate",
+    "Shared input files do not equal selected populations: graph150000 vs ML/quality180000 caps unchanged",
+    "Full pinned Python3.14.11 release matrix not verified; root runtime3.13.5, agent WSL3.14.4 reported",
+    "New controller requires inspection-capable worker; coherent future delivery required"
+  ],
+  "decision": "ACCEPT_SOURCE_ONLY",
+  "nativeWindowsPlan": {
+    "state": "CHECKPOINT_RECORDED",
+    "reportedBy": "WINDOWS_A",
+    "commentId": 8143229167,
+    "independentExistingPlanVerifiedByAgent": true,
+    "readmeAndHandoffReadByAgent": true,
+    "handoffAppendOnlyOriginalPrefixHashVerifiedByAgent": true,
+    "checkerBeforeAndAfter": "PASS",
+    "tasks": 6,
+    "taskTotal": 147,
+    "subphases": 0,
+    "subphaseTotal": 49,
+    "phases": 0,
+    "phaseTotal": 12,
+    "firstOpen": "P00.01.1",
+    "acceptanceBoxesChanged": false,
+    "limits": "Confirmed through the actual Windows agent report; Mac did not directly access this filesystem"
+  },
+  "nativeWindowsPlanRecordedAtUtc": "2026-12-28T07:44:51.377117+00:00"
+}

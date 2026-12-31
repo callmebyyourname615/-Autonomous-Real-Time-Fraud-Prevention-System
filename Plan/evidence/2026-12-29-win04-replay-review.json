@@ -1,0 +1,199 @@
+{
+  "recordedAtUtc": "2026-12-29T02:35:14.921264+00:00",
+  "task": "WIN-04A + WIN-04B",
+  "base": "a13c847b13fe321eccb6909c6e919cae9200d434",
+  "WINDOWS_A": {
+    "commit": "25ce10c5e18171d97bbbe18a82e921e525e64bfa",
+    "ackCommentId": 8171506111,
+    "readyCommentId": 8171578089
+  },
+  "WINDOWS_B": {
+    "initialCommit": "869ef245b01597c4535446c20e694c04c7b76fef",
+    "reviewedCommit": "4195c176b4a60d9e95c5fdf5209d12809fcac3d7",
+    "ackCommentId": 8171524589,
+    "initialReadyCommentId": 8171702389,
+    "changesRequestedCommentId": 8171729958,
+    "updatedReadyCommentId": 8171849980
+  },
+  "reviewedIntegrationSource": "01f73161272a6b5840f577376d99a33169fcbf7b",
+  "sourceFiles": [
+    "packages/observations/core_training_replay.go",
+    "scripts/run-core-replay.py"
+  ],
+  "sourceSha256": {
+    "packages/observations/core_training_replay.go": "e56ee1041233e0fdaa5dddba799c41a2087025e72aa932c751b4d6a6c5afd0d4",
+    "scripts/run-core-replay.py": "cd483eefa48d3d24f197acbb1647a56151d94f2f31605ea50f429dd4abc026eb"
+  },
+  "coordinatorReproduced": {
+    "platform": "macOS darwin/arm64, Python3.13.5, Go1.26.12",
+    "existingGoObservationsAndWorker": "PASS on exact A source",
+    "goVetAndNativeWorkerBuild": "PASS pinned Go1.26.12",
+    "pythonSyntaxAndRuff": "PASS changed runner, Ruff0.17.7",
+    "legacyAndAuditComparisons": {
+      "result": "PASS",
+      "positiveCases": [
+        "positive",
+        "permuted",
+        "no-budget",
+        "insufficient",
+        "empty"
+      ],
+      "invalidCases": [
+        "mode",
+        "duplicate-source",
+        "unknown-outcome",
+        "early-known-at",
+        "window-order",
+        "reference-required",
+        "unknown-key",
+        "oversized-vector",
+        "row-cap",
+        "byte-cap",
+        "trailing-object",
+        "invalid-json"
+      ],
+      "checks": 18,
+      "legacyResultsUnchanged": true,
+      "rawInputHashAndMethodCounts": true,
+      "sameInputDeterministic": true,
+      "permutationMetricsPreserved": true,
+      "data": "SYNTHETIC_ONLY",
+      "limits": [
+        "No DB, serving model, production reference or independent outcomes."
+      ]
+    },
+    "realGoAndRunner": {
+      "result": "PASS",
+      "cases": [
+        {
+          "name": "actual-go-positive",
+          "result": "COMPLETED"
+        },
+        {
+          "name": "actual-go-insufficient",
+          "result": "COMPLETED"
+        },
+        {
+          "name": "actual-go-empty",
+          "result": "COMPLETED"
+        },
+        {
+          "name": "actual-go-no-budget",
+          "result": "COMPLETED"
+        },
+        {
+          "name": "closed-stream-descendant-wrapper",
+          "result": "COMPLETED"
+        },
+        {
+          "name": "old-worker",
+          "result": "FAILED"
+        },
+        {
+          "name": "malformed-before-fit",
+          "result": "REJECTED"
+        },
+        {
+          "name": "duplicate-key",
+          "result": "REJECTED"
+        },
+        {
+          "name": "nonfinite",
+          "result": "REJECTED"
+        },
+        {
+          "name": "live-mode",
+          "result": "REJECTED"
+        },
+        {
+          "name": "symlink-input",
+          "result": "REJECTED"
+        },
+        {
+          "name": "hardlink-input",
+          "result": "REJECTED"
+        },
+        {
+          "name": "writable-input",
+          "result": "REJECTED"
+        },
+        {
+          "name": "timeout-stub",
+          "result": "TIMED_OUT"
+        },
+        {
+          "name": "bad-report-stub",
+          "result": "FAILED"
+        },
+        {
+          "name": "overflow-stub",
+          "result": "FAILED"
+        },
+        {
+          "name": "minimal-env-stub",
+          "result": "FAILED"
+        },
+        {
+          "name": "signal-2",
+          "result": "INTERRUPTED"
+        },
+        {
+          "name": "signal-15",
+          "result": "INTERRUPTED"
+        }
+      ],
+      "realGoCycles": 4,
+      "sourceHashesMtimesAndSentinelPreserved": true,
+      "privateCopiedFilesAndManifestHashes": true,
+      "limits": [
+        "Synthetic inputs only; timeout/overflow/malformed/environment guards use explicitly identified executable stubs. No real DB, provider, serving model or app01."
+      ]
+    },
+    "protectedSource": "PASS serving worker construction/SQL, previous WIN01-WIN03 behavior files, candidate controller, worker CLI and owner frontend unchanged",
+    "minimalEnvironment": "PASS canary guard workerExitCode7 observed; child inherited neither synthetic LMPS nor PG canary",
+    "whitespaceAndBoundedAddedLineSecretPatterns": "PASS"
+  },
+  "fixedDuringReview": {
+    "issue": "Darwin empty/exited process group signals can return EPERM while the leader remains waitable, falsely failing valid replay output.",
+    "initialReproduction": "Actual Go report1951 bytes completed with empty stderr; runner failed at normal completion cleanup before report validation. Exception-only trace and independent owned-child live/exited probes reproduced the distinction.",
+    "fix": "B follow-up adds bounded Darwin libproc checks of the still-owned unreaped group and rejects live/unverified/new members. Real permission errors remain errors; failure cleanup attempts TERM/KILL and waits while retaining genuine errors.",
+    "nativeRetest": "PASS actual complete/insufficient/empty/no-budget runs, quiet closed-stream descendant, timeout, SIGINT/SIGTERM and unrelated process preservation.",
+    "simulatedControls": "B separately reported18 simulated Darwin identity/live-member/lookup-denial/truncation/new-member/permission controls on WSL; not claimed as all root-native tests."
+  },
+  "agentReported": {
+    "WINDOWS_A": "Native Windows amd64 Go1.26.12 tests/vet/build, exact-base legacy report comparison and disposable63-row audit/cutoff/hash/permutation/byte/row/sole-flag boundaries.",
+    "WINDOWS_B": "Windows syntax/fixed unsupported platform; WSL2 Python3.14.4 syntax, pinned Ruff, initial70 and final74 disposable runner cases with explicit synthetic worker stub; two actual sparse-file cap checks. Final74 include three simulated Darwin EPERM paths. Disk/reduced-size guards injected. Actual Mac libproc reproduction is coordinator evidence above."
+  },
+  "harnessNotes": [
+    "A coordinator assertion initially used Go field validationLegit instead of JSON validationLegitimate; only the disposable assertion changed and18 comparisons then passed.",
+    "Initial tiny Darwin getpgid probe encountered ESRCH before subsequent observations; its owned child was reaped in finally and corrected probes completed.",
+    "Initial B actual Go/runner failure was a reproduced application portability defect, fixed in B follow-up and rerun; it is not relabeled as a harness issue."
+  ],
+  "nativeWindowsPlan": {
+    "status": "CHECKPOINT_RECORDED",
+    "reportedBy": "WINDOWS_A",
+    "commentId": 8171941720,
+    "independentExistingPlan": true,
+    "handoffAppendOnly": true,
+    "originalPrefixBytes": 558668,
+    "originalPrefixSha256Preserved": true,
+    "existingProgressChecker": "PASS before and after",
+    "tasks": "6/147",
+    "subphases": "0/49",
+    "phases": "0/12",
+    "firstOpen": "P00.01.1",
+    "acceptanceCheckboxesChanged": false,
+    "acceptedApplicationSource": "01f73161272a6b5840f577376d99a33169fcbf7b",
+    "reviewCommit": "7eea4fe321b1460af4779b9b9ad7fcc269be3528",
+    "verificationLimit": "Actual Windows-agent confirmation; not direct Mac filesystem access."
+  },
+  "limits": [
+    "Source only; no app01/database/provider/real transaction input or model activation action.",
+    "Synthetic outcomes, precomputed features and reference scores are caller supplied; feature lineage/point-in-time validity and real fraud accuracy remain unverified.",
+    "Worker hash is an exact artifact fingerprint, not proof of serving-model identity, trusted build provenance or a deployed Core comparison.",
+    "Manifest COMPLETED means validated execution; insufficient-label runs keep evaluationComplete=false and all runs keep activationAllowed/fraudAccuracyEstablished=false.",
+    "Root positive integration uses4 directly copied real Go cycles plus an explicitly synthetic wrapper executing the real Go worker for descendant cleanup. Negative/process guard executables are stubs.",
+    "Broader release migration-inventory/dependency/pinned Python limitations from WIN02 remain open; full repository/release suite is not certified.",
+    "Last observed target historicalRows0/fraudAccuracyEstablished=false and master6/147,0/49,0/12 unchanged."
+  ]
+}

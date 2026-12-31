@@ -1,0 +1,36 @@
+{
+  "recordedAtUtc": "2026-12-28T07:12:38.265352+00:00",
+  "taskBase": "5ec67351458665881103a2851fdd09c918c8f8ce",
+  "channel": "https://github.com/callmebyyourname615/-Autonomous-Real-Time-Fraud-Prevention-System/issues/1",
+  "launchMethod": "Observed existing Chrome Remote Desktop Codex tabs; role prompt paste and submission; actual GitHub ACK",
+  "agents": [
+    {
+      "role": "WINDOWS_A",
+      "task": "WIN-01A",
+      "branch": "agent/windows-a-alert-score",
+      "scope": "Go score producer",
+      "ackCommentId": 8142493691,
+      "verifiedByAgent": "Exact base and clean isolated Windows worktree; native Plan preserved",
+      "state": "ACK"
+    },
+    {
+      "role": "WINDOWS_B",
+      "task": "WIN-01B",
+      "branch": "agent/windows-b-alert-display",
+      "scope": "TypeScript alert read/merge and WhatsApp display",
+      "ackCommentId": 8142492415,
+      "verifiedByAgent": "Exact base and clean isolated Windows worktree",
+      "state": "ACK"
+    }
+  ],
+  "coordinator": "Mac review/integration; no application implementation accepted yet",
+  "unverifiedBootstrap": "Not used as launch evidence; local ignored artifacts only",
+  "liveChanges": false,
+  "newAgentProcessesCreated": false,
+  "profileSettingsChanged": false,
+  "limits": [
+    "Implementation, combined validation and source acceptance pending",
+    "No live deployment, model adoption or fraud-accuracy acceptance",
+    "No remote screenshots/private context published"
+  ]
+}

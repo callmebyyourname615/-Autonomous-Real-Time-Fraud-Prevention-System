@@ -27,37 +27,37 @@ type Wave3Policy struct {
 	AllowlistedReceiverHashes []string `json:"allowlistedReceiverHashes"`
 
 	// Inquiry stream rules (R016, R046, R047, R048)
-	R016MinInquiries5m          int   `json:"r016MinInquiries5m"`
-	R016SoloMinInquiries5m      int   `json:"r016SoloMinInquiries5m"`
-	R046P2PMinAccounts5m        int   `json:"r046P2pMinAccounts5m"`
-	R046AllMinAccounts5m        int   `json:"r046AllMinAccounts5m"`
-	R046SoloMinAccounts5m       int   `json:"r046SoloMinAccounts5m"`
-	R047WindowSeconds           int   `json:"r047WindowSeconds"`
-	R047MinProbedAccounts5m     int   `json:"r047MinProbedAccounts5m"`
-	R047SoloMinProbedAccounts5m int   `json:"r047SoloMinProbedAccounts5m"`
-	R047MinTransferLak          int64 `json:"r047MinTransferLak"`
-	R048MinErrors5m             int   `json:"r048MinErrors5m"`
-	R048SoloMinErrors5m         int   `json:"r048SoloMinErrors5m"`
-	R048OutageDistinctSenders60s int  `json:"r048OutageDistinctSenders60s"`
-	R048LawBlockedAlert         bool  `json:"r048LawBlockedAlert"`
+	R016MinInquiries5m           int   `json:"r016MinInquiries5m"`
+	R016SoloMinInquiries5m       int   `json:"r016SoloMinInquiries5m"`
+	R046P2PMinAccounts5m         int   `json:"r046P2pMinAccounts5m"`
+	R046AllMinAccounts5m         int   `json:"r046AllMinAccounts5m"`
+	R046SoloMinAccounts5m        int   `json:"r046SoloMinAccounts5m"`
+	R047WindowSeconds            int   `json:"r047WindowSeconds"`
+	R047MinProbedAccounts5m      int   `json:"r047MinProbedAccounts5m"`
+	R047SoloMinProbedAccounts5m  int   `json:"r047SoloMinProbedAccounts5m"`
+	R047MinTransferLak           int64 `json:"r047MinTransferLak"`
+	R048MinErrors5m              int   `json:"r048MinErrors5m"`
+	R048SoloMinErrors5m          int   `json:"r048SoloMinErrors5m"`
+	R048OutageDistinctSenders60s int   `json:"r048OutageDistinctSenders60s"`
+	R048LawBlockedAlert          bool  `json:"r048LawBlockedAlert"`
 
 	// Off-path Graph rules (R041, R042, R044, C006)
-	GraphMinLak           int64 `json:"graphMinLak"`
-	R041WindowSeconds     int   `json:"r041WindowSeconds"`
-	R041MinLak            int64 `json:"r041MinLak"`
-	C006MaxCycleSeconds   int   `json:"c006MaxCycleSeconds"`
-	C006MinLak            int64 `json:"c006MinLak"`
+	GraphMinLak            int64 `json:"graphMinLak"`
+	R041WindowSeconds      int   `json:"r041WindowSeconds"`
+	R041MinLak             int64 `json:"r041MinLak"`
+	C006MaxCycleSeconds    int   `json:"c006MaxCycleSeconds"`
+	C006MinLak             int64 `json:"c006MinLak"`
 	C006AmountTolerancePct int64 `json:"c006AmountTolerancePct"`
-	R042MinHops           int   `json:"r042MinHops"`
-	R042MaxHopGapSeconds  int   `json:"r042MaxHopGapSeconds"`
-	R042MaxChainSeconds   int   `json:"r042MaxChainSeconds"`
-	R042MinLak            int64 `json:"r042MinLak"`
-	R042SoloMinLak        int64 `json:"r042SoloMinLak"`
-	R042MinRetentionPct   int64 `json:"r042MinRetentionPct"`
-	R044MinEdgeLak        int64 `json:"r044MinEdgeLak"`
-	R044MinGroupNodes     int   `json:"r044MinGroupNodes"`
-	R044MinGroupEdges     int   `json:"r044MinGroupEdges"`
-	R044MinGroupLak       int64 `json:"r044MinGroupLak"`
+	R042MinHops            int   `json:"r042MinHops"`
+	R042MaxHopGapSeconds   int   `json:"r042MaxHopGapSeconds"`
+	R042MaxChainSeconds    int   `json:"r042MaxChainSeconds"`
+	R042MinLak             int64 `json:"r042MinLak"`
+	R042SoloMinLak         int64 `json:"r042SoloMinLak"`
+	R042MinRetentionPct    int64 `json:"r042MinRetentionPct"`
+	R044MinEdgeLak         int64 `json:"r044MinEdgeLak"`
+	R044MinGroupNodes      int   `json:"r044MinGroupNodes"`
+	R044MinGroupEdges      int   `json:"r044MinGroupEdges"`
+	R044MinGroupLak        int64 `json:"r044MinGroupLak"`
 }
 
 func ParseWave3Policy(data []byte) (*Wave3Policy, string, error) {
@@ -169,18 +169,18 @@ type Wave3Evaluator struct {
 	allowReceivers map[string]bool
 
 	// Inquiry state (R016, R046, R047, R048)
-	sInq5m            map[string][]int64
-	sInqAll5m         map[string][]timedKey
-	sInqAllCnt        map[string]map[string]int
-	sInqP2P5m         map[string][]timedKey
-	sInqP2PCnt        map[string]map[string]int
-	sInqErr5m         map[string][]int64
-	bankOutage60s     map[string][]timedKey
-	bankOutageCnt     map[string]map[string]int
-	inqByRef          map[string]refInqRecord
-	pairInqCcy        map[string]timedCcy
-	sInqForR047       map[string][]timedKey
-	sInqForR047Cnt    map[string]map[string]int
+	sInq5m         map[string][]int64
+	sInqAll5m      map[string][]timedKey
+	sInqAllCnt     map[string]map[string]int
+	sInqP2P5m      map[string][]timedKey
+	sInqP2PCnt     map[string]map[string]int
+	sInqErr5m      map[string][]int64
+	bankOutage60s  map[string][]timedKey
+	bankOutageCnt  map[string]map[string]int
+	inqByRef       map[string]refInqRecord
+	pairInqCcy     map[string]timedCcy
+	sInqForR047    map[string][]timedKey
+	sInqForR047Cnt map[string]map[string]int
 
 	// Rolling transfer graph state (R041, R042, C006)
 	graphOut map[string][]graphEdge

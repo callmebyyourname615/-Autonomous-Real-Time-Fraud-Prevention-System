@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
+import { readShadowAlertDecisionEvidence } from "./shadow-alert-evidence";
+import { readShadowAlertDecisionScore } from "./shadow-alert-score";
 
 export type PortalRuleCatalogEntry = {
   id: string;
@@ -344,7 +346,11 @@ export class ShadowRulesPortalService {
       return {
         contract: "lmps-portal-alerts-v1",
         state: scoped.length > 0 ? "AVAILABLE" : "EMPTY",
-        alerts: scoped,
+        alerts: scoped.map((alert) => ({
+          ...alert,
+          decision_score: readShadowAlertDecisionScore(alert.reason_codes),
+          decision_evidence: readShadowAlertDecisionEvidence(alert.reason_codes, alert.matched_rules),
+        })),
         alertMode: "HIGH_RISK_ALERT_ONLY",
         scoringEnabled: false,
         dispatchEnabled: false,

@@ -17,12 +17,12 @@ const CoreSignalIngestContract = "lmps-member-signal-v1"
 // Supports both Phase 1.1 live INQUIRY events (R016, R046, R047, R048) and Phase 6.2 MEMBER_SIGNAL
 // intelligence feeds (R011, R012, R013, R031, R035, R049, R050, C008).
 type MemberSignalRecord struct {
-	Contract        string `json:"contract"`
-	Kind            string `json:"kind"` // "MEMBER_SIGNAL" | "INQUIRY"
-	ObservedAtUtc   string `json:"observedAtUtc"`
-	SourceBank      string `json:"sourceBank"`
-	EntityToken     string `json:"entityToken,omitempty"` // 12-char or 64-char hex entity hash (Zero-PII)
-	SignalType      string `json:"signalType,omitempty"`  // NEW_DEVICE | AUTH_CHANGE | FRAUD_REPORT | OPEN_CASE | PRIOR_SUSPENSION | CROSS_BORDER_FIRST | NEAR_TIER_LIMIT
+	Contract      string `json:"contract"`
+	Kind          string `json:"kind"` // "MEMBER_SIGNAL" | "INQUIRY"
+	ObservedAtUtc string `json:"observedAtUtc"`
+	SourceBank    string `json:"sourceBank"`
+	EntityToken   string `json:"entityToken,omitempty"` // 12-char or 64-char hex entity hash (Zero-PII)
+	SignalType    string `json:"signalType,omitempty"`  // NEW_DEVICE | AUTH_CHANGE | FRAUD_REPORT | OPEN_CASE | PRIOR_SUSPENSION | CROSS_BORDER_FIRST | NEAR_TIER_LIMIT
 	// Optional Inquiry fields (when Kind == "INQUIRY", accounts are hashed/opaque keys only)
 	FromMember      string `json:"fromMember,omitempty"`
 	FromAccountKey  string `json:"fromAccountKey,omitempty"`
@@ -42,6 +42,8 @@ type activeBankSignal struct {
 
 // MemberSignalStore tails member-signals.jsonl incrementally and caches active Zero-PII bank signals.
 type MemberSignalStore struct {
+	readable  bool
+	fileInfo  os.FileInfo
 	path      string
 	offset    int64
 	byToken   map[string][]activeBankSignal
@@ -74,8 +76,14 @@ func (s *MemberSignalStore) PollNewSignals(nowEpoch int64) []Wave3InquiryEvent {
 	}
 	info, err := os.Stat(s.path)
 	if err != nil {
+		s.readable = false
 		return nil
 	}
+	s.readable = true
+	if s.fileInfo != nil && !os.SameFile(s.fileInfo, info) {
+		s.offset = 0
+	}
+	s.fileInfo = info
 	if info.Size() < s.offset {
 		s.offset = 0 // File was rotated/truncated
 	}
@@ -84,21 +92,29 @@ func (s *MemberSignalStore) PollNewSignals(nowEpoch int64) []Wave3InquiryEvent {
 	}
 	f, err := os.Open(s.path)
 	if err != nil {
+		s.readable = false
 		return nil
 	}
 	defer f.Close()
 	if s.offset > 0 {
 		if _, err := f.Seek(s.offset, io.SeekStart); err != nil {
+			s.readable = false
 			return nil
 		}
 	}
 
 	var inquiries []Wave3InquiryEvent
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 16*1024), 512*1024)
-	for sc.Scan() {
+	reader := bufio.NewReaderSize(f, 512*1024)
+	for count := 0; count < 500; count++ {
+		line, readErr := reader.ReadSlice('\n')
+		if readErr != nil {
+			s.readable = readErr == io.EOF && len(line) == 0
+			// Retain the offset before incomplete or oversized input for diagnosis/retry.
+			break
+		}
+		s.offset += int64(len(line))
 		var rec MemberSignalRecord
-		if json.Unmarshal(sc.Bytes(), &rec) != nil {
+		if json.Unmarshal(line, &rec) != nil {
 			continue
 		}
 		obsTime := time.Unix(nowEpoch, 0).UTC()
@@ -136,9 +152,6 @@ func (s *MemberSignalStore) PollNewSignals(nowEpoch int64) []Wave3InquiryEvent {
 			sourceBank: strings.TrimSpace(rec.SourceBank),
 			expiresAt:  exp,
 		})
-	}
-	if pos, serr := f.Seek(0, io.SeekCurrent); serr == nil {
-		s.offset = pos
 	}
 	if nowEpoch-s.lastPrune >= 300 {
 		s.prune(nowEpoch)

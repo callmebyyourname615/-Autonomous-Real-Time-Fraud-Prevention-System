@@ -34,34 +34,34 @@ type Wave2Policy struct {
 	R026MinTurnovers24h     int   `json:"r026MinTurnovers24h"`
 
 	// Behavioral & Structuring (R007, R018, R020, R025, R027, R028, R032-R034, R036-R040)
-	R007MinTx60m              int   `json:"r007MinTx60m"`
-	R007MinBaselineRatio      int   `json:"r007MinBaselineRatio"`
-	R018MinConsecutive        int   `json:"r018MinConsecutive"`
-	R018MaxJitterSec          int64 `json:"r018MaxJitterSec"`
-	R020MinConcurrent         int   `json:"r020MinConcurrent"`
-	R025MinSenders60m         int   `json:"r025MinSenders60m"`
-	R025MinNewSenderPct       int   `json:"r025MinNewSenderPct"`
-	R027InactiveDays          int   `json:"r027InactiveDays"`
-	R027MinLak                int64 `json:"r027MinLak"`
-	R028MinIncomingLak60m     int64 `json:"r028MinIncomingLak60m"`
-	R028MinMedianRatio        int64 `json:"r028MinMedianRatio"`
-	R032MinDraftTx            int   `json:"r032MinDraftTx"`
-	R032MinThb                int64 `json:"r032MinThb"`
-	R032MinUsd                int64 `json:"r032MinUsd"`
-	R032MinCny                int64 `json:"r032MinCny"`
-	R033MinNewReceivers60m    int   `json:"r033MinNewReceivers60m"`
-	R034MinDraftInflows       int   `json:"r034MinDraftInflows"`
-	R034MinOutflowLak         int64 `json:"r034MinOutflowLak"`
-	R036MinRepeats10m         int   `json:"r036MinRepeats10m"`
-	R036MinLak                int64 `json:"r036MinLak"`
-	R037MinSenders60m         int   `json:"r037MinSenders60m"`
-	R037MinLak                int64 `json:"r037MinLak"`
-	R038SmallMaxLak           int64 `json:"r038SmallMaxLak"`
-	R038LargeMinLak           int64 `json:"r038LargeMinLak"`
-	R038WindowSeconds         int   `json:"r038WindowSeconds"`
-	R039MinMembers15m         int   `json:"r039MinMembers15m"`
-	R039MinCumulativeLak15m   int64 `json:"r039MinCumulativeLak15m"`
-	R040MinSplitDaysIn7d      int   `json:"r040MinSplitDaysIn7d"`
+	R007MinTx60m            int   `json:"r007MinTx60m"`
+	R007MinBaselineRatio    int   `json:"r007MinBaselineRatio"`
+	R018MinConsecutive      int   `json:"r018MinConsecutive"`
+	R018MaxJitterSec        int64 `json:"r018MaxJitterSec"`
+	R020MinConcurrent       int   `json:"r020MinConcurrent"`
+	R025MinSenders60m       int   `json:"r025MinSenders60m"`
+	R025MinNewSenderPct     int   `json:"r025MinNewSenderPct"`
+	R027InactiveDays        int   `json:"r027InactiveDays"`
+	R027MinLak              int64 `json:"r027MinLak"`
+	R028MinIncomingLak60m   int64 `json:"r028MinIncomingLak60m"`
+	R028MinMedianRatio      int64 `json:"r028MinMedianRatio"`
+	R032MinDraftTx          int   `json:"r032MinDraftTx"`
+	R032MinThb              int64 `json:"r032MinThb"`
+	R032MinUsd              int64 `json:"r032MinUsd"`
+	R032MinCny              int64 `json:"r032MinCny"`
+	R033MinNewReceivers60m  int   `json:"r033MinNewReceivers60m"`
+	R034MinDraftInflows     int   `json:"r034MinDraftInflows"`
+	R034MinOutflowLak       int64 `json:"r034MinOutflowLak"`
+	R036MinRepeats10m       int   `json:"r036MinRepeats10m"`
+	R036MinLak              int64 `json:"r036MinLak"`
+	R037MinSenders60m       int   `json:"r037MinSenders60m"`
+	R037MinLak              int64 `json:"r037MinLak"`
+	R038SmallMaxLak         int64 `json:"r038SmallMaxLak"`
+	R038LargeMinLak         int64 `json:"r038LargeMinLak"`
+	R038WindowSeconds       int   `json:"r038WindowSeconds"`
+	R039MinMembers15m       int   `json:"r039MinMembers15m"`
+	R039MinCumulativeLak15m int64 `json:"r039MinCumulativeLak15m"`
+	R040MinSplitDaysIn7d    int   `json:"r040MinSplitDaysIn7d"`
 }
 
 func ParseWave2Policy(data []byte) (*Wave2Policy, string, error) {
@@ -153,19 +153,19 @@ type Wave2Evaluator struct {
 	frozenReceiveOnly      map[string]bool
 
 	// Pass-through / Flow windows (successful OK & !ShouldRevert, LAK)
-	accInflow60m      map[string][]timedSenderAmt
-	accInflowSum60m   map[string]int64
-	accInflowSenders  map[string]map[string]int
-	accInflowMembers  map[string]map[string]int
-	accOutflow60m     map[string][]timedAmt
-	accOutflowSum60m  map[string]int64
-	accOutflow15m     map[string][]timedAmt
-	accOutflowSum15m  map[string]int64
-	accOutflowRcv60m  map[string][]timedKey
-	accOutflowRcvCnt  map[string]map[string]int
-	accTurnover24h    map[string][]int64 // episode timestamps (spaced >= 3600s)
-	accR027Active     map[string]int64   // epoch when account reactivated (valid 24h for C007)
-	accR028Active     map[string]int64   // epoch when inflow spiked (valid 2h for C007)
+	accInflow60m     map[string][]timedSenderAmt
+	accInflowSum60m  map[string]int64
+	accInflowSenders map[string]map[string]int
+	accInflowMembers map[string]map[string]int
+	accOutflow60m    map[string][]timedAmt
+	accOutflowSum60m map[string]int64
+	accOutflow15m    map[string][]timedAmt
+	accOutflowSum15m map[string]int64
+	accOutflowRcv60m map[string][]timedKey
+	accOutflowRcvCnt map[string]map[string]int
+	accTurnover24h   map[string][]int64 // episode timestamps (spaced >= 3600s)
+	accR027Active    map[string]int64   // epoch when account reactivated (valid 24h for C007)
+	accR028Active    map[string]int64   // epoch when inflow spiked (valid 2h for C007)
 
 	// Behavioral / Structuring windows
 	sTx60m           map[string][]int64
@@ -877,15 +877,8 @@ func (e *Wave2Evaluator) Evaluate(ev Wave2Event, recordDraftBaseline bool) Wave1
 		}
 		dec.AlertEntityHash = alertEntity
 		if alertEntity != "" {
-			// Escalating to an official Composite (C001/C002/C005/C007) uses a dedicated cooldown key
-			// so a confirmed pass-through composite is never suppressed by an earlier inflow-only alert.
-			cdKey := alertEntity
-			for _, cid := range []string{"C001", "C002", "C005", "C007"} {
-				if matchedSet[cid] {
-					cdKey = cid + "|" + alertEntity
-					break
-				}
-			}
+			// Critical-list/abuse and composite escalation must share Redis/local identity.
+			cdKey := strings.TrimPrefix(shadowCooldownKey(alertEntity, dec.MatchedRules), "W2|")
 			if prev, ok := e.lastAlertEpoch[cdKey]; ok && (ts-prev) < int64(e.policy.Wave1.EpisodeCooldownSeconds) {
 				dec.CooldownSuppressed = true
 				return dec

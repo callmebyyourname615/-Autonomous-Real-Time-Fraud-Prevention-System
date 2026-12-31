@@ -1,0 +1,320 @@
+{
+  "batch": "WIN-05",
+  "status": "ENGINEERING_SOURCE_AND_PACKET_ACCEPTED_TARGET_PREFLIGHT_PENDING",
+  "date": "2026-12-30",
+  "taskBase": "d0f90c71a0fc299d93e5cdf3c4eeb48b3095e4a3",
+  "submissions": {
+    "WINDOWS_A": "9e8e01dfee07238de7602846a8db70570ec67e42",
+    "WINDOWS_B": "ad26e4dc375faefcd84d6ed7bba0fc239d39c151",
+    "WINDOWS_B_INITIAL": "14abf04e2aaced10de8e535b4f499682930464e0",
+    "WINDOWS_A_INITIAL": "463dcdf27de969fdf201aaa9b1f65328284048e5"
+  },
+  "disposableCombinedReview": "0f2789a1f7e59922ce288429c2356b4780c4e463",
+  "macObserved": {
+    "goFormatting": "All five Go diffs equal gofmt of their original bytes; no semantic change",
+    "goChecks": "Go1.26.12 observations, sandbox and worker tests/vet passed on the same application source",
+    "existingManifestUnitCases": 4,
+    "existingManifestUnitResult": "PASS; malformed/order/hash/missing/extra/non-file/normalization controls retained",
+    "pythonAndShell": "Python3.13.5 imports, Ruff0.17.7 for changed Python files, Bash installer syntax and clean diff passed",
+    "nativePostgres": "PostgreSQL18.3 on macOS arm64, populated upgrade through18 migrations, injected migration rollback, unchanged legacy binary, current writer compatibility and10 invalid-data constraints passed;4 decisions/events/outbox rows retained; owned cluster cleaned up",
+    "packetBuild": "Actual clean exact-source Linux amd64 worker and standalone backend built with Go1.26.12 and Node24.24.0; fresh extraction passed verifier",
+    "packetPurpose": "REHEARSAL",
+    "packetSource": "0f2789a1f7e59922ce288429c2356b4780c4e463",
+    "packetArchiveSha256": "cf84001f74c2ceb26de09786c9e760be2de485652f5f4358093370f3a4787b2a",
+    "packetArtifacts": 17,
+    "packetCases": [
+      "fresh extraction and archive companion digest",
+      "changed payload refused",
+      "missing payload refused",
+      "unexpected payload refused",
+      "symlink payload refused",
+      "writable payload refused",
+      "invalid source revision shape refused",
+      "restored original packet verified"
+    ],
+    "setupCorrections": [
+      "An initial packet invocation supplied a malformed revision; builder refused before work; rerun used actual git rev-parse HEAD",
+      "Historical frontend source is in the separate MonitorPortal checkout, not apps/fraud-web at the reviewed Core commit"
+    ],
+    "scannerReview": "Pinned Gitleaks8.30.1 reproduced7 full-history findings. Six published manifest digests independently match the six actual MonitorPortal source file hashes; seventh is the published synthetic review-description line. Exact rule/path/full-line handling and negative controls requested; no scanner remediation accepted yet",
+    "nativeCleanBefore": "Unchanged clean scenario independently failed concurrent distinct intents with repeated503 and missing deterministic sequence1 at combined0f2789a1; owned PostgreSQL cluster cleaned up",
+    "bCorrectionChecks": {
+      "versionCases": 17,
+      "lineageCases": 9,
+      "packetCases": 8,
+      "result": "PASS; source review and Ruff passed",
+      "adaptation": "Lineage cases exercise synthetic journal/filesystem logic with current-user UID and verify_hold mocked; not native Linux process, hold or signal proof",
+      "artifactLimit": "New verifier checked the previously built rehearsal packet; that old archive is not relabelled as corrected source"
+    },
+    "correctedGoChecks": "Go1.26.12 relevant sandbox/observations/worker tests and vet passed on corrected combined source",
+    "correctedPostgres": {
+      "result": "All12 existing PostgreSQL scenarios passed serially with --race; seven plus five after correcting a local dependency setup failure, not a single uninterrupted all12 invocation",
+      "environment": "macOS arm64, PostgreSQL18.3, Go1.26.12, Python3.13.5, pinned Node24.24.0; differs from hosted Python3.14.11 and Windows PG18.7",
+      "firstInvocationPassed": [
+        "clean",
+        "upgrade",
+        "process",
+        "partitions",
+        "queries",
+        "restore",
+        "failures"
+      ],
+      "setupStop": "cases stopped before its Node toolchain work because isolated review node_modules lacked tsc; installed the existing exact lockfile dependencies, no code/assertion change",
+      "remainingInvocationPassed": [
+        "cases",
+        "pitr",
+        "core",
+        "case-runtime",
+        "linkage"
+      ],
+      "cleanup": "Owned disposable clusters and services cleaned up by existing harness; no target connection",
+      "limit": "These passes do not explain or invalidate the separate retained Windows nondeterministic failures"
+    },
+    "correctedScannerCases": {
+      "count": 33,
+      "result": "PASS",
+      "controls": "7 exact benign, 7 wrong paths, 7 changed values/descriptions, 7 appended same-line keys, 2 other generic credentials, 2 other detector credentials, 1 private key",
+      "setupCorrection": "Initial disposable scanner harness used absolute paths; rerun used cwd=temp and dir . to match the actual security script; no application edit"
+    },
+    "correctedSecurity": "Pinned Gitleaks8.30.1 canary/current tree/full397-commit history and govulncheck passed; Ruff0.17.7 passed for changed Python sources",
+    "vcsSetupDifference": {
+      "projectGateway": "Actual corrected-source project gateway built in the Mac linked worktree with Go1.26.12/trimpath/CGO0 omitted vcs/vcs.revision/vcs.modified, matching the separate retained Windows initial-build comparison",
+      "differential": "Identical minimal Go source and same clean local commit, pinned Go1.26.12, empty GOFLAGS, GOENV off, GOWORK off: normal .git directory embeds git/exact revision/modified=false; detached sibling .git file omits all three. PASS.",
+      "toolchainSource": "Installed pinned Go1.26.12 vcsGit.RootNames requires .git directory; isVCSRoot compares directory mode",
+      "remedy": "Assigned a fresh normal clone of exact414e0de, default-auto gateway metadata assertion, then one existing native development check/audit; no provenance/code/global-tool change",
+      "limit": "The original failed Windows unit bundle was cleaned; its precise failed field remains unobserved. Differential proves the setup behavior, not recovered original binary metadata."
+    },
+    "buildInputCountCorrection": "Independently counted actual dev.py observation inputs:10 SQL plus1 JSON,11 total, all canonical LF. The separate producer15 source contract matches its pinned digest. Earlier Windows12-embed claim is corrected, not retained as an actual count.",
+    "independentCurrentWorker": {
+      "source": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+      "method": "Independent macOS arm64 review build from exact canonical git archive using the reviewed builder Go environment/flags; this is not a Windows delivery or direct Windows filesystem access",
+      "bytes": 13926562,
+      "digest": "93e5f35af3b3c7a0d94be6a6d77bbe284526eaa5a1b2ab7f3c79f42503d66d13",
+      "matchesReportedDelivery35Worker": true
+    }
+  },
+  "windowsReportedOnly": {
+    "WINDOWS_A": "41/41 WSL unit cases, Ruff, Go race, populated PostgreSQL18.7 upgrade and separate process/partitions/failures/cases/core/case-runtime/linkage scenarios passed. Full clean scenario failed with503, missing deterministic sequence and diagnostic40P01/timeouts. Queries/restore/PITR fixtures fail ACTIVITY_SOURCE_INVALID",
+    "WINDOWS_B": "14 root WSL tmux/procfs/pidfd/flock/signal switch cases with synthetic fixtures; actual extracted worker/replay/inspector/3 candidate stages on96 synthetic rows and loopback Portal passed; two native Windows rehearsal archives byte-identical at the same source",
+    "WINDOWS_B_CORRECTION": "25 actual root WSL helper cases including two upgrades, saved-source rollback after original script removal, and re-upgrade from restored context; real Node24.24.0 with synthetic worker/controller/Portal topology and explicit version/failure/drift injection. Native Windows17-artifact new-source rehearsal and real extracted worker/replay/candidate stages/Portal passed; hash2d2922eb837dacdbdc8a780c6675a5863e65c92c522ec96637406f61ea3783f8. Not final delivery",
+    "WINDOWS_A_CORRECTION": "Submitted IN_PROGRESS9e8e01d. Residual first100-retry503 without SQLSTATE; cases role-setup connection timeout; core missed expiry checkpoint and core/linkage uncertainty503. Later separate scenario passes do not establish cause. First pg-full.log overwritten; failure transcript recovered, source hashes reconstructed rather than contemporaneous. Source held for review; no assertion/timeout changes.",
+    "WINDOWS_A_NATIVE_ACK": "Initially reported12 embedded inputs; corrected8225079746 after source inspection: actual dev.py inputs/go:embed count11 (10 SQL+1 JSON), all LF. Separate producer15 contract is LF/pinned hash. Native Plan checker6/147,0/49,0/12 and first P00.01.1; no Plan edit.",
+    "WINDOWS_B_DIAGNOSTIC": "Named A worktree artifacts folder empty and pg-full.log absent at permitted locations. Could only classify the earlier A report, not independently compare timestamps/lifecycle. Windows residual causes remain unverified; no broader private/profile search or rerun occurred.",
+    "WINDOWS_A_NATIVE_RESULT": {
+      "issueComment": "8224789855",
+      "result": "BLOCKED",
+      "source": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+      "passedBeforeFailure": [
+        "build",
+        "gofmt",
+        "Go tests",
+        "Go vet",
+        "Node contracts",
+        "26 fraud-AI tests"
+      ],
+      "failure": "ReleaseTest.setUpClass / scripts/release.py:118 / Binary source provenance mismatch: gateway",
+      "unitSummary": "30 tests, errors1, skipped1",
+      "notReached": [
+        "replay smoke",
+        "mTLS smoke",
+        "npm audit"
+      ],
+      "traceLimit": "The unique log and source record were retained; harness temporary directories cleaned. No rerun or workaround. Hosted results remain a separate pass."
+    },
+    "WINDOWS_A_NORMAL_CLONE": "ACK8225079746: clean exact414e0de normal clone with .git directory and clone-local LF settings; pinned Go1.26.12/Node24.24.0/npm11.21.3/Python3.14.11. Original refs/logs/packet35 preserved. Observed original profile subsequently report disposable default-auto gateway assertion PASS with vcs=git, exact revision and modified=false. Full native dev.py test and audit remain pending.",
+    "WINDOWS_B_NAMED_LOG_REVIEW": "8225113014: read only11 specifically named files at the now-explicit private lab. All8 retained log digests match their recorded values now. First100-retry503 is a six-line transcript capture; original log overwritten, source hashes reconstructed later. Second run100 retries passed at0.61s then cases role-setup connection timeout. Core expiry-lock checkpoint and Core/linkage uncertainty503 captured; later separate passes retained. File mtimes describe order only, not per-stage timing or proof of overlap. No captured SQLSTATE or evidence establishing owned process/port/cleanup timing. Residual causes unresolved; no test/rebuild/source/packet/target change.",
+    "WINDOWS_A_NORMAL_CLONE_RESULT": {
+      "issueComment": "8225713490",
+      "result": "PASS",
+      "source": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+      "environment": "Native Windows/amd64, Go1.26.12, Node24.24.0, npm11.21.3, Python3.14.11, pinned Python/lockfile Node dependencies",
+      "provenance": "Default-auto disposable gateway and actual release setup passed; correct module/git/exact revision/modified=false in a normal clone",
+      "development": "Single existing dev.py test exit0: build, gofmt, Go tests/vet, Node contracts,26 AI passes,40 auxiliary unit passes+1 skip, release provenance, replay/mTLS and Plan progress",
+      "audit": "npm audit --audit-level=high exit0;0 vulnerabilities",
+      "preservation": "Original linked-worktree failure logs and source refs retained; no assertion, timeout, code, global setting or packet change",
+      "limit": "The cleaned original failed unit binary remains unavailable; this setup correction does not explain earlier PG residuals"
+    }
+  },
+  "requiredCorrections": [],
+  "coordination": {
+    "resumeAndClaimsIssueComment": "8212347874",
+    "nodeAndPacketReviewIssueComment": "8212395439",
+    "remoteInput": "Both original Windows profiles completed their assigned verification/metadata work. A native checkpoint reported, B source/packet held stable; no substitute agents or next automatic task.",
+    "aFollowupAck": "8212759126",
+    "bFollowupAck": "8212830985",
+    "bCorrectionReady": "8213154065",
+    "bCorrectionReview": "8213195435",
+    "nativeCleanFailure": "8212763000",
+    "aResidual503Review": "8213017199",
+    "parallelSourceReviewRequest": "8213093440",
+    "aCorrectivePush": "8213390371",
+    "bReadOnlyDiagnostic": "8213424847",
+    "ownerResume": "8224064049",
+    "aNativeVerificationAssignment": "8224317758",
+    "aNativeVerificationAck": "8224427806",
+    "bDiagnosticReport": "8224331635",
+    "diagnosticLocationClarification": "8224384793",
+    "finalWindowsPacketAssignment": "8224490061",
+    "finalWindowsPacketAck": "8224562749",
+    "bRuntimeReadiness": "8224737569",
+    "bInventory": "8224794301",
+    "nativeProvenanceReview": "8224820351",
+    "bFinalPacketReport": "8224868619",
+    "aProvenanceDiagnostic": "8224887394",
+    "normalCloneCorrection": "8224960080",
+    "normalCloneAck": "8225079746",
+    "namedOldLogsDiagnostic": "8225113014",
+    "independentPayloadReview": "8225549126",
+    "nativeNormalClonePass": "8225713490",
+    "conditionalNativeCheckpoint": "8225642357",
+    "engineeringAcceptance": "8225784668",
+    "nativeCheckpoint": "8225803651"
+  },
+  "limits": [
+    "Engineering source414e0de, packet35 and normal-clone native verification accepted; native Plan checkpoint complete. Main merge, upload/deployment and target/provider/model action have not occurred.",
+    "No app01/connected DB/provider/serving-model/policy/frontend action",
+    "Mac did not run Linux root tmux process switching; those cases are Windows-agent reports",
+    "Full chronological accuracy, live reference coverage, target capacity and provider receipt remain unverified",
+    "Last observed app01 historicalRows0, fraudAccuracyEstablished=false and automaticActivation=false remain unchanged; scope expiry2027-01-04T03:40:11.090011Z is a last-observed value, not a fresh target check",
+    "Master acceptance remains6/147 tasks,0/49 subphases,0/12 phases"
+  ],
+  "componentIntegration": "343792f82cfdfb5738b60b736fc270da743bf08f",
+  "resolvedComponentCorrections": [
+    "B original hold path/digest inherited only after exact live/journal checks",
+    "B hash-verified saved backend/controller scripts actually used by rollback",
+    "B validates restored-context journal mapping for the next upgrade",
+    "B packet and active Node version gates enforce stable >=24.24.0 <25"
+  ],
+  "correctedSourceIntegration": "ac2a4b0c9990ce08059a14755534db5c281435b9",
+  "correctedDisposableReview": "eebc01665676f747e9994abe4c7ff2bda09e5e7f",
+  "correctedSourceReview": {
+    "payment": "Both existing callers lock the request row before the shared outcome mutation. State UPDATE takes the existing account lock before event/outbox scheduling; all changes remain in the same transaction. Reconciliation evidence and financial/idempotency/UNKNOWN guards remain.",
+    "fixtures": "Only existing query-plan, restore and PITR synthetic payload fields were brought into agreement with migration014; no assertions, timeouts or SQL changed.",
+    "scanner": "Default Gitleaks rules retained; only generic-api-key at two exact relative paths AND seven exact published metadata lines is suppressed. Explicit same config used for canary, tree and full history."
+  },
+  "privateLocalEvidence": {
+    "native-clean-before.log": {
+      "bytes": 10780,
+      "digest": "fef3d39af2935cc6b335b13e927b528c668851421f24aaef9cbe16fb590da131"
+    },
+    "native-clean-after.log": {
+      "bytes": 9376,
+      "digest": "ede81116b0c6d3e58c1aff09d1ccb131ca4e43e99450a9e59b7c0bd6dbb3af46"
+    },
+    "native-migrations-after.log": {
+      "bytes": 16735,
+      "digest": "6eea2509fa60a613d2735c8e715468f9aac6dbcab39e176ff5465a01943c7b33"
+    },
+    "native-remaining-after.log": {
+      "bytes": 2730,
+      "digest": "57292322c540af6a7ba58203bdf948fab6ce0998983149af55c8b50b9f875245"
+    },
+    "native-security-after.log": {
+      "bytes": 296,
+      "digest": "e016f206b8c79ba8f389f46b9db4c10e17cff851f3a4cecb93dafe51d326773f"
+    },
+    "scanner-results.json": {
+      "bytes": 3608,
+      "digest": "edbf323005eeae96043edd06d5dc114a98b9e7d92e56b6c169606ba6848301f2"
+    },
+    "hosted-52771902750.json": {
+      "bytes": 11511,
+      "digest": "d4fa947e108daa982144718f78aa9b773dfd9f76e038a3c2125c02c693ae97cd"
+    },
+    "hosted-52771912497.json": {
+      "bytes": 11511,
+      "digest": "182e4930af081c42050b4d0fe7d4a46716f9f31130ff7858b7428046842a9c97"
+    },
+    "delivery35-manifest-comparison.json": {
+      "bytes": 3812,
+      "digest": "6b727c6ce085e1f4570a6be5ca0bc08a9a001dd8b6a776efe3f8369f635a6706"
+    },
+    "vcs-worktree-probe.json": {
+      "bytes": 764,
+      "digest": "4ba60243a23cdbf795359a8143a1badecb4d6e901a397027ed47cc486d0e8df5"
+    },
+    "independent-worker-414e0de.json": {
+      "bytes": 404,
+      "digest": "f729a0c2fa2b893cf02ac4ce1d4c9dc0e433ad1f5a0e399e5c2612f91bc8e6b9"
+    },
+    "delivery35-complete-manifest-comparison.json": {
+      "bytes": 4248,
+      "digest": "e1aad12b8707a2d239d19fd9374a8e5db43baae5df58e528a022778f590c5021"
+    },
+    "metadata-security-checkpoint.log": {
+      "bytes": 301,
+      "digest": "fe1365370fb85b12de4e41b7b2cff1374947296b2a038e52135be7f1351138cb"
+    },
+    "hosted-52778677504.json": {
+      "bytes": 11511,
+      "digest": "357d63beddd39c43a0746d474d2c255c439a84dfd419fd189fabf94ae50deca5"
+    },
+    "hosted-52778688652.json": {
+      "bytes": 11511,
+      "digest": "05f79dfb654bae9526f0db557befcd05301b75ed24b5c11e0d676e6c361123d3"
+    }
+  },
+  "remainingAcceptance": [
+    "Actual authorized target preflight, current tool/scope/process/state compatibility and operational launch decision",
+    "Real alert evidence/provider receipt, target capacity and independent chronological fraud accuracy",
+    "Original member/UAT/phase approvals remain open; engineering checks do not complete them"
+  ],
+  "acceptedSourceForPacket": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+  "hostedChecks": {
+    "source": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+    "push": {
+      "run": 52771902750,
+      "result": "SUCCESS",
+      "jobs": [
+        "ubuntu-latest",
+        "windows-latest"
+      ]
+    },
+    "pullRequest": {
+      "run": 52771912497,
+      "result": "SUCCESS",
+      "jobs": [
+        "ubuntu-latest",
+        "windows-latest"
+      ]
+    },
+    "scope": "Both include existing development checks, audit, Ruff, secret scanner and vulnerability checks; Linux also includes race detector and all12 disposable PostgreSQL scenarios",
+    "limit": "Hosted passes do not establish target capacity or explain prior Windows residual failures"
+  },
+  "packet35": {
+    "source": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+    "directory": "C:/Users/Advice/Desktop/LMPS-deliveries/35",
+    "archive": "lmps-core-alerts-414e0deb72aa.tar.gz",
+    "bytes": 5054240,
+    "archiveDigest": "762e02fb17be2b3503ce72dcce9dd3f42fd6154c48ca8610d9db0cd4bb808764",
+    "companion": "lmps-core-alerts-414e0deb72aa.tar.gz.sha256",
+    "purpose": "REVIEWED_DELIVERY",
+    "artifactCount": 17,
+    "staticReport": "8224794301",
+    "runtime": "PASS report8224868619: actual extracted Linux worker/replay/inspector/candidate/dispatch-disabled Portal paths on96 synthetic rows; final checksum rechecked. Packet unchanged.",
+    "coordinatorManifestComparison": "All17 reported entries match independent coordinator source/build output: six exact Git source components, ten existing compiled Mac same-application JavaScript entries and one fresh Mac review build of Linux worker from exact canonical414e0de archive. Archive/Windows filesystem/runtime access remains agent-reported.",
+    "runtimeEnvironment": "Native builder Python3.11.4/Go1.26.12/Node24.24.0; actual Ubuntu WSL2 smoke Python3.14.4. Root switch25 cases are separate earlier agent-reported evidence."
+  },
+  "additionalHostedCheckpoint": {
+    "source": "c64b3307fa5e5ee8bd673de8f6beaf01fe0f4083",
+    "change": "Documentation/checkpoint only; application/check source matches414e0de",
+    "runs": [
+      52778677504,
+      52778688652
+    ],
+    "result": "SUCCESS both Ubuntu/Windows jobs in both workflows; same existing checks including Linux PostgreSQL"
+  },
+  "acceptedPacketSource": "414e0deb72aa214fb4b0f53bca436e028692b16a",
+  "nativePlanCheckpoint": {
+    "issueComment": "8225803651",
+    "scope": "English append only to authoritative existing Desktop/Plan/HANDOFF.md",
+    "beforeBytes": 559973,
+    "originalPrefixDigest": "6bb8a07fd239576645e941383a2814c2a8235137fdbb1eb6375e77b125d9fef1",
+    "prefixPreserved": "Reported byte-for-byte equality and matching original-prefix digest",
+    "afterBytes": 563276,
+    "afterDigest": "2e2f12c77c449005e25d79885a5a246b8a4fcae063e4165d370b97730ee9185a",
+    "checkerBeforeAfter": "PASS identical output:6/147 tasks,0/49 subphases,0/12 phases, firstP00.01.1",
+    "otherFiles": "All phase file hashes, README and checker unchanged",
+    "verificationLimit": "Actual Windows A report reviewed by coordinator; not direct Mac access to the native filesystem"
+  }
+}

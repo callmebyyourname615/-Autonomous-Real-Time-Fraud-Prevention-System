@@ -1,7 +1,7 @@
 package observations
 
 import (
-	"bufio"
+	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
@@ -16,12 +16,12 @@ import (
 )
 
 const (
-	CoreIForestContract = "lmps-core-iforest-v1"
+	CoreIForestContract   = "lmps-core-iforest-v1"
 	CoreMLSummaryContract = "lmps-core-ml-summary-v1"
-	iForestNumTrees     = 256
-	iForestSampleSize   = 256
-	iForestMaxDepth     = 10
-	iForestNumFeatures  = 18
+	iForestNumTrees       = 256
+	iForestSampleSize     = 256
+	iForestMaxDepth       = 10
+	iForestNumFeatures    = 18
 )
 
 var iForestFeatureNames = [iForestNumFeatures]string{
@@ -63,36 +63,39 @@ type CorridorStats struct {
 
 // CoreIForestModel is a strictly Zero-PII, SHA-256 versioned pure-Go Isolation Forest + Corridor Z-Score model.
 type CoreIForestModel struct {
-	Contract       string                   `json:"contract"`
-	ModelVersion   string                   `json:"modelVersion"`
-	TrainedAtUtc   string                   `json:"trainedAtUtc"`
-	TrainingRows   int                      `json:"trainingRows"`
-	NumTrees       int                      `json:"numTrees"`
-	SampleSize     int                      `json:"sampleSize"`
-	FeatureMeans   [iForestNumFeatures]float64 `json:"featureMeans"`
-	FeatureStds    [iForestNumFeatures]float64 `json:"featureStds"`
-	FeatureActive  [iForestNumFeatures]bool    `json:"featureActive"`
-	CalibP90       float64                  `json:"calibP90"`
-	CalibP95       float64                  `json:"calibP95"`
-	CalibP99       float64                  `json:"calibP99"`
-	CalibP999      float64                  `json:"calibP999"`
-	CorridorStats     map[string]CorridorStats `json:"corridorStats"`
-	CorridorSlotStats map[string]CorridorStats `json:"corridorSlotStats,omitempty"`
-	Trees             [][]iTreeNode            `json:"trees"`
+	Contract          string                      `json:"contract"`
+	ModelVersion      string                      `json:"modelVersion"`
+	TrainedAtUtc      string                      `json:"trainedAtUtc"`
+	TrainingRows      int                         `json:"trainingRows"`
+	NumTrees          int                         `json:"numTrees"`
+	SampleSize        int                         `json:"sampleSize"`
+	FeatureMeans      [iForestNumFeatures]float64 `json:"featureMeans"`
+	FeatureStds       [iForestNumFeatures]float64 `json:"featureStds"`
+	FeatureActive     [iForestNumFeatures]bool    `json:"featureActive"`
+	CalibP90          float64                     `json:"calibP90"`
+	CalibP95          float64                     `json:"calibP95"`
+	CalibP99          float64                     `json:"calibP99"`
+	CalibP999         float64                     `json:"calibP999"`
+	CorridorStats     map[string]CorridorStats    `json:"corridorStats"`
+	CorridorSlotStats map[string]CorridorStats    `json:"corridorSlotStats,omitempty"`
+	Trees             [][]iTreeNode               `json:"trees"`
 }
 
 type CoreMLSummary struct {
-	Contract        string  `json:"contract"`
-	ModelVersion    string  `json:"modelVersion"`
-	ModelSHA256     string  `json:"modelSha256"`
-	TrainedAtUtc    string  `json:"trainedAtUtc"`
-	TrainingRows    int     `json:"trainingRows"`
-	NumTrees        int     `json:"numTrees"`
-	CorridorsLearned int    `json:"corridorsLearned"`
-	CalibP95Raw     float64 `json:"calibP95Raw"`
-	CalibP99Raw     float64 `json:"calibP99Raw"`
-	CalibP999Raw    float64 `json:"calibP999Raw"`
-	Ready           bool    `json:"ready"`
+	SelectionMethod        string  `json:"selectionMethod,omitempty"`
+	SelectedRows           int     `json:"selectedRows,omitempty"`
+	SelectedHistoricalRows int     `json:"selectedHistoricalRows,omitempty"`
+	Contract               string  `json:"contract"`
+	ModelVersion           string  `json:"modelVersion"`
+	ModelSHA256            string  `json:"modelSha256"`
+	TrainedAtUtc           string  `json:"trainedAtUtc"`
+	TrainingRows           int     `json:"trainingRows"`
+	NumTrees               int     `json:"numTrees"`
+	CorridorsLearned       int     `json:"corridorsLearned"`
+	CalibP95Raw            float64 `json:"calibP95Raw"`
+	CalibP99Raw            float64 `json:"calibP99Raw"`
+	CalibP999Raw           float64 `json:"calibP999Raw"`
+	Ready                  bool    `json:"ready"`
 }
 
 func extractIForestVector(s FeatureSnapshotRecord) [iForestNumFeatures]float64 {
@@ -228,16 +231,12 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 		return nil, failure("CORE_ML_INSUFFICIENT_TRAINING_ROWS")
 	}
 
-	// Cap training vectors to 120,000 deterministic stratified samples so training finishes in < 5s & bounded RAM.
+	// Spread the bounded training sample across the selected window, including its newest row.
 	used := records
 	if len(used) > 120000 {
-		step := len(used) / 120000
-		if step < 1 {
-			step = 1
-		}
-		sub := make([]FeatureSnapshotRecord, 0, 120000)
-		for i := 0; i < len(used) && len(sub) < 120000; i += step {
-			sub = append(sub, used[i])
+		sub := make([]FeatureSnapshotRecord, 120000)
+		for i := range sub {
+			sub[i] = used[i*(len(used)-1)/(len(sub)-1)]
 		}
 		used = sub
 	}
@@ -338,10 +337,10 @@ func TrainIForestModel(records []FeatureSnapshotRecord) (*CoreIForestModel, erro
 	model := &CoreIForestModel{
 		Contract:          CoreIForestContract,
 		ModelVersion:      "IF256-" + time.Now().UTC().Format("20060102T150405Z"),
-		TrainedAtUtc:  time.Now().UTC().Format(time.RFC3339),
-		TrainingRows:  len(vecs),
-		NumTrees:      iForestNumTrees,
-		SampleSize:    sampleSz,
+		TrainedAtUtc:      time.Now().UTC().Format(time.RFC3339),
+		TrainingRows:      len(vecs),
+		NumTrees:          iForestNumTrees,
+		SampleSize:        sampleSz,
 		FeatureMeans:      means,
 		FeatureStds:       stds,
 		FeatureActive:     active,
@@ -492,7 +491,10 @@ func SaveIForestModel(path string, m *CoreIForestModel) (string, error) {
 		}
 		return "", ferr
 	}
-	backupModelFile(path)
+	if err := backupModelFile(path); err != nil {
+		_ = os.Remove(tmp)
+		return "", err
+	}
 	if err := os.Rename(tmp, path); err != nil {
 		_ = os.Remove(tmp)
 		return "", err
@@ -501,19 +503,25 @@ func SaveIForestModel(path string, m *CoreIForestModel) (string, error) {
 }
 
 // backupModelFile preserves the last promoted model artifact as <path>.prev (mode 0600) for Phase 6.1 Auto-Rollback.
-func backupModelFile(path string) {
+func backupModelFile(path string) error {
 	if path == "" {
-		return
+		return failure("CORE_MODEL_BACKUP_PATH_REQUIRED")
 	}
 	raw, err := os.ReadFile(path)
-	if err != nil || len(raw) == 0 {
-		return
+	if os.IsNotExist(err) {
+		return nil
 	}
-	_ = writeFileAtomic(path+".prev", raw, 0o600)
+	if err != nil || len(raw) == 0 {
+		return failure("CORE_MODEL_BACKUP_READ_FAILED")
+	}
+	if writeFileAtomic(path+".prev", raw, 0o600) != nil {
+		return failure("CORE_MODEL_BACKUP_WRITE_FAILED")
+	}
+	return nil
 }
 
 // restoreModelBackup restores <path>.prev onto <path> atomically when Drift/Spike Safety Gate trips.
-func restoreModelBackup(path string) bool {
+func restoreModelBackup(path, expectedContract string) bool {
 	if path == "" {
 		return false
 	}
@@ -522,7 +530,36 @@ func restoreModelBackup(path string) bool {
 	if err != nil || len(raw) == 0 {
 		return false
 	}
-	return writeFileAtomic(path, raw, 0o600) == nil
+	reader, err := gzip.NewReader(bytes.NewReader(raw))
+	if err != nil {
+		return false
+	}
+	var header struct {
+		Contract string `json:"contract"`
+	}
+	decodeErr := json.NewDecoder(reader).Decode(&header)
+	reader.Close()
+	if decodeErr != nil || header.Contract != expectedContract {
+		return false
+	}
+	// Decode the full expected model before replacing a readable serving artifact.
+	switch expectedContract {
+	case CoreSupervisedContract:
+		if _, err := LoadSupervisedModel(prev); err != nil {
+			return false
+		}
+	case CoreIForestContract:
+		if _, err := LoadIForestModel(prev); err != nil {
+			return false
+		}
+	default:
+		return false
+	}
+	if writeFileAtomic(path, raw, 0o600) != nil {
+		return false
+	}
+	written, err := os.ReadFile(path)
+	return err == nil && bytes.Equal(raw, written)
 }
 
 func LoadIForestModel(path string) (*CoreIForestModel, error) {
@@ -544,69 +581,6 @@ func LoadIForestModel(path string) (*CoreIForestModel, error) {
 		return nil, failure("CORE_ML_MODEL_CONTRACT_INVALID")
 	}
 	return &m, nil
-}
-
-// LoadFeatureSnapshotsFromDir scans Zero-PII JSONL files in featureDir.
-// Once >= 2,000 live-parity daily snapshots exist, trains purely on live snapshots to eliminate any historical feature skew.
-func LoadFeatureSnapshotsFromDir(featureDir string, maxRows int) ([]FeatureSnapshotRecord, error) {
-	entries, err := os.ReadDir(featureDir)
-	if err != nil {
-		return nil, err
-	}
-	liveFiles := make([]string, 0, len(entries))
-	histFiles := make([]string, 0, len(entries))
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".jsonl") {
-			continue
-		}
-		full := filepath.Join(featureDir, e.Name())
-		if e.Name() == "features-historical.jsonl" {
-			histFiles = append(histFiles, full)
-		} else {
-			liveFiles = append(liveFiles, full)
-		}
-	}
-	sort.Strings(liveFiles)
-
-	readFiles := func(paths []string, limit int) []FeatureSnapshotRecord {
-		out := make([]FeatureSnapshotRecord, 0, 8192)
-		for _, full := range paths {
-			f, err := os.Open(full)
-			if err != nil {
-				continue
-			}
-			sc := bufio.NewScanner(f)
-			sc.Buffer(make([]byte, 64*1024), 1024*1024)
-			for sc.Scan() {
-				var rec FeatureSnapshotRecord
-				if json.Unmarshal(sc.Bytes(), &rec) == nil && rec.Contract == CoreFeatureSnapContract {
-					out = append(out, rec)
-					if limit > 0 && len(out) >= limit {
-						break
-					}
-				}
-			}
-			f.Close()
-			if limit > 0 && len(out) >= limit {
-				break
-			}
-		}
-		return out
-	}
-
-	liveRecs := readFiles(liveFiles, maxRows)
-	if len(liveRecs) >= 2000 {
-		return liveRecs, nil
-	}
-	rem := maxRows
-	if rem > 0 {
-		rem -= len(liveRecs)
-	}
-	if rem <= 0 && maxRows > 0 {
-		return liveRecs, nil
-	}
-	histRecs := readFiles(histFiles, rem)
-	return append(liveRecs, histRecs...), nil
 }
 
 // ApplyIForestOverlay overlays calibrated Isolation Forest score (A002) onto Wave2Decision safely
@@ -692,18 +666,27 @@ func RunTrainAIModel(featureDir, modelPath, summaryPath string) (CoreMLSummary, 
 	if err != nil {
 		return summary, failure("CORE_ML_SAVE_FAILED")
 	}
+	historicalRows := 0
+	for _, record := range records {
+		if record.FeatureMethod == CoreHistoricalFeatureMethod {
+			historicalRows++
+		}
+	}
 	summary = CoreMLSummary{
-		Contract:         CoreMLSummaryContract,
-		ModelVersion:     model.ModelVersion,
-		ModelSHA256:      digest,
-		TrainedAtUtc:     model.TrainedAtUtc,
-		TrainingRows:     model.TrainingRows,
-		NumTrees:         model.NumTrees,
-		CorridorsLearned: len(model.CorridorStats),
-		CalibP95Raw:      math.Round(model.CalibP95*10000) / 10000,
-		CalibP99Raw:      math.Round(model.CalibP99*10000) / 10000,
-		CalibP999Raw:     math.Round(model.CalibP999*10000) / 10000,
-		Ready:            true,
+		SelectionMethod:        "LATEST_EVENT_TIME_V1",
+		SelectedRows:           len(records),
+		SelectedHistoricalRows: historicalRows,
+		Contract:               CoreMLSummaryContract,
+		ModelVersion:           model.ModelVersion,
+		ModelSHA256:            digest,
+		TrainedAtUtc:           model.TrainedAtUtc,
+		TrainingRows:           model.TrainingRows,
+		NumTrees:               model.NumTrees,
+		CorridorsLearned:       len(model.CorridorStats),
+		CalibP95Raw:            math.Round(model.CalibP95*10000) / 10000,
+		CalibP99Raw:            math.Round(model.CalibP99*10000) / 10000,
+		CalibP999Raw:           math.Round(model.CalibP999*10000) / 10000,
+		Ready:                  true,
 	}
 	if summaryPath != "" {
 		if raw, merr := json.MarshalIndent(summary, "", "  "); merr == nil {
