@@ -1,0 +1,46 @@
+name: Offline Core alert replay packet
+
+on:
+  push:
+    branches: [ops/core-alert-replay-packet]
+    paths: [.github/workflows/core-alert-replay-packet.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  packet:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ded44dbfd8cddb27652bb847446ae99570775787
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: .python-version
+      - name: Build and verify offline replay packet
+        shell: pwsh
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'core-alert-replay-packet'
+          python scripts/prepare-core-alert-replay.py --output-dir $folder
+          if ($LASTEXITCODE -ne 0) { throw 'Replay build failed' }
+          $archive = Join-Path $folder 'lmps-core-alert-replay-ded44dbfd8cd.tar.gz'
+          $expected = ((Get-Content "$archive.sha256" -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw 'Replay packet checksum mismatch' }
+          tar -tzf $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Replay packet cannot be listed' }
+          Write-Output "Replay packet SHA256 $actual"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: core-alert-replay-ded44dbfd8cd
+          path: ${{ runner.temp }}/core-alert-replay-packet/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
