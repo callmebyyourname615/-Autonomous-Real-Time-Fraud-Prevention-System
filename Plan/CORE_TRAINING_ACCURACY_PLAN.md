@@ -286,3 +286,30 @@ Use positive, unique source IDs and ISO 8601 timestamps with an offset. Amounts 
 Rows before `evaluationStart` build in-memory history and cooldown state without scoring them in the report. Leave their case and expected outcome unset. Each evaluation case has one consistent synthetic outcome, `REVIEW`, `ROUTINE` or `UNKNOWN`. Each arm fills up to the same daily review capacity from eligible alerts in chronological order, resetting at midnight in Vientiane. It counts rows and distinct reviewed cases by outcome and measures first-alert delay from the first evaluation transfer in each case. Keep alert eligibility, the simulated review selection and the time to first alert separate when reading the results.
 
 The per-transaction output shows scores immediately before and after A002, the Isolation Forest score, final score, matched rules and in-memory cooldown. The replay builds its own synthetic baseline and limits evaluation to Wave 1+2 transfer scoring with in-memory cooldown. Treat its outcome counts as scenario diagnostics. Real fraud accuracy requires approved independent outcomes.
+
+### Compare the completed app01 candidates
+
+From the clean Windows checkout of the replay branch, build the standalone Linux worker and its offline runner.
+
+```powershell
+py -3 scripts/prepare-core-alert-replay.py --output-dir "$env:USERPROFILE\Desktop\LMPS-deliveries"
+```
+
+Transfer the printed archive and SHA-256 companion using the existing Windows-to-app01 upload. On app01, substitute the exact filename printed by the builder.
+
+```bash
+cd /home/admin
+archive=lmps-core-alert-replay-REPLACE_COMMIT.tar.gz
+sha256sum -c "$archive.sha256" &&
+  replay_dir="$(mktemp -d /home/admin/lmps-alert-replay-tool.XXXXXX)" &&
+  tar -xzf "$archive" -C "$replay_dir" &&
+  (
+    cd "$replay_dir" &&
+      sha256sum -c SHA256SUMS &&
+      cat SOURCE_COMMIT &&
+      sudo python3 ./run-core-alert-comparison.py \
+        --worker ./fraud-worker-replay --policy ./wave2-bcel-policy.candidate.json
+  )
+```
+
+The wrapper selects the completed `lmps-d35-compare.*` pair if there is exactly one directory. If there are several, rerun the final command with `--comparison-dir /home/admin/lmps-d35-compare.SUFFIX` from the original comparison. It verifies the shared six-file serving snapshot and checks that the two models match the training reports. The runner uses the bundled Wave 2 candidate policy, explicit model files and synthetic transactions. The full comparison is retained in a private directory. Share the `ALERT_REPLAY_RESULT` line for review.
